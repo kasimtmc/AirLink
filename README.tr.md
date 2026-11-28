@@ -4,6 +4,11 @@
 
 Linux, Windows ve Android cihazlarınız arasında, kendi ağınızda, hesap ve bulut olmadan kesintisiz bağlantı:
 
+<img src="AirLink_Assets/ss/9.png" width="760" alt="AirLink example 1">
+<img src="AirLink_Assets/ss/1.png" width="760" alt="AirLink example 2">
+<img src="AirLink_Assets/ss/2.png" width="760" alt="AirLink example 3">
+<img src="AirLink_Assets/ss/10.png" width="760" alt="AirLink example 4">
+
 - **Dosyalar**: eşleşmiş cihazlar arasında dosya ve klasör gönderin. Sürükle bırak, Android'de paylaşım menüsü ya da Explorer, Dolphin veya GNOME Dosyalar'daki sağ tık menüsü kullanılabilir. Bir aktarım iki taraftan da iptal edilebilir.
 - **Pano**: başka bir cihazın panosuna metin gönderin.
 - **Bildirimler**: telefonunuzun bildirimleri bilgisayarda görünür ve oradan yanıtlanabilir.

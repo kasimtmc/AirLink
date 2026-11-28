@@ -4,6 +4,11 @@
 
 A seamless link between your Linux, Windows and Android devices, on your own network, with no account and no cloud:
 
+<img src="AirLink_Assets/ss/9.png" width="760" alt="AirLink example 1">
+<img src="AirLink_Assets/ss/1.png" width="760" alt="AirLink example 2">
+<img src="AirLink_Assets/ss/2.png" width="760" alt="AirLink example 3">
+<img src="AirLink_Assets/ss/10.png" width="760" alt="AirLink example 4">
+
 - **Files**: send files and folders between any paired devices. Use drag and drop, the share sheet on Android, or the right-click menu in Explorer, Dolphin or GNOME Files. A transfer can be cancelled from either side.
 - **Clipboard**: send text to another device's clipboard.
 - **Notifications**: your phone's notifications appear on the computer, and you can reply to them from there.
