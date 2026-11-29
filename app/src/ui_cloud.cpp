@@ -131,6 +131,18 @@ fun CloudFiles(app: App, drives: Drives, account: CloudAccount) {
                     Icon(if (grid) AppIcons.ViewList else AppIcons.GridView, contentDescription = if (grid) tr("Liste görünümü") else tr("Izgara görünümü"))
                 }
                 IconButton(onClick = { drives.refresh(account.id) }) { Icon(Icons.Filled.Refresh, contentDescription = tr("Yenile")) }
+                // The drive as a folder of the file manager's, with a place in its sidebar.
+                if (drives.mountable()) {
+                    val mountedAt = drives.mountedAt(account.id)
+                    val busy = drives.mountBusy(account.id)
+                    FilterChip(selected = mountedAt.isNotEmpty(), enabled = !busy,
+                               onClick = { drives.setMounted(account.id, mountedAt.isEmpty()) },
+                               label = { Text(tr("Bağla")) },
+                               leadingIcon = {
+                                   if (busy) CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                                   else if (mountedAt.isNotEmpty()) Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                               })
+                }
             }
             // Where we are: the folders from the root, or the search.
             Row(modifier = Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {

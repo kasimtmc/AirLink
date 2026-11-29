@@ -32,6 +32,10 @@ fn entry(v: &Value) -> Entry {
     }
 }
 
+pub(crate) fn exportable(kind: &str) -> bool {
+    export(kind).is_some()
+}
+
 /// Google's document types as Office files: (MIME type to export to, file extension).
 fn export(kind: &str) -> Option<(&'static str, &'static str)> {
     Some(match kind.strip_prefix("application/vnd.google-apps.")? {
@@ -165,14 +169,23 @@ pub(crate) async fn thumbnail(call: &Call<'_>, entry: &Entry) -> Result<Option<V
 }
 
 /// The file's content and the name to save it as.
+/// `range`: a Range header's value ("bytes=0-4095"), for a part of a file (not of Google's own
+/// documents: they are exported whole).
 pub(crate) async fn download(
     call: &Call<'_>,
     entry: &Entry,
+    range: Option<&str>,
 ) -> Result<(reqwest::Response, String)> {
     if entry.kind.is_empty() {
         let url = format!("{API}/files/{}", entry.id);
         let response = call
-            .send(|h, t| h.get(&url).query(&[("alt", "media")]).bearer_auth(t))
+            .send(|h, t| {
+                let r = h.get(&url).query(&[("alt", "media")]).bearer_auth(t);
+                match range {
+                    Some(v) => r.header(reqwest::header::RANGE, v),
+                    None => r,
+                }
+            })
             .await?;
         return Ok((response, entry.name.clone()));
     }

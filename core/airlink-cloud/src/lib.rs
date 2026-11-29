@@ -20,6 +20,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, anyhow, bail};
+use futures_util::StreamExt;
 use serde::{Deserialize, Serialize};
 
 pub use clients::{Client, Clients};
@@ -82,6 +83,14 @@ pub struct Entry {
     /// Google Drive's address of the file's small picture (fetched with the token), else empty.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub thumb: String,
+}
+
+impl Entry {
+    /// Whether `download` can fetch it: a folder can't, nor a Google item with no file form
+    /// (a shortcut, a form, a site).
+    pub fn downloadable(&self) -> bool {
+        !self.folder && (self.kind.is_empty() || gdrive::exportable(&self.kind))
+    }
 }
 
 /// A drive's used and total space in bytes; `total` is 0 when there is no limit or it is unknown.
@@ -251,16 +260,63 @@ impl Cloud {
         let call = self.call(account)?;
         let (response, name) = match call.provider() {
             Provider::Onedrive => (
-                onedrive::download(&call, &entry.id).await?,
+                onedrive::download(&call, &entry.id, None).await?,
                 entry.name.clone(),
             ),
             Provider::Dropbox => (
-                dropbox::download(&call, &entry.id).await?,
+                dropbox::download(&call, &entry.id, None).await?,
                 entry.name.clone(),
             ),
-            Provider::Gdrive => gdrive::download(&call, entry).await?,
+            Provider::Gdrive => gdrive::download(&call, entry, None).await?,
         };
         http::save(response, dir, &name, entry.size, progress).await
+    }
+
+    /// Bytes `offset..offset + len` of a file (fewer at its end), without fetching the rest. Not
+    /// for Google's own documents, which are only exported whole (see `download`).
+    pub async fn read_range(
+        &self,
+        account: &str,
+        entry: &Entry,
+        offset: u64,
+        len: u64,
+    ) -> Result<Vec<u8>> {
+        if entry.folder || !entry.kind.is_empty() {
+            bail!("parça parça okunamıyor");
+        }
+        if len == 0 {
+            return Ok(Vec::new());
+        }
+        let call = self.call(account)?;
+        let range = format!("bytes={}-{}", offset, offset + len - 1);
+        let response = match call.provider() {
+            Provider::Onedrive => onedrive::download(&call, &entry.id, Some(&range)).await?,
+            Provider::Dropbox => dropbox::download(&call, &entry.id, Some(&range)).await?,
+            Provider::Gdrive => gdrive::download(&call, entry, Some(&range)).await?.0,
+        };
+        // A server that ignores the range sends the whole file: its start is skipped and the rest
+        // left unread.
+        let mut skip = if response.status() == reqwest::StatusCode::PARTIAL_CONTENT {
+            0
+        } else {
+            offset
+        };
+        let mut out = Vec::with_capacity(len.min(64 << 20) as usize);
+        let mut stream = response.bytes_stream();
+        while let Some(chunk) = stream.next().await {
+            let mut chunk: &[u8] = &chunk?;
+            if skip > 0 {
+                let n = skip.min(chunk.len() as u64) as usize;
+                chunk = &chunk[n..];
+                skip -= n as u64;
+            }
+            let room = (len as usize).saturating_sub(out.len());
+            out.extend_from_slice(&chunk[..chunk.len().min(room)]);
+            if out.len() as u64 >= len {
+                break;
+            }
+        }
+        Ok(out)
     }
 
     /// Uploads a file, or a folder with everything in it, into `folder`. A name already there is
@@ -376,7 +432,8 @@ impl Cloud {
     }
 
     /// A small picture (JPEG or PNG, about 256 pixels) of an image or a video, kept in `cache` so
-    /// each one is fetched once. None when the drive has none for it.
+    /// each one is fetched once: the drive's own, or else one made here (`thumbnail_here`). None
+    /// when there can be none.
     pub async fn thumbnail(
         &self,
         account: &str,
@@ -396,20 +453,84 @@ impl Cloud {
         if tokio::fs::try_exists(&path).await.unwrap_or(false) {
             return Ok(Some(path));
         }
+        match self.drive_thumbnail(account, entry).await? {
+            Some(bytes) => {
+                tokio::fs::create_dir_all(cache).await?;
+                let tmp = path.with_extension("part");
+                tokio::fs::write(&tmp, &bytes).await?;
+                tokio::fs::rename(&tmp, &path).await?;
+                Ok(Some(path))
+            }
+            // None from the drive: made here, from the file fetched for it and deleted again.
+            // (The app asks only for the entries on the screen.)
+            None => self.thumbnail_here(account, entry, cache, &path).await,
+        }
+    }
+
+    /// The drive's own small picture of an entry (JPEG or PNG, about 256 pixels), if it has one;
+    /// nothing of the file itself is fetched.
+    pub async fn drive_thumbnail(&self, account: &str, entry: &Entry) -> Result<Option<Vec<u8>>> {
+        if entry.folder {
+            return Ok(None);
+        }
         let call = self.call(account)?;
         let bytes = match call.provider() {
             Provider::Onedrive => onedrive::thumbnail(&call, &entry.id).await?,
             Provider::Dropbox => dropbox::thumbnail(&call, entry).await?,
             Provider::Gdrive => gdrive::thumbnail(&call, entry).await?,
         };
-        let Some(bytes) = bytes.filter(|b| !b.is_empty()) else {
+        Ok(bytes.filter(|b| !b.is_empty()))
+    }
+
+    /// A picture made here of an image (fetched whole, up to 64 MB) or a video (its first 24 MB,
+    /// a frame taken by ffmpeg where it is installed), the file deleted at once.
+    async fn thumbnail_here(&self, account: &str, entry: &Entry, cache: &Path, out: &Path) -> Result<Option<PathBuf>> {
+        let ext = entry.name.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase()).unwrap_or_default();
+        let image = matches!(ext.as_str(), "jpg" | "jpeg" | "png" | "gif" | "webp" | "bmp" | "tif" | "tiff");
+        let video = matches!(ext.as_str(), "mp4" | "m4v" | "mov" | "mkv" | "webm" | "avi" | "3gp" | "wmv" | "mpg" | "mpeg");
+        if !entry.kind.is_empty() || !(image && entry.size <= 64 << 20 || video && ffmpeg().is_some()) {
             return Ok(None);
-        };
-        tokio::fs::create_dir_all(cache).await?;
-        let tmp = path.with_extension("part");
-        tokio::fs::write(&tmp, &bytes).await?;
-        tokio::fs::rename(&tmp, &path).await?;
-        Ok(Some(path))
+        }
+        let work = cache.join(format!("{}.work", out.file_stem().unwrap_or_default().to_string_lossy()));
+        tokio::fs::create_dir_all(&work).await?;
+        let made = async {
+            let source = work.join(format!("source.{ext}"));
+            let bytes = self.read_range(account, entry, 0, entry.size.min(if image { 64 << 20 } else { 24 << 20 })).await?;
+            tokio::fs::write(&source, &bytes).await?;
+            drop(bytes);
+            let tmp = out.with_extension("part");
+            if image {
+                let (from, to) = (source.clone(), tmp.clone());
+                tokio::task::spawn_blocking(move || -> Result<()> {
+                    let picture = image::ImageReader::open(&from)?.with_guessed_format()?.decode()?;
+                    picture.thumbnail(256, 256).to_rgb8().save_with_format(&to, image::ImageFormat::Jpeg)?;
+                    Ok(())
+                })
+                .await??;
+            } else {
+                let status = tokio::process::Command::new(ffmpeg().unwrap())
+                    .args(["-v", "error", "-y", "-ss", "1", "-i"])
+                    .arg(&source)
+                    .args(["-frames:v", "1", "-vf", "scale=256:-2", "-f", "image2", "-c:v", "mjpeg"])
+                    .arg(&tmp)
+                    .status()
+                    .await?;
+                if !status.success() || !tokio::fs::try_exists(&tmp).await.unwrap_or(false) {
+                    bail!("ffmpeg made no picture of {}", entry.name);
+                }
+            }
+            tokio::fs::rename(&tmp, out).await?;
+            anyhow::Ok(())
+        }
+        .await;
+        let _ = tokio::fs::remove_dir_all(&work).await;
+        match made {
+            Ok(()) => Ok(Some(out.to_owned())),
+            Err(e) => {
+                tracing::debug!("no picture of {}: {e:#}", entry.name);
+                Ok(None)
+            }
+        }
     }
 
     fn call(&self, account: &str) -> Result<Call<'_>> {
@@ -622,4 +743,19 @@ mod tests {
             vec![(PathBuf::from("a/b/y.txt"), 2), (PathBuf::from("x.txt"), 5)]
         );
     }
+}
+
+/// ffmpeg, where it is installed (for pictures of videos the drive has none of).
+fn ffmpeg() -> Option<PathBuf> {
+    static FOUND: std::sync::OnceLock<Option<PathBuf>> = std::sync::OnceLock::new();
+    FOUND
+        .get_or_init(|| {
+            let name = if cfg!(windows) { "ffmpeg.exe" } else { "ffmpeg" };
+            std::env::var_os("PATH")?
+                .to_str()?
+                .split(if cfg!(windows) { ';' } else { ':' })
+                .map(|d| Path::new(d).join(name))
+                .find(|p| p.is_file())
+        })
+        .clone()
 }

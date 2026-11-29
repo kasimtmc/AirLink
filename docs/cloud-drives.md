@@ -2,13 +2,31 @@
 
 On Linux and Windows, AirLink opens OneDrive, Dropbox and Google Drive accounts in tabs of their own. Connect them in **Ayarlar → Bulut sürücüleri** (Settings → Cloud drives). Each connected account gets a tab where you can:
 
-- browse its folders and search the drive;
+- browse its folders and search the drive, with previews of pictures and videos: the drive's own small pictures, fetched for the entries on the screen only. Where the drive has none, AirLink makes one of an entry on the screen: a picture (up to 64 MB) is fetched, made small and deleted at once; of a video, its first 24 MB, from which ffmpeg takes a frame where it is installed;
 - download files, and upload them with **Yükle** (Upload) or by dragging them in;
 - make folders, rename, and delete (to the drive's recycle bin);
 - send a file straight to a paired device;
-- see the used and free space.
+- see the used and free space;
+- on Linux, mount the drive in the file manager with **Bağla** (Mount), next to the refresh button.
 
-The code is in `core/airlink-cloud` (Rust, the providers' web APIs), `core/airlink-capi/src/cloud.rs` (the `airlink_cloud_*` C calls) and `app/src/cloud_state.*` with the screens in `app/src/ui.cpp`.
+The code is in `core/airlink-cloud` (Rust, the providers' web APIs), `core/airlink-mount` (the mounted drives), `core/airlink-capi/src/cloud.rs` (the `airlink_cloud_*` C calls) and `app/src/cloud_state.*` with the screens in `app/src/ui_cloud.cpp`.
+
+## Mounting a drive (Linux)
+
+**Bağla** mounts the account's drive as a folder, `$XDG_RUNTIME_DIR/airlink/drives/<Provider (account)>`, and opens it. While it is mounted:
+
+- **In the file manager:** the drive has a place in the sidebar, with a cloud icon, in Dolphin and KDE's file dialogs (`~/.local/share/user-places.xbel`) and in GNOME Files and GTK's dialogs (`~/.config/gtk-3.0/bookmarks`).
+- **Working with files:** programs open, save, make, rename and delete files and folders in it as anywhere else. Deleted files go to the drive's recycle bin. Moving to another folder of the drive is a copy and a delete.
+- **Browsing:** listing folders fetches names, sizes and times only, never the files.
+- **Reading:** opening a file fetches nothing; each read fetches only the part it reads (HTTP ranges), more at a time while a program reads on in order (up to 16 MiB). What was read is kept in `~/.cache/airlink/drives` only while the file is open: nothing of the drive stays on the disk.
+- **Previews:** as a folder is listed, AirLink fetches the drive's own small pictures of its pictures, videos and PDFs (never the files) and writes them into the desktop's thumbnail cache (`~/.cache/thumbnails/{normal,large,x-large}`, named and stamped as the freedesktop thumbnail spec says). Dolphin, GNOME Files and the rest find them there and show them. A file the drive has no picture of (Dropbox's videos) shows its icon; one the file manager asks for before its picture is in may show its icon until the folder is opened again.
+- **Search indexes and thumbnailers:** the desktops' thumbnailers (KDE's, GNOME's, Xfce's) and file indexers (Baloo, Tracker / LocalSearch) are refused the files, so looking at a folder fetches nothing of them.
+- **Writing:** a file opened to be changed is fetched whole, and a changed file goes up whole as it is closed (the providers have no partial uploads). The new version goes up first, then the old one goes to the recycle bin and the new one takes its name, so the file is never missing on the drive. A file that couldn't be sent stays in the cache, and the log says where.
+- **What it doesn't show:** Google's items with no file form, such as shortcuts, forms and sites.
+
+Pressing **Bağla** again unmounts the drive and takes its place out of the sidebars; removing the account does too. Mounted drives are unmounted as AirLink quits and mounted again as it starts (`<data dir>/cloud/mounts.json`).
+
+It needs FUSE (`/dev/fuse` and `fusermount3`), which Linux desktops have. Windows has no mounting yet: it would need the Cloud Files API.
 
 ## How signing in works
 
@@ -97,3 +115,5 @@ The release builds take AirLink's Google ID from the repository variable `AIRLIN
 - Google's own documents are downloaded as Office files (Docs → .docx, Sheets → .xlsx, Slides → .pptx, Drawings → .png); forms and sites can't be downloaded.
 - Opening a folder found by search starts from the drive's root in the folder path.
 - Android has no drive tabs: there, the providers' own apps reach their drives.
+- Google's own documents can't be read in parts: opening one in a mounted drive exports it whole.
+- A mounted drive's listing is fetched again at most every 20 seconds: a change made elsewhere shows up after that.

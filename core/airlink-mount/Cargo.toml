@@ -1,0 +1,23 @@
+[package]
+name = "airlink-mount"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "AirLink cloud drives mounted as folders the file manager shows (Linux: FUSE)"
+
+[dependencies]
+anyhow.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+airlink-cloud = { path = "../airlink-cloud" }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+fuser = { version = "0.19", default-features = false }
+libc = "0.2"
+# Previews for the file managers, from the drive's own pictures (freedesktop thumbnail cache).
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
+png = "0.18"
+md5 = "0.8"
+
+[dev-dependencies]
+tempfile = "3"

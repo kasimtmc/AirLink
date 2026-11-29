@@ -27,6 +27,11 @@ public:
                 if (k == key) return v;
         return null();
     }
+    // An object's members in order (empty if it is not one).
+    const std::vector<std::pair<std::string, Value>>& members() const {
+        static const std::vector<std::pair<std::string, Value>> none;
+        return type_ == Type::Object ? object_ : none;
+    }
     const std::vector<Value>& array() const {
         static const std::vector<Value> empty;
         return type_ == Type::Array ? array_ : empty;

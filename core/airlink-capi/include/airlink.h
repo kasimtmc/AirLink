@@ -163,7 +163,8 @@ void airlink_free_string(char* s);
  *   {"event":"cloud_progress","op":N,"done":B,"total":B}: a download's or an upload's bytes.
  * Sign-ins are kept in the system keyring, the accounts in <data_dir>/cloud/accounts.json. */
 
-/* {"providers":[...] (those this build can sign in to), "accounts":[{"id","provider","name","email"}]} */
+/* {"providers":[...] (those this build can sign in to), "accounts":[{"id","provider","name","email"}],
+ *  "mountable":bool (drives can be mounted here: Linux with FUSE), "mounted":{"<account>":"<folder>"}} */
 char* airlink_cloud_state(AirlinkNode* node);
 /* Value: the account. Waits up to 5 minutes for the browser. */
 uint64_t airlink_cloud_connect(AirlinkNode* node, const char* provider);
@@ -185,6 +186,10 @@ uint64_t airlink_cloud_create_folder(AirlinkNode* node, const char* account, con
 uint64_t airlink_cloud_rename(AirlinkNode* node, const char* account, const char* id, const char* name);
 /* To the drive's recycle bin. */
 uint64_t airlink_cloud_delete(AirlinkNode* node, const char* account, const char* id);
+/* Mounts (mount true) or unmounts an account's drive as a folder the file manager shows, with a
+ * place in its sidebar (Dolphin, GNOME Files). Value: the folder, or null. Mounted drives are
+ * mounted again as AirLink starts, and unmounted as it stops. */
+uint64_t airlink_cloud_mount(AirlinkNode* node, const char* account, bool mount);
 /* Stops a running operation; its op_result fails with "cancelled". False if it is not running. */
 bool airlink_cloud_cancel(AirlinkNode* node, uint64_t op);
 

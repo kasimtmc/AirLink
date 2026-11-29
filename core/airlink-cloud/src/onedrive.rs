@@ -119,10 +119,22 @@ pub(crate) async fn quota(call: &Call<'_>) -> Result<Quota> {
     })
 }
 
-pub(crate) async fn download(call: &Call<'_>, id: &str) -> Result<reqwest::Response> {
-    // (Graph answers with a redirect to a pre-signed address; the token is not sent there)
-    call.send(|h, t| h.get(format!("{}/content", item(id))).bearer_auth(t))
-        .await
+/// `range`: a Range header's value ("bytes=0-4095"), for a part of the file.
+pub(crate) async fn download(
+    call: &Call<'_>,
+    id: &str,
+    range: Option<&str>,
+) -> Result<reqwest::Response> {
+    // (Graph answers with a redirect to a pre-signed address; the token is not sent there, the
+    // range is)
+    call.send(|h, t| {
+        let r = h.get(format!("{}/content", item(id))).bearer_auth(t);
+        match range {
+            Some(v) => r.header(reqwest::header::RANGE, v),
+            None => r,
+        }
+    })
+    .await
 }
 
 pub(crate) async fn thumbnail(call: &Call<'_>, id: &str) -> Result<Option<Vec<u8>>> {

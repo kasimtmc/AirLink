@@ -24,6 +24,46 @@ pub(crate) type Cloud = ();
 pub(crate) struct Drives {
     pub cloud: Option<Arc<Cloud>>,
     pub running: Arc<Mutex<HashMap<u64, tokio::task::AbortHandle>>>,
+    /// The accounts mounted as folders in the file manager (Linux).
+    #[cfg(not(target_os = "android"))]
+    pub mounts: Option<Arc<airlink_mount::Mounts>>,
+}
+
+impl Drives {
+    pub(crate) fn new(data_dir: &std::path::Path, rt: &tokio::runtime::Runtime) -> Drives {
+        let cloud = open(data_dir);
+        #[cfg(not(target_os = "android"))]
+        {
+            let mounts = cloud
+                .clone()
+                .map(|c| Arc::new(airlink_mount::Mounts::new(c, rt.handle().clone(), data_dir)));
+            // The drives mounted when AirLink last ran, again (off the starting thread).
+            if let Some(m) = mounts.clone().filter(|_| airlink_mount::supported()) {
+                std::thread::spawn(move || m.restore());
+            }
+            Drives {
+                cloud,
+                running: Default::default(),
+                mounts,
+            }
+        }
+        #[cfg(target_os = "android")]
+        {
+            let _ = rt;
+            Drives {
+                cloud,
+                running: Default::default(),
+            }
+        }
+    }
+
+    /// Unmounts the drives (AirLink stopping); they are mounted again as it starts.
+    pub(crate) fn shutdown(&self) {
+        #[cfg(not(target_os = "android"))]
+        if let Some(m) = &self.mounts {
+            m.shutdown();
+        }
+    }
 }
 
 #[cfg(not(target_os = "android"))]
@@ -87,14 +127,26 @@ pub unsafe extern "C" fn airlink_cloud_state(node: *mut AirlinkNode) -> *mut c_c
     };
     guard(std::ptr::null_mut(), || {
         #[cfg(not(target_os = "android"))]
-        let state = match &n.drives.cloud {
-            Some(c) => json!({"providers": c.providers(), "accounts": c.accounts()}),
-            None => json!({"providers": [], "accounts": []}),
+        let state = {
+            let mounted: serde_json::Map<String, serde_json::Value> = n
+                .drives
+                .mounts
+                .as_ref()
+                .map(|m| m.mounted())
+                .unwrap_or_default()
+                .into_iter()
+                .map(|(a, p)| (a, json!(p.to_string_lossy())))
+                .collect();
+            match &n.drives.cloud {
+                Some(c) => json!({"providers": c.providers(), "accounts": c.accounts(),
+                              "mountable": airlink_mount::supported(), "mounted": mounted}),
+                None => json!({"providers": [], "accounts": [], "mountable": false, "mounted": {}}),
+            }
         };
         #[cfg(target_os = "android")]
         let state = {
             let _ = n;
-            json!({"providers": [], "accounts": []})
+            json!({"providers": [], "accounts": [], "mountable": false, "mounted": {}})
         };
         to_c(state.to_string())
     })
@@ -158,6 +210,51 @@ cloud_op! {
     /// Forgets an account and its sign-in on this computer.
     fn airlink_cloud_disconnect(account) |cloud, shared, op| {
         tokio::task::spawn_blocking(move || cloud.disconnect(&account)).await?
+    }
+}
+
+/// Mounts (`mount` true) or unmounts an account's drive as a folder the file manager shows, with
+/// a place of its own in its sidebar. Value: the folder (mounting), or null. Remembered: mounted
+/// drives are mounted again as AirLink starts.
+///
+/// # Safety
+/// `node` as for `node_ref`; `account` a valid C string.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn airlink_cloud_mount(
+    node: *mut AirlinkNode,
+    account: *const c_char,
+    mount: bool,
+) -> u64 {
+    let Some(n) = (unsafe { node_ref(node) }) else {
+        return 0;
+    };
+    let Some(account) = (unsafe { read_str(account) }) else {
+        return 0;
+    };
+    #[cfg(not(target_os = "android"))]
+    {
+        let Some(mounts) = n.drives.mounts.clone() else {
+            return 0;
+        };
+        guard(0, || {
+            let op = n.shared.id();
+            let shared = n.shared.clone();
+            // (fusermount and the sidebars' files: off the runtime's threads)
+            n.rt.spawn_blocking(move || {
+                let res = if mount {
+                    mounts.mount(&account).map(|p| json!(p.to_string_lossy()))
+                } else {
+                    mounts.unmount(&account).map(|_| serde_json::Value::Null)
+                };
+                shared.op_result(op, res);
+            });
+            op
+        })
+    }
+    #[cfg(target_os = "android")]
+    {
+        let _ = (n, account, mount);
+        0
     }
 }
 

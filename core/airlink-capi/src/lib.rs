@@ -12,8 +12,8 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 mod cloud;
-mod update;
 mod desktop;
+mod update;
 
 use airlink_core::{DEFAULT_PORT, Node, NodeConfig, OutgoingPairing, read_saved_name};
 use openh264::decoder::Decoder;
@@ -178,15 +178,13 @@ fn start(cfg: StartConfig) -> anyhow::Result<AirlinkNode> {
             }
         }
     });
+    let drives = cloud::Drives::new(&data_dir, &rt);
     Ok(AirlinkNode {
         rt,
         node,
         shared,
         desktop: Default::default(),
-        drives: cloud::Drives {
-            cloud: cloud::open(&data_dir),
-            running: Default::default(),
-        },
+        drives,
     })
 }
 
@@ -240,6 +238,7 @@ pub unsafe extern "C" fn airlink_stop(node: *mut AirlinkNode) {
             ..
         } = *n;
         drop(desktop.lock().unwrap().take()); // stops a screen share
+        drives.shutdown(); // unmounts the drives (mounted again as it starts)
         for (_, task) in drives.running.lock().unwrap().drain() {
             task.abort();
         }
@@ -381,11 +380,17 @@ pub unsafe extern "C" fn airlink_forget(node: *mut AirlinkNode, peer_id: *const 
 /// # Safety
 /// `node` as for `node_ref`; `peer_id` a valid C string.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn airlink_set_auto_accept(node: *mut AirlinkNode, peer_id: *const c_char, on: bool) -> bool {
+pub unsafe extern "C" fn airlink_set_auto_accept(
+    node: *mut AirlinkNode,
+    peer_id: *const c_char,
+    on: bool,
+) -> bool {
     let (Some(n), Some(id)) = (unsafe { node_ref(node) }, unsafe { read_str(peer_id) }) else {
         return false;
     };
-    guard(false, || n.node.set_peer_auto_accept(&id, on).unwrap_or(false))
+    guard(false, || {
+        n.node.set_peer_auto_accept(&id, on).unwrap_or(false)
+    })
 }
 
 /// # Safety
@@ -524,7 +529,10 @@ pub unsafe extern "C" fn airlink_send_files(
 /// # Safety
 /// `node` as for `node_ref`; `transfer_id` a valid C string.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn airlink_cancel_transfer(node: *mut AirlinkNode, transfer_id: *const c_char) -> bool {
+pub unsafe extern "C" fn airlink_cancel_transfer(
+    node: *mut AirlinkNode,
+    transfer_id: *const c_char,
+) -> bool {
     let (Some(n), Some(id)) = (unsafe { node_ref(node) }, unsafe { read_str(transfer_id) }) else {
         return false;
     };
@@ -1019,7 +1027,10 @@ pub extern "C" fn airlink_win_call_audio_stop() {
 #[cfg(windows)]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn airlink_win_call_audio_phase(status_out: *mut *mut c_char) -> i32 {
-    let (phase, status) = guard((bt_audio::CallPhase::Error, String::new()), bt_audio::call_status);
+    let (phase, status) = guard(
+        (bt_audio::CallPhase::Error, String::new()),
+        bt_audio::call_status,
+    );
     if !status_out.is_null() {
         unsafe { *status_out = to_c(status) };
     }

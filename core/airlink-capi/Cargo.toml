@@ -28,6 +28,7 @@ sha2 = "0.10"
 [target.'cfg(not(target_os = "android"))'.dependencies]
 airlink-desktop = { path = "../airlink-desktop" }
 airlink-cloud = { path = "../airlink-cloud" }
+airlink-mount = { path = "../airlink-mount" }
 
 [dev-dependencies]
 tempfile = "3"

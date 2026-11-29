@@ -60,7 +60,7 @@ std::string clean(const std::string& error) {
     return error;
 }
 
-enum class Kind { Connect, Disconnect, List, Search, Quota, Download, Upload, CreateFolder, Rename, Delete, Thumbnail };
+enum class Kind { Connect, Disconnect, List, Search, Quota, Download, Upload, CreateFolder, Rename, Delete, Thumbnail, Mount, Unmount };
 
 struct Op {
     Kind kind;
@@ -97,6 +97,11 @@ struct Drives::Impl {
     MutableState<std::vector<CloudAccount>> accounts = mutableStateOf(std::vector<CloudAccount>{});
     MutableState<std::string> connecting = mutableStateOf(std::string());
     uint64_t connectOp = 0;
+    // Drives mounted as folders in the file manager (Linux): account -> folder; those on their way.
+    MutableState<bool> mountable = mutableStateOf(false);
+    MutableState<std::map<std::string, std::string>> mounted = mutableStateOf(std::map<std::string, std::string>{});
+    MutableState<std::set<std::string>> mounting = mutableStateOf(std::set<std::string>{});
+    int64_t mountsReadAt = 0;
     MutableState<std::map<std::string, CloudView>> views = mutableStateOf(std::map<std::string, CloudView>{});
     MutableState<std::vector<CloudJob>> jobs = mutableStateOf(std::vector<CloudJob>{});
     std::map<uint64_t, Op> ops;
@@ -214,6 +219,14 @@ struct Drives::Impl {
         std::vector<CloudAccount> all;
         for (const auto& a : state["accounts"].array()) all.push_back(accountFrom(a));
         accounts.set(all);
+        readMounts(state);
+    }
+
+    void readMounts(const json::Value& state) {
+        mountable.set(state["mountable"].boolean());
+        std::map<std::string, std::string> now;
+        for (const auto& [account, path] : state["mounted"].members()) now[account] = path.str();
+        if (now != mounted.peek()) mounted.set(now);
     }
 
     void track(uint64_t op, Op what) {
@@ -285,6 +298,13 @@ struct Drives::Impl {
                 } else if (err != "cancelled") {
                     notice(trf("Bağlanılamadı: {}", err));
                 }
+                break;
+            case Kind::Mount:
+            case Kind::Unmount:
+                mounting.update([&](std::set<std::string>& m) { m.erase(what.account); });
+                loadState();
+                if (!ok) notice(what.kind == Kind::Mount ? trf("Sürücü bağlanamadı: {}", err) : trf("Sürücü ayrılamadı: {}", err));
+                else if (what.kind == Kind::Mount && !value.str().empty()) platform::openFolder(value.str());
                 break;
             case Kind::Disconnect:
                 loadState();
@@ -434,6 +454,31 @@ void Drives::pump() const {
     }
     for (auto& [account, paths] : picked) upload(account, paths);
     impl_->expireJobs();
+    // The drives mounted again as AirLink started come up on their own: looked at now and then.
+    Impl& s = *impl_;
+    if (s.node && s.mountable.peek() && clockMs() - s.mountsReadAt > 3000) {
+        s.mountsReadAt = clockMs();
+        s.readMounts(json::Value::parse(take(airlink_cloud_state(s.node))));
+    }
+}
+
+bool Drives::mountable() const { return impl_->mountable.get(); }
+
+std::string Drives::mountedAt(const std::string& accountId) const {
+    auto all = impl_->mounted.get();
+    auto it = all.find(accountId);
+    return it == all.end() ? std::string() : it->second;
+}
+
+bool Drives::mountBusy(const std::string& accountId) const { return impl_->mounting.get().contains(accountId); }
+
+void Drives::setMounted(const std::string& accountId, bool on) const {
+    Impl& s = *impl_;
+    if (!s.node || s.mounting.peek().contains(accountId)) return;
+    uint64_t op = airlink_cloud_mount(s.node, accountId.c_str(), on);
+    if (!op) return s.notice(tr("Sürücü bağlanamadı"));
+    s.mounting.update([&](std::set<std::string>& m) { m.insert(accountId); });
+    s.ops[op] = Op{on ? Kind::Mount : Kind::Unmount, accountId, {}};
 }
 
 bool Drives::available() const { return !impl_->providers.get().empty(); }
@@ -483,6 +528,8 @@ void Drives::cancelConnect() const {
 }
 
 void Drives::disconnect(const std::string& accountId) const {
+    // (its folder in the file manager goes with it)
+    if (!mountedAt(accountId).empty()) airlink_cloud_mount(impl_->node, accountId.c_str(), false);
     Impl& s = *impl_;
     s.track(airlink_cloud_disconnect(s.node, accountId.c_str()), Op{Kind::Disconnect, accountId, {}});
 }

@@ -104,6 +104,9 @@ public:
     std::vector<std::string> providers() const;
     std::vector<CloudAccount> accounts() const;
     std::string connecting() const;            // the provider being signed in to (empty: none)
+    bool mountable() const;                    // drives can be mounted as folders here (Linux, FUSE)
+    std::string mountedAt(const std::string& accountId) const;  // its folder, or empty: not mounted
+    bool mountBusy(const std::string& accountId) const;         // being mounted or unmounted
     CloudView view(const std::string& accountId) const;
     std::vector<CloudJob> jobs() const;        // newest first; a finished one only for a few seconds
     std::vector<CloudRecord> history(const std::string& accountId) const;  // newest first
@@ -119,6 +122,8 @@ public:
     void open(const std::string& accountId, const CloudEntry& folder) const;
     void goUp(const std::string& accountId, int index) const;  // to path[index]
     void refresh(const std::string& accountId) const;
+    // Mounts the drive as a folder in the file manager (and opens it), or unmounts it.
+    void setMounted(const std::string& accountId, bool on) const;
     void search(const std::string& accountId, const std::string& query) const;  // "" ends it
     void download(const std::string& accountId, const CloudEntry& entry) const;
     void sendToDevice(const std::string& accountId, const CloudEntry& entry, const std::string& peerId) const;

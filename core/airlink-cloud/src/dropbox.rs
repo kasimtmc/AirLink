@@ -142,12 +142,22 @@ pub(crate) async fn quota(call: &Call<'_>) -> Result<Quota> {
     })
 }
 
-pub(crate) async fn download(call: &Call<'_>, path: &str) -> Result<reqwest::Response> {
+/// `range`: a Range header's value ("bytes=0-4095"), for a part of the file.
+pub(crate) async fn download(
+    call: &Call<'_>,
+    path: &str,
+    range: Option<&str>,
+) -> Result<reqwest::Response> {
     let header = arg(&json!({"path": path}));
     call.send(|h, t| {
-        h.post(format!("{CONTENT}/files/download"))
+        let r = h
+            .post(format!("{CONTENT}/files/download"))
             .bearer_auth(t)
-            .header("Dropbox-API-Arg", &header)
+            .header("Dropbox-API-Arg", &header);
+        match range {
+            Some(v) => r.header(reqwest::header::RANGE, v),
+            None => r,
+        }
     })
     .await
 }
