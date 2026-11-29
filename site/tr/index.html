@@ -3,36 +3,83 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AirLink</title>
-<meta name="description" content="AirLink, Linux, Windows ve Android cihazlarınızı kendi ağınızda birbirine bağlar: dosyalar, pano, bildirimler, SMS, aramalar, telefonun ekranı ve bulut sürücüleriniz.">
+<title>AirLink: cihazlarınız, kendi ağınızda birbirine bağlı</title>
+<meta name="description" content="AirLink, Linux, Windows ve Android cihazlarınızı kendi ağınızda birbirine bağlar: dosyalar, pano, bildirimler, SMS, aramalar, telefonun ekranı ve dosyaları, oyun kumandası ve bulut sürücüleriniz.">
 <link rel="icon" href="../airlink.svg">
 <link rel="stylesheet" href="../style.css">
 <link rel="alternate" hreflang="en" href="https://kasimtmc.github.io/AirLink/">
 </head>
-<body>
+<body class="home">
 <header>
   <img src="../airlink.svg" alt="">
   <a href="./">AirLink</a>
   <nav><a href="privacy.html">Gizlilik</a><a href="terms.html">Koşullar</a><a href="https://github.com/kasimtmc/AirLink">GitHub</a><span class="lang"><span aria-current="true">TR</span><a href="../" hreflang="en" lang="en">EN</a></span></nav>
 </header>
 <main>
-  <h1>Linux, Windows ve Android cihazlarınız, kendi ağınızda birbirine bağlı.</h1>
-  <p class="muted">Hesap yok, bizim bir bulutumuz yok: cihazlar ağınızda birbirini bulur, altı haneli bir kodla bir kez eşleşir ve şifreli bir bağlantıyla doğrudan konuşur.</p>
-  <p><a class="button" href="https://github.com/kasimtmc/AirLink/releases/latest">İndir</a></p>
+  <section class="hero">
+    <h1>Linux, Windows ve Android cihazlarınız, kendi ağınızda birbirine bağlı.</h1>
+    <p class="muted lead">Hesap yok, bizim bir bulutumuz yok: cihazlar ağınızda birbirini bulur, altı haneli bir kodla bir kez eşleşir ve şifreli bir bağlantıyla doğrudan konuşur.</p>
+    <p class="actions"><a class="button" href="https://github.com/kasimtmc/AirLink/releases/latest">İndir</a><a class="button ghost" href="https://github.com/kasimtmc/AirLink">GitHub&#x27;da kaynak kodu</a></p>
+    <img class="hero-shot" src="../img/devices.webp" alt="AirLink&#x27;in Cihazlar sekmesi">
+  </section>
 
-  <h2>Neler yapar</h2>
-  <ul>
-    <li><strong>Dosya ve klasörler</strong> eşleşmiş cihazlar arasında: sürükle-bırak, paylaş menüsü ya da dosya yöneticisinin menüsüyle.</li>
-    <li><strong>Pano</strong> cihazlar arasında paylaşılır, geçmişiyle.</li>
-    <li><strong>Telefonun bildirimleri, SMS'leri ve aramaları</strong> bilgisayarda: yanıtlayın, mesaj yazın, arama cevaplayın.</li>
-    <li><strong>Telefonun ekranı ve uygulamaları</strong> bilgisayarda pencerelerde; telefonun sesi Bluetooth üzerinden.</li>
-    <li><strong>Pil ve telefonu bulma.</strong></li>
-    <li><strong>Bulut sürücüleri</strong> bilgisayarda: OneDrive, Dropbox ve Google Drive, her biri kendi sekmesinde. Gezinin, arayın, indirin, yükleyin, düzenleyin ve bir dosyayı doğrudan telefonunuza gönderin.</li>
-  </ul>
+  <section class="fling">
+    <h2>Fırlatarak gönder</h2>
+    <p class="muted">Telefonu bilgisayara doğru itin, ekranındaki oraya gitsin: galeride açık fotoğraf ya da video, AirLink&#x27;e paylaştığınız dosyalar ya da panodaki metin.</p>
+    <img src="../img/fling.tr.svg" alt="Telefonu bilgisayara doğru itmek ekranındaki fotoğrafı gönderir" width="760" height="356">
+  </section>
 
-  <h2>Bulut sürücüleri</h2>
-  <p>Bir bulut sürücüsü bağladığınızda tarayıcınızda sağlayıcıya giriş yapar ve AirLink'in oradaki dosyalarınıza erişmesine izin verirsiniz. Ardından AirLink sağlayıcıyla doğrudan bilgisayarınızdan konuşur. Dosyalarınız ve oturumunuz AirLink'e ait hiçbir sunucudan geçmez; öyle bir sunucu yok. Neyin kullanıldığı ve nerede saklandığı <a href="privacy.html">gizlilik politikasında</a>.</p>
+  <section class="features">
+    <h2>Neler yapar</h2>
+    <p class="muted">Bir özellik seçin.</p>
+    <div class="explorer">
+      <div class="tabs" role="tablist" aria-label="Neler yapar">
+        <button role="tab" id="tab-files" aria-controls="panel-files" aria-selected="true" tabindex="0"><b>Dosyalar ve aktarımlar</b><span>İki cihaz arasında dosya ve klasör gönderin.</span></button><button role="tab" id="tab-phonefiles" aria-controls="panel-phonefiles" aria-selected="false" tabindex="-1"><b>Telefon dosyaları ve galeri</b><span>Telefonun depolaması bilgisayarda, bir dosya yöneticisindeki gibi.</span></button><button role="tab" id="tab-sync" aria-controls="panel-sync" aria-selected="false" tabindex="-1"><b>Klasör eşitleme</b><span>Bir bilgisayar klasörü ile bir telefon klasörü, iki yönde aynı.</span></button><button role="tab" id="tab-remote" aria-controls="panel-remote" aria-selected="false" tabindex="-1"><b>Kumanda ve oyun kumandası</b><span>Telefon bilgisayarın dokunmatik yüzeyi, sunum kumandası ya da DualSense&#x27;i olur.</span></button><button role="tab" id="tab-messages" aria-controls="panel-messages" aria-selected="false" tabindex="-1"><b>Mesajlar</b><span>SMS ve fotoğraflı mesajlar bilgisayarda.</span></button><button role="tab" id="tab-calls" aria-controls="panel-calls" aria-selected="false" tabindex="-1"><b>Aramalar</b><span>Aramaları bilgisayardan yanıtlayın ve yönetin.</span></button><button role="tab" id="tab-phone" aria-controls="panel-phone" aria-selected="false" tabindex="-1"><b>Bildirimler ve pil</b><span>Telefonun bildirimleri, pili ve fazlası bilgisayarda.</span></button><button role="tab" id="tab-screen" aria-controls="panel-screen" aria-selected="false" tabindex="-1"><b>Ekran ve uygulamalar</b><span>Telefon bilgisayarda, bilgisayar telefonda.</span></button><button role="tab" id="tab-cloud" aria-controls="panel-cloud" aria-selected="false" tabindex="-1"><b>Bulut sürücüleri</b><span>Linux ve Windows&#x27;ta OneDrive, Dropbox ve Google Drive.</span></button><button role="tab" id="tab-tray" aria-controls="panel-tray" aria-selected="false" tabindex="-1"><b>Tepsi paneli ve diğerleri</b><span>Her şey tepsiden bir bakışta.</span></button>
+      </div>
+      <div class="panels">
+        <section role="tabpanel" id="panel-files" aria-labelledby="tab-files"><h3>Dosyalar ve aktarımlar</h3><ul><li>Dosyaları bir cihazın üzerine sürükleyin, telefonun paylaşım menüsünü ya da Explorer, Dolphin veya GNOME Dosyalar'daki <b>AirLink ile gönder</b>'i kullanın.</li><li>Tepsi panelinde <b>Ctrl+V</b> kopyaladığınızı seçili cihaza gönderir.</li><li>İki taraftan da iptal edilebilir; güvenilir cihazın dosyaları sorulmadan kaydedilir.</li><li><b>Aktarımlar</b> geçmişi tutar; liste ya da küçük resimli ızgara.</li></ul><div class="shots"><img src="../img/transfers.webp" alt="Dosyalar ve aktarımlar" loading="lazy" class=""></div></section><section role="tabpanel" id="panel-phonefiles" aria-labelledby="tab-phonefiles" data-hidden><h3>Telefon dosyaları ve galeri</h3><ul><li>Klasörlerde küçük resimlerle gezinin; bir dosyayı tıklayınca bilgisayarda açılır.</li><li>İndirme, sürükleyerek yükleme, yeniden adlandırma, silme, yeni klasör; birden çok seçim.</li><li>Galeri fotoğraf ve videoları en yeniden başlayarak gösterir; biri açılır ya da seçilenler indirilir.</li></ul><div class="shots multi"><img src="../img/files.webp" alt="Telefon dosyaları ve galeri" loading="lazy" class=""><img src="../img/gallery.webp" alt="Telefon dosyaları ve galeri" loading="lazy" class=""></div></section><section role="tabpanel" id="panel-sync" aria-labelledby="tab-sync" data-hidden><h3>Klasör eşitleme</h3><ul><li><b>Dosyalar</b>'da bir klasörde eşitle'ye basın ve bilgisayarda bir klasör seçin.</li><li>Telefon bağlıyken değişiklikler dakikada bir karşıya geçer.</li><li>Silinenler çöp kutusuna gider; iki tarafta değişen dosyanın eskisi "çakışma" adıyla kalır.</li><li>Bir taraf birden boş görünürse öteki tarafta hiçbir şey silinmez.</li></ul></section><section role="tabpanel" id="panel-remote" aria-labelledby="tab-remote" data-hidden><h3>Kumanda ve oyun kumandası</h3><ul><li><b>Dokunmatik yüzey</b>: imleç, dokun-tıkla, iki parmakla kaydırma ya da sağ tık, dokun ve tut ile sürükleme; altında tuşlar.</li><li><b>Sunum</b>: sonraki ve önceki, başlat, karart ve bitir, bir de süre.</li><li><b>Oyun kumandası</b> DualSense düzeninde; telefonun hareket sensörü, dokunmatik yüzey ve titreşimle. Linux'ta oyunlar onu gerçek bir DualSense olarak görür (Steam dahil); Windows'ta ViGEmBus ile DualShock 4.</li></ul><div class="shots multi"><img src="../img/remote-gamepad.webp" alt="Kumanda ve oyun kumandası" loading="lazy" class=""><img src="../img/remote-touchpad.webp" alt="Kumanda ve oyun kumandası" loading="lazy" class="tall"><img src="../img/remote-presenter.webp" alt="Kumanda ve oyun kumandası" loading="lazy" class="tall"></div></section><section role="tabpanel" id="panel-messages" aria-labelledby="tab-messages" data-hidden><h3>Mesajlar</h3><ul><li>Konuşmaları okuyun, mesaj yazın, alıcıyı kişilerinizden seçin.</li><li>MMS resimleri konuşmada; tıklayınca büyük hali.</li><li>Bilgisayarda okunan telefonda da okunur: rozet ve telefondaki bildirim kalkar.</li></ul><div class="shots"><img src="../img/messages.webp" alt="Mesajlar" loading="lazy" class=""></div></section><section role="tabpanel" id="panel-calls" aria-labelledby="tab-calls" data-hidden><h3>Aramalar</h3><ul><li>Yanıtlayın, reddedin ya da mesajla reddedin.</li><li>Bekletme, sessiz, tuş takımı, hoparlör, Bluetooth ya da ahize, ses düzeyi; tepsi panelinde küçük bir arama ekranı.</li><li>Linux bilgisayardan Bluetooth ile konuşun; arama kaydı, rehber ve tuş takımı.</li></ul><div class="shots"><img src="../img/phone.webp" alt="Aramalar" loading="lazy" class=""></div></section><section role="tabpanel" id="panel-phone" aria-labelledby="tab-phone" data-hidden><h3>Bildirimler ve pil</h3><ul><li>Bildirimler bilgisayarda görünür; oradan kapatın ya da yanıtlayın.</li><li>Pil telefonun kartında; %20'de, %10'da ve dolunca uyarı.</li><li><b>Telefonu bul</b> sessiz kipte bile çaldırır; <b>telefon uzaklaşınca kilitle</b>.</li><li>Telefonda çalan medya; çal, duraklat, sonraki ve önceki.</li></ul><div class="shots"><img src="../img/settings.webp" alt="Bildirimler ve pil" loading="lazy" class=""></div></section><section role="tabpanel" id="panel-screen" aria-labelledby="tab-screen" data-hidden><h3>Ekran ve uygulamalar</h3><ul><li>Telefonun ekranı bir pencerede; dokunma, Geri, Ana ekran, Son uygulamalar ve ses.</li><li>Telefon uygulamaları kendi pencerelerinde (gelişmiş mod), fare ve klavyeyle; masaüstünde kısayol olarak.</li><li>Bilgisayarın ekranı telefonda, dokunma fare olur; bilgisayar önce sorar.</li></ul><div class="shots"><img src="../img/apps.webp" alt="Ekran ve uygulamalar" loading="lazy" class=""></div></section><section role="tabpanel" id="panel-cloud" aria-labelledby="tab-cloud" data-hidden><h3>Bulut sürücüleri</h3><ul><li>Her hesap kendi sekmesinde: gezinme, arama, indirme, yükleme, düzenleme, cihaza gönderme.</li><li>Sürücüyü Dolphin'e, GNOME Dosyalar'a ya da Explorer'a <b>bağlayın</b>; dosyalar yalnızca açılınca iner.</li><li>Giriş tarayıcıda, anahtar zincirinde saklanır; dosyalar sizinle sağlayıcı arasında doğrudan gider.</li></ul><div class="shots"><img src="../img/cloud.webp" alt="Bulut sürücüleri" loading="lazy" class=""></div></section><section role="tabpanel" id="panel-tray" aria-labelledby="tab-tray" data-hidden><h3>Tepsi paneli ve diğerleri</h3><ul><li>Cihazlar ve eylemleri, telefonun medyası; bildirimler, mesajlar, aramalar, rehber ve sürücüler için sekmeler.</li><li>Geçmişli ortak pano; kopyalanan şifreler önce sorar.</li><li>Kendini günceller; Türkçe ya da İngilizce; cihazlara kendi verdiğiniz adlar.</li></ul><div class="shots"><img src="../img/tray.webp" alt="Tepsi paneli ve diğerleri" loading="lazy" class=""></div></section>
+      </div>
+    </div>
+  </section>
+
+  <section class="download" id="download">
+    <h2>İndirme</h2>
+    <p class="muted">Ücretsiz. Bütün derlemeler GitHub&#x27;daki sürümler sayfasında.</p>
+    <div class="dl-grid"><div class="card dl"><h3>Linux</h3><p class="muted">AppImage, .deb, Flatpak, tar.gz ve KDE Plasma panel bileşeni.</p><a class="button small" href="https://github.com/kasimtmc/AirLink/releases/latest">İndir</a></div><div class="card dl"><h3>Windows</h3><p class="muted">Kullanıcıya özel kurulum ya da taşınabilir zip; Windows 10 1709 ve sonrası.</p><a class="button small" href="https://github.com/kasimtmc/AirLink/releases/latest">İndir</a></div><div class="card dl"><h3>Android</h3><p class="muted">Android 7.0 ve sonrası için APK, 64 bit ARM.</p><a class="button small" href="https://github.com/kasimtmc/AirLink/releases/latest">İndir</a></div></div>
+  </section>
+
+  <section>
+    <h2>Gizlilik baştan</h2>
+    <p>AirLink hesabı da AirLink sunucusu da yok. Cihazlar, iki ekrandaki kodu bir kez karşılaştırdıktan sonra birbiriyle QUIC ve karşılıklı TLS üzerinden doğrudan konuşur. Bir bulut sürücüsü bağladığınızda sağlayıcısına tarayıcınızda giriş yaparsınız ve AirLink sağlayıcıyla bilgisayarınızdan doğrudan konuşur. Neyin kullanıldığı ve nerede tutulduğu için <a href="privacy.html">gizlilik politikasına</a> bakın.</p>
+  </section>
 </main>
 <footer>Telif hakkı 2026. AirLink'i Kasım Atmaca geliştiriyor. Sorular ve sorunlar: <a href="https://github.com/kasimtmc/AirLink/issues">GitHub issues</a>.</footer>
+<script>
+// The feature explorer: one panel at a time (all of them without this script), the arrow keys
+// moving between the tabs.
+(function () {
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.tabs [role=tab]'));
+  var panels = Array.prototype.slice.call(document.querySelectorAll('.panels [role=tabpanel]'));
+  document.querySelector('.explorer').classList.add('js');
+  function show(i, focus) {
+    tabs.forEach(function (t, j) {
+      t.setAttribute('aria-selected', j === i ? 'true' : 'false');
+      t.tabIndex = j === i ? 0 : -1;
+    });
+    panels.forEach(function (p, j) { p.hidden = j !== i; });
+    if (focus) tabs[i].focus();
+    tabs[i].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+  tabs.forEach(function (t, i) {
+    t.addEventListener('click', function () { show(i, false); });
+    t.addEventListener('keydown', function (e) {
+      var n = tabs.length, k = e.key;
+      if (k === 'ArrowDown' || k === 'ArrowRight') { e.preventDefault(); show((i + 1) % n, true); }
+      if (k === 'ArrowUp' || k === 'ArrowLeft') { e.preventDefault(); show((i + n - 1) % n, true); }
+    });
+  });
+  show(0, false);
+})();
+</script>
 </body>
 </html>

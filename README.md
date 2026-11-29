@@ -1,47 +1,164 @@
-# AirLink
+<p align="center">
+  <img src="AirLink_Assets/icons/Square150x150Logo.png" width="96" alt="">
+</p>
+<h1 align="center">AirLink</h1>
+<p align="center">
+  <b>Your Linux, Windows and Android devices, linked on your own network.</b><br>
+  No account, no cloud of ours: devices find each other, pair once with a six-digit code, and talk directly over an encrypted connection.
+</p>
+<p align="center">
+  <a href="https://github.com/kasimtmc/AirLink/releases/latest"><img src="https://img.shields.io/github/v/release/kasimtmc/AirLink?label=download&color=4f46e5" alt="Download"></a>
+  <img src="https://img.shields.io/badge/platforms-Linux%20%C2%B7%20Windows%20%C2%B7%20Android-555" alt="Linux, Windows, Android">
+  <a href="https://kasimtmc.github.io/AirLink/"><img src="https://img.shields.io/badge/website-kasimtmc.github.io%2FAirLink-555" alt="Website"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Sustainable%20Use%201.0-555" alt="License"></a>
+</p>
+<p align="center"><b>English</b> · <a href="README.tr.md">Türkçe</a></p>
 
-**English** · [Türkçe](README.tr.md)
+<p align="center"><img src="AirLink_Assets/ss/devices.png" width="760" alt="AirLink's Devices tab"></p>
 
-A seamless link between your Linux, Windows and Android devices, on your own network, with no account and no cloud:
+**Contents:** [Features](#features) · [Status](#status) · [Download](#download) · [Building](#building) · [Command-line tool](#command-line-tool) · [License](#license)
 
-<img src="AirLink_Assets/ss/devices.png" width="760" alt="Devices">
-<img src="AirLink_Assets/ss/files.png" width="760" alt="Phone files">
-<img src="AirLink_Assets/ss/gallery.png" width="760" alt="Gallery">
-<img src="AirLink_Assets/ss/tray.png" width="760" alt="Tray panel">
+## Features
 
-<details>
-<summary>More screenshots</summary>
+Click a feature to see more. Everything works between your own devices on your network; nothing goes through a server of AirLink's (there is none).
 
-<img src="AirLink_Assets/ss/transfers.png" width="760" alt="Transfers">
-<img src="AirLink_Assets/ss/messages.png" width="760" alt="Messages">
-<img src="AirLink_Assets/ss/phone.png" width="760" alt="Calls">
-<img src="AirLink_Assets/ss/apps.png" width="760" alt="Apps">
-<img src="AirLink_Assets/ss/cloud.png" width="760" alt="Google Drive">
-<img src="AirLink_Assets/ss/settings.png" width="760" alt="Settings">
-<img src="AirLink_Assets/ss/clipboard.png" width="760" alt="Clipboard">
+<details open>
+<summary><b>Fling to send</b>: push the phone toward the computer, and what's on its screen goes there</summary>
+<br>
+<p align="center"><img src="AirLink_Assets/anim/fling.svg" width="760" alt="Pushing the phone toward the computer sends the photo on its screen"></p>
 
+A quick push of the phone, away from you and toward the computer, sends what you are looking at: the photo or video open in the gallery, the files you shared to AirLink, or the clipboard's text. It goes to the computer you used last, and the phone gives a short buzz. Turn it on in **Settings → Features**.
 </details>
 
-- **Files**: send files and folders between any paired devices. Use drag and drop, the share sheet on Android, or the right-click menu in Explorer, Dolphin or GNOME Files. A transfer can be cancelled from either side.
-- **Clipboard**: send text to another device's clipboard.
-- **Notifications**: your phone's notifications appear on the computer, and you can reply to them from there.
-- **SMS**: read conversations on the computer, write new messages and pick recipients from your contacts.
-- **Calls**: incoming calls show on the computer. You can answer, hang up, hold and mute, switch between speaker, Bluetooth and earpiece, change the volume, and use the call log and dialer.
-- **Phone audio**: share calls over Bluetooth HFP or player audio over Bluetooth A2DP with a paired Linux PC. Screen sharing audio uses its own stream on Android, Linux and Windows.
-- **Battery and find my phone**: the phone's battery level and charging state show on the computer, and **Telefonu bul** (Find my phone) rings it at full volume, even in silent mode.
-- **Screen**: the phone's screen on the computer, with touch and swipe.
-- **Cloud drives** (Linux and Windows): OneDrive, Dropbox and Google Drive accounts, each in its own tab. You can browse and search, download and upload, make folders, rename and delete, and send a file straight to a paired device. See [cloud drives](docs/cloud-drives.md).
-- **Phone files and gallery**: browse the phone's storage from the computer as in a file manager (open, download, upload, rename, delete, new folders), and its photos and videos in a gallery, newest first.
-- **Photo messages**: MMS pictures show in the conversations. Opening a conversation on the computer marks it read on the phone too and clears its notification (advanced mode lets AirLink write the read state).
-- **Folder sync**: keep a computer folder and a phone folder the same, both ways, every minute while the phone is connected.
-- **Remote**: the phone as the computer's touchpad, presenter or gamepad. The gamepad is laid out as a DualSense, with motion, touchpad and rumble; on Linux games see a real DualSense (Steam included), on Windows a DualShock 4 through ViGEmBus.
-- **Battery alerts and lock**: the computer tells you when the phone's battery is low or full, and can lock itself when the phone leaves.
-- **Cloud drives in the file manager** (Linux and Windows): a drive appears in Dolphin, GNOME Files or Explorer; files are fetched only when opened.
-- **Phone apps on the computer** (advanced mode): pick any app from the phone's app list and open it in its own window on the computer. You can use it with mouse and keyboard, minimize it and close it. It keeps running while the phone's own screen does something else.
+<details open>
+<summary><b>Files and transfers</b>: send files and folders between any two devices</summary>
+<br>
 
-The app is in English and Turkish: it follows the system's language, or the one chosen in Settings.
+- Drag files onto a device, use the phone's share sheet, or **Send with AirLink** in Explorer's, Dolphin's or GNOME Files' right-click menu.
+- In the tray panel, **Ctrl+V** sends what you copied (files, or else text) to the chosen device; files can be dropped onto it too.
+- A transfer under way can be cancelled from either device; nothing half-received is kept.
+- A **trusted** device's files are saved without asking.
+- **Transfers** keeps the history: search, open, show in the folder, send on, delete; as a list or a grid with thumbnails.
 
-Devices find each other with mDNS. You pair two devices once by comparing a 6-digit code shown on both screens. After that, all traffic goes over QUIC with mutual TLS.
+<img src="AirLink_Assets/ss/transfers.png" width="760" alt="Transfers">
+</details>
+
+<details>
+<summary><b>Phone files and gallery</b>: the phone's storage on the computer, as in a file manager</summary>
+<br>
+
+- **Files** browses the phone's storage: folders, thumbnails of photos and videos, a list or a grid, hidden files on request.
+- Click a file to open it on the computer (it is fetched first). Download, upload (a button or drag and drop), rename, delete and make folders; select several at once.
+- **Gallery** shows the phone's photos and videos, newest first, with video lengths; open one or download a selection.
+- The phone asks once for **All files access**.
+
+<img src="AirLink_Assets/ss/files.png" width="760" alt="Phone files">
+<img src="AirLink_Assets/ss/gallery.png" width="760" alt="Gallery">
+</details>
+
+<details>
+<summary><b>Folder sync</b>: a computer folder and a phone folder kept the same, both ways</summary>
+<br>
+
+Open a folder in **Files** and press its sync button, then choose a folder on the computer. While the phone is connected, new, changed and deleted files go across every minute.
+
+- What is deleted on the computer goes to the trash.
+- A file changed on both sides keeps its older copy under a "conflict" name.
+- If one side suddenly looks empty (a card removed, a permission gone), nothing is deleted on the other.
+- Manage syncs in **Settings → Phone**: sync now, remove, and see how the last one went.
+</details>
+
+<details>
+<summary><b>Remote: touchpad, presenter and gamepad</b>: the phone drives the computer</summary>
+<br>
+
+**Remote** on a computer's card turns the phone into its:
+
+- **Touchpad**: one finger moves the pointer, a tap clicks, two fingers scroll or right-click, tap and hold drags. Mouse buttons and keys (Esc, Tab, Enter, arrows, media and volume) under it.
+- **Presenter**: large next and previous, start, blank and end, with a timer.
+- **Gamepad**, laid out as a DualSense: sticks (a quick double press is L3/R3), d-pad, face buttons, L1/L2/R1/R2, Create, Options, PS, the touchpad, the phone's motion sensor and the game's rumble. On Linux, games see a real DualSense (it works in Steam Big Picture). On Windows it is a DualShock 4 through [ViGEmBus](https://github.com/nefarius/ViGEmBus) (sticks, buttons and triggers for now).
+
+A trusted phone connects right away; another one asks on the computer first.
+
+<table><tr>
+<td><img src="AirLink_Assets/ss/remote-touchpad.jpg" width="220" alt="Touchpad"></td>
+<td><img src="AirLink_Assets/ss/remote-presenter.jpg" width="220" alt="Presenter"></td>
+</tr></table>
+<img src="AirLink_Assets/ss/remote-gamepad.jpg" width="760" alt="Gamepad">
+</details>
+
+<details>
+<summary><b>Messages</b>: SMS and photo messages on the computer</summary>
+<br>
+
+- Read conversations, write new messages and pick recipients from your contacts.
+- MMS pictures show in the conversation; click one to open it full size.
+- Opening a conversation on the computer marks it read on the phone too and clears its notification there (with advanced mode, AirLink may write the read state).
+
+<img src="AirLink_Assets/ss/messages.png" width="760" alt="Messages">
+</details>
+
+<details>
+<summary><b>Calls</b>: answer and handle calls from the computer</summary>
+<br>
+
+- A ringing call shows on the computer: answer, decline, or decline with a message.
+- During a call: hang up, hold, mute, the keypad, speaker, Bluetooth or earpiece, and the volume. The tray panel's calls tab turns into a small call screen.
+- Talk from the computer: call audio goes over Bluetooth (HFP) to a paired Linux PC. See [phone audio](docs/hfp-audio.md).
+- The call log, contacts and a dialer.
+
+<img src="AirLink_Assets/ss/phone.png" width="760" alt="Calls">
+</details>
+
+<details>
+<summary><b>Notifications, battery and find my phone</b></summary>
+<br>
+
+- The phone's notifications appear on the computer; dismiss or reply to them from there.
+- The phone's battery and charging state show on its card. The computer says when the battery drops below 20% and 10%, or is full on the charger.
+- **Find my phone** rings it at full volume, even in silent mode.
+- **Lock when the phone leaves**: the computer locks itself once the phone has been off its network for the time you choose.
+- What's playing on the phone shows in the tray panel, with play, pause, next and previous.
+
+<img src="AirLink_Assets/ss/settings.png" width="760" alt="Settings: battery alerts, lock when the phone leaves, folder sync">
+</details>
+
+<details>
+<summary><b>Phone screen and apps</b>: the phone on the computer, and the computer on the phone</summary>
+<br>
+
+- The phone's screen in a window on the computer, with touch and swipe, Back, Home and Recents, and its sound.
+- **Phone apps on the computer** (advanced mode): open any app from the phone's list in a window of its own, with mouse, keyboard and wheel, while the phone's own screen does something else. Right-click an app to add it to the computer's menu or desktop.
+- **Control the computer from the phone**: the computer's screen on the phone, with touch as the mouse, keys and typing; the computer asks first.
+- Streams use H.264, with JPEG as a fallback.
+
+<img src="AirLink_Assets/ss/apps.png" width="760" alt="Phone apps">
+</details>
+
+<details>
+<summary><b>Cloud drives</b> (Linux and Windows): OneDrive, Dropbox and Google Drive</summary>
+<br>
+
+- Each account in a tab of its own, with its provider's mark: browse, search, download, upload (files and folders, in parts), make folders, rename, delete, and send a file straight to a paired device.
+- **Mount** shows a drive in Dolphin, GNOME Files or Explorer. Files are fetched only when opened, and the drive's own previews are used.
+- Sign-in is in your browser and kept in the system keyring; files go between your computer and the provider directly. See [cloud drives](docs/cloud-drives.md).
+
+<img src="AirLink_Assets/ss/cloud.png" width="760" alt="Google Drive">
+</details>
+
+<details>
+<summary><b>Tray panel, clipboard and more</b></summary>
+<br>
+
+- **Tray panel**: your devices and their actions, the phone's media, and tabs for notifications, messages, calls, contacts and each cloud drive. It stays open while you drag files onto it.
+- **Clipboard**: what you copy goes to trusted devices (or only with the button); a history of it; copied passwords ask first and are hidden.
+- **Updates**: AirLink finds a new version and updates itself.
+- **Your names for devices**, trusted devices, starting at login, and English or Turkish, following the system.
+
+<img src="AirLink_Assets/ss/tray.png" width="760" alt="Tray panel">
+</details>
+
+Devices find each other with mDNS. You pair two devices once by comparing a 6-digit code shown on both screens; after that, all traffic goes over QUIC with mutual TLS.
 
 ## Status
 
@@ -68,6 +185,9 @@ core/airlink-core   Rust core library: protocol, discovery, pairing, transfers, 
 core/airlink-capi   C API over the core (include/airlink.h), used by the app
 core/airlink-adb    Android wireless-debugging client for advanced mode (pairing, shell)
 core/airlink-cloud  Cloud drives: OneDrive, Dropbox and Google Drive over their web APIs
+core/airlink-mount  Cloud drives in the file manager: FUSE on Linux, the Cloud Files API on Windows
+core/airlink-desktop  This computer's screen and input, shared with a phone
+core/airlink-vinput Virtual mouse, keyboard and DualSense-like gamepad (uinput, SendInput, ViGEmBus)
 core/airlink-cli    Command-line tool for development and testing
 app/                The app: one C++20 code base for Linux, Windows and Android, with a Kompoz UI
 app/android         Android Gradle project (Kotlin, package com.plyg.airlink), including the privileged helper

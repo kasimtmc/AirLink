@@ -1,47 +1,164 @@
-# AirLink
+<p align="center">
+  <img src="AirLink_Assets/icons/Square150x150Logo.png" width="96" alt="">
+</p>
+<h1 align="center">AirLink</h1>
+<p align="center">
+  <b>Linux, Windows ve Android cihazlarınız, kendi ağınızda birbirine bağlı.</b><br>
+  Hesap yok, bizim bir bulutumuz yok: cihazlar birbirini bulur, altı haneli bir kodla bir kez eşleşir ve şifreli bir bağlantıyla doğrudan konuşur.
+</p>
+<p align="center">
+  <a href="https://github.com/kasimtmc/AirLink/releases/latest"><img src="https://img.shields.io/github/v/release/kasimtmc/AirLink?label=indir&color=4f46e5" alt="İndir"></a>
+  <img src="https://img.shields.io/badge/platformlar-Linux%20%C2%B7%20Windows%20%C2%B7%20Android-555" alt="Linux, Windows, Android">
+  <a href="https://kasimtmc.github.io/AirLink/tr/"><img src="https://img.shields.io/badge/site-kasimtmc.github.io%2FAirLink-555" alt="Site"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/lisans-Sustainable%20Use%201.0-555" alt="Lisans"></a>
+</p>
+<p align="center"><a href="README.md">English</a> · <b>Türkçe</b></p>
 
-[English](README.md) · **Türkçe**
+<p align="center"><img src="AirLink_Assets/ss/devices.png" width="760" alt="AirLink'in Cihazlar sekmesi"></p>
 
-Linux, Windows ve Android cihazlarınız arasında, kendi ağınızda, hesap ve bulut olmadan kesintisiz bağlantı:
+**İçindekiler:** [Özellikler](#özellikler) · [Durum](#durum) · [İndirme](#indirme) · [Derleme](#derleme) · [Komut satırı aracı](#komut-satırı-aracı) · [Lisans](#lisans)
 
-<img src="AirLink_Assets/ss/devices.png" width="760" alt="Cihazlar">
-<img src="AirLink_Assets/ss/files.png" width="760" alt="Telefon dosyaları">
-<img src="AirLink_Assets/ss/gallery.png" width="760" alt="Galeri">
-<img src="AirLink_Assets/ss/tray.png" width="760" alt="Tepsi paneli">
+## Özellikler
 
-<details>
-<summary>Diğer ekran görüntüleri</summary>
+Ayrıntılar için bir özelliğe tıklayın. Her şey kendi ağınızdaki kendi cihazlarınız arasında olur; hiçbir şey AirLink'in bir sunucusundan geçmez (öyle bir sunucu yok).
 
-<img src="AirLink_Assets/ss/transfers.png" width="760" alt="Aktarımlar">
-<img src="AirLink_Assets/ss/messages.png" width="760" alt="Mesajlar">
-<img src="AirLink_Assets/ss/phone.png" width="760" alt="Aramalar">
-<img src="AirLink_Assets/ss/apps.png" width="760" alt="Uygulamalar">
-<img src="AirLink_Assets/ss/cloud.png" width="760" alt="Google Drive">
-<img src="AirLink_Assets/ss/settings.png" width="760" alt="Ayarlar">
-<img src="AirLink_Assets/ss/clipboard.png" width="760" alt="Pano">
+<details open>
+<summary><b>Fırlatarak gönder</b>: telefonu bilgisayara doğru itin, ekranındaki oraya gitsin</summary>
+<br>
+<p align="center"><img src="AirLink_Assets/anim/fling.tr.svg" width="760" alt="Telefonu bilgisayara doğru itmek ekranındaki fotoğrafı gönderir"></p>
 
+Telefonu sizden uzağa, bilgisayara doğru hızlıca itmek o an baktığınız şeyi gönderir: galeride açık fotoğraf ya da video, AirLink'e paylaştığınız dosyalar ya da panodaki metin. En son kullandığınız bilgisayara gider, telefon kısa bir titreşim verir. **Ayarlar → Özellikler**'den açılır.
 </details>
 
-- **Dosyalar**: eşleşmiş cihazlar arasında dosya ve klasör gönderin. Sürükle bırak, Android'de paylaşım menüsü ya da Explorer, Dolphin veya GNOME Dosyalar'daki sağ tık menüsü kullanılabilir. Bir aktarım iki taraftan da iptal edilebilir.
-- **Pano**: başka bir cihazın panosuna metin gönderin.
-- **Bildirimler**: telefonunuzun bildirimleri bilgisayarda görünür ve oradan yanıtlanabilir.
-- **SMS**: konuşmaları bilgisayarda okuyun, yeni mesaj yazın ve alıcıyı kişilerinizden seçin.
-- **Aramalar**: gelen aramalar bilgisayarda görünür. Yanıtlayabilir, kapatabilir, bekletebilir ve sessize alabilirsiniz. Hoparlör, Bluetooth ve ahize arasında geçiş yapabilir, sesi ayarlayabilir, arama kaydını ve tuş takımını kullanabilirsiniz.
-- **Telefon sesi**: Eşleşmiş Linux bilgisayara görüşme sesini Bluetooth HFP, oynatıcı sesini Bluetooth A2DP üzerinden aktarın. Ekran paylaşımı sesi Android, Linux ve Windows arasında ayrı akışta taşınır.
-- **Pil ve telefonu bul**: telefonun pil seviyesi ve şarj durumu bilgisayarda görünür; **Telefonu bul** telefonu sessiz kipte bile tam sesle çaldırır.
-- **Ekran**: telefonun ekranı bilgisayarda, dokunma ve kaydırma ile.
-- **Bulut sürücüleri** (Linux ve Windows): OneDrive, Dropbox ve Google Drive hesaplarının her biri kendi sekmesinde açılır. Gezinip arayabilir, indirip yükleyebilir, klasör oluşturabilir, yeniden adlandırıp silebilir ve bir dosyayı doğrudan eşleşmiş bir cihaza gönderebilirsiniz. Bkz. [bulut sürücüleri](docs/cloud-drives.md).
-- **Telefon dosyaları ve galeri**: telefonun depolamasında bilgisayardan bir dosya yöneticisindeki gibi gezinin (açma, indirme, yükleme, yeniden adlandırma, silme, yeni klasör); fotoğraf ve videolarını en yeniden başlayarak galeride görün.
-- **Fotoğraflı mesajlar**: MMS resimleri konuşmalarda görünür. Bilgisayarda açılan konuşma telefonda da okundu olur ve bildirimi kalkar (gelişmiş mod AirLink'in okundu bilgisini yazmasını sağlar).
-- **Klasör eşitleme**: bir bilgisayar klasörüyle bir telefon klasörünü iki yönlü, telefon bağlıyken dakikada bir aynı tutun.
-- **Kumanda**: telefon bilgisayarın dokunmatik yüzeyi, sunum kumandası ya da oyun kumandası olur. Oyun kumandası DualSense düzenindedir; hareket sensörü, dokunmatik yüzey ve titreşim de vardır. Linux'ta oyunlar (Steam dahil) onu gerçek bir DualSense olarak görür, Windows'ta ViGEmBus ile DualShock 4 olarak.
-- **Pil uyarısı ve kilit**: telefonun pili azalınca ya da dolunca bilgisayar haber verir; telefon uzaklaşınca bilgisayar kendini kilitleyebilir.
-- **Bulut sürücüleri dosya yöneticisinde** (Linux ve Windows): sürücü Dolphin'de, GNOME Dosyalar'da ya da Explorer'da görünür; dosyalar yalnızca açılınca indirilir.
-- **Telefon uygulamaları bilgisayarda** (gelişmiş mod): telefonun uygulama listesinden herhangi bir uygulamayı seçip bilgisayarda kendi penceresinde açın. Fare ve klavyeyle kullanabilir, küçültebilir ve kapatabilirsiniz. Telefonun kendi ekranı başka bir şey gösterirken de çalışmaya devam eder.
+<details open>
+<summary><b>Dosyalar ve aktarımlar</b>: iki cihaz arasında dosya ve klasör gönderin</summary>
+<br>
 
-Uygulama Türkçe ve İngilizcedir: sistemin dilini izler ya da Ayarlar'da seçilen dili kullanır.
+- Dosyaları bir cihazın üzerine sürükleyin, telefonun paylaşım menüsünü ya da Explorer, Dolphin veya GNOME Dosyalar'daki **AirLink ile gönder** sağ tık seçeneğini kullanın.
+- Tepsi panelinde **Ctrl+V** kopyaladığınızı (dosyaları, yoksa metni) seçili cihaza gönderir; dosyalar panelin üzerine de bırakılabilir.
+- Süren bir aktarım iki cihazdan da iptal edilebilir; yarım alınan hiçbir şey kalmaz.
+- **Güvenilir** bir cihazın dosyaları sorulmadan kaydedilir.
+- **Aktarımlar** geçmişi tutar: arama, açma, klasörde gösterme, başka cihaza gönderme, silme; liste ya da küçük resimli ızgara.
 
-Cihazlar birbirini mDNS ile bulur. İki cihazı, iki ekranda da görünen 6 haneli kodu karşılaştırarak bir kez eşleştirirsiniz. Sonrasında tüm trafik karşılıklı TLS ile QUIC üzerinden gider.
+<img src="AirLink_Assets/ss/transfers.png" width="760" alt="Aktarımlar">
+</details>
+
+<details>
+<summary><b>Telefon dosyaları ve galeri</b>: telefonun depolaması bilgisayarda, bir dosya yöneticisindeki gibi</summary>
+<br>
+
+- **Dosyalar** telefonun depolamasında gezinir: klasörler, fotoğraf ve videoların küçük resimleri, liste ya da ızgara, istenirse gizli dosyalar.
+- Bir dosyaya tıklayınca bilgisayarda açılır (önce indirilir). İndirme, yükleme (düğmeyle ya da sürükle bırakla), yeniden adlandırma, silme ve yeni klasör; birden çok öğe birlikte seçilebilir.
+- **Galeri** telefonun fotoğraf ve videolarını en yeniden başlayarak, videoların süresiyle gösterir; biri açılabilir ya da seçilenler indirilebilir.
+- Telefon bir kez **Tüm dosyalara erişim** izni ister.
+
+<img src="AirLink_Assets/ss/files.png" width="760" alt="Telefon dosyaları">
+<img src="AirLink_Assets/ss/gallery.png" width="760" alt="Galeri">
+</details>
+
+<details>
+<summary><b>Klasör eşitleme</b>: bir bilgisayar klasörü ile bir telefon klasörü, iki yönde aynı</summary>
+<br>
+
+**Dosyalar**'da bir klasörü açıp eşitle düğmesine basın, sonra bilgisayarda bir klasör seçin. Telefon bağlıyken yeni, değişen ve silinen dosyalar dakikada bir karşıya geçer.
+
+- Bilgisayarda silinenler çöp kutusuna gider.
+- İki tarafta birden değişen dosyanın eski hali "çakışma" adıyla kalır.
+- Bir taraf birden boş görünürse (kart çıkarıldı, izin gitti) öteki tarafta hiçbir şey silinmez.
+- Eşitlemeler **Ayarlar → Telefon**'da: şimdi eşitle, kaldır ve sonuncusunun nasıl geçtiği.
+</details>
+
+<details>
+<summary><b>Kumanda: dokunmatik yüzey, sunum ve oyun kumandası</b>: telefon bilgisayarı yönetir</summary>
+<br>
+
+Bir bilgisayarın kartındaki **Kumanda** telefonu onun şunu yapar:
+
+- **Dokunmatik yüzey**: tek parmak imleci yürütür, dokunmak tıklar, iki parmak kaydırır ya da sağ tıklar, dokunup tutmak sürükler. Altında fare düğmeleri ve tuşlar (Esc, Tab, Enter, oklar, medya ve ses).
+- **Sunum**: büyük sonraki ve önceki, başlat, karart ve bitir, bir de süre.
+- **Oyun kumandası**, DualSense düzeninde: çubuklar (hızlı iki basış L3/R3), yön tuşları, △○✕□, L1/L2/R1/R2, Create, Options, PS, dokunmatik yüzey, telefonun hareket sensörü ve oyunun titreşimi. Linux'ta oyunlar onu gerçek bir DualSense olarak görür (Steam Big Picture'da çalışır). Windows'ta [ViGEmBus](https://github.com/nefarius/ViGEmBus) ile DualShock 4 olur (şimdilik çubuklar, düğmeler ve tetikler).
+
+Güvenilir telefon hemen bağlanır; diğerleri için önce bilgisayarda onay istenir.
+
+<table><tr>
+<td><img src="AirLink_Assets/ss/remote-touchpad.jpg" width="220" alt="Dokunmatik yüzey"></td>
+<td><img src="AirLink_Assets/ss/remote-presenter.jpg" width="220" alt="Sunum"></td>
+</tr></table>
+<img src="AirLink_Assets/ss/remote-gamepad.jpg" width="760" alt="Oyun kumandası">
+</details>
+
+<details>
+<summary><b>Mesajlar</b>: SMS ve fotoğraflı mesajlar bilgisayarda</summary>
+<br>
+
+- Konuşmaları okuyun, yeni mesaj yazın ve alıcıyı kişilerinizden seçin.
+- MMS resimleri konuşmada görünür; tıklayınca büyük hali açılır.
+- Bilgisayarda açılan konuşma telefonda da okundu olur ve oradaki bildirimi kalkar (gelişmiş modla AirLink okundu bilgisini yazabilir).
+
+<img src="AirLink_Assets/ss/messages.png" width="760" alt="Mesajlar">
+</details>
+
+<details>
+<summary><b>Aramalar</b>: aramaları bilgisayardan yanıtlayın ve yönetin</summary>
+<br>
+
+- Çalan arama bilgisayarda görünür: yanıtlayın, reddedin ya da mesajla reddedin.
+- Görüşmede: kapatma, bekletme, sessize alma, tuş takımı, hoparlör, Bluetooth ya da ahize ve ses düzeyi. Tepsi panelinin çağrılar sekmesi küçük bir arama ekranına dönüşür.
+- Bilgisayardan konuşun: görüşme sesi Bluetooth (HFP) ile eşleşmiş Linux bilgisayara gelir. Bkz. [telefon sesi](docs/hfp-audio.md).
+- Arama kaydı, rehber ve tuş takımı.
+
+<img src="AirLink_Assets/ss/phone.png" width="760" alt="Aramalar">
+</details>
+
+<details>
+<summary><b>Bildirimler, pil ve telefonu bul</b></summary>
+<br>
+
+- Telefonun bildirimleri bilgisayarda görünür; oradan kapatılabilir ya da yanıtlanabilir.
+- Telefonun pili ve şarj durumu kartında görünür. Pil %20'nin ve %10'un altına inince ya da şarjda dolunca bilgisayar haber verir.
+- **Telefonu bul** telefonu sessiz kipte bile tam sesle çaldırır.
+- **Telefon uzaklaşınca kilitle**: telefon seçtiğiniz süre boyunca ağdan ayrı kalınca bilgisayar kendini kilitler.
+- Telefonda çalan medya tepsi panelinde görünür; çal, duraklat, sonraki ve önceki.
+
+<img src="AirLink_Assets/ss/settings.png" width="760" alt="Ayarlar: pil uyarıları, telefon uzaklaşınca kilitle, klasör eşitleme">
+</details>
+
+<details>
+<summary><b>Telefon ekranı ve uygulamaları</b>: telefon bilgisayarda, bilgisayar telefonda</summary>
+<br>
+
+- Telefonun ekranı bilgisayarda bir pencerede; dokunma ve kaydırma, Geri, Ana ekran, Son uygulamalar ve sesiyle.
+- **Telefon uygulamaları bilgisayarda** (gelişmiş mod): telefonun listesinden herhangi bir uygulamayı kendi penceresinde açın; fare, klavye ve tekerlekle, telefonun kendi ekranı başka bir şey gösterirken. Bir uygulamaya sağ tıklayıp bilgisayarın menüsüne ya da masaüstüne ekleyin.
+- **Bilgisayarı telefondan kontrol**: bilgisayarın ekranı telefonda; dokunma fare olur, tuşlar ve yazı; bilgisayar önce sorar.
+- Akışlar H.264 kullanır, gerekirse JPEG'e döner.
+
+<img src="AirLink_Assets/ss/apps.png" width="760" alt="Telefon uygulamaları">
+</details>
+
+<details>
+<summary><b>Bulut sürücüleri</b> (Linux ve Windows): OneDrive, Dropbox ve Google Drive</summary>
+<br>
+
+- Her hesap sağlayıcısının simgesiyle kendi sekmesinde: gezinme, arama, indirme, yükleme (dosya ve klasör, parçalar hâlinde), klasör oluşturma, yeniden adlandırma, silme ve bir dosyayı doğrudan eşleşmiş bir cihaza gönderme.
+- **Bağla** sürücüyü Dolphin'de, GNOME Dosyalar'da ya da Explorer'da gösterir. Dosyalar yalnızca açılınca indirilir, önizlemeler sürücünün kendisinden gelir.
+- Giriş tarayıcıda yapılır ve sistemin anahtar zincirinde saklanır; dosyalar bilgisayarınızla sağlayıcı arasında doğrudan gider. Bkz. [bulut sürücüleri](docs/cloud-drives.md).
+
+<img src="AirLink_Assets/ss/cloud.png" width="760" alt="Google Drive">
+</details>
+
+<details>
+<summary><b>Tepsi paneli, pano ve diğerleri</b></summary>
+<br>
+
+- **Tepsi paneli**: cihazlarınız ve eylemleri, telefonun medyası; bildirimler, mesajlar, aramalar, rehber ve her bulut sürücüsü için sekmeler. Dosya sürüklerken açık kalır.
+- **Pano**: kopyaladığınız güvenilir cihazlara gider (ya da yalnızca düğmeyle); geçmişi tutulur; kopyalanan şifreler önce sorar ve gizli görünür.
+- **Güncellemeler**: AirLink yeni sürümü bulur ve kendini günceller.
+- Cihazlara **kendi verdiğiniz adlar**, güvenilir cihazlar, oturum açılınca başlama, sistemi izleyen Türkçe ya da İngilizce.
+
+<img src="AirLink_Assets/ss/tray.png" width="760" alt="Tepsi paneli">
+</details>
+
+Cihazlar birbirini mDNS ile bulur. İki cihazı, iki ekranda da görünen 6 haneli kodu karşılaştırarak bir kez eşleştirirsiniz; sonrasında tüm trafik karşılıklı TLS ile QUIC üzerinden gider.
 
 ## Durum
 
@@ -68,6 +185,9 @@ core/airlink-core   Rust çekirdek kütüphane: protokol, keşif, eşleştirme, 
 core/airlink-capi   Çekirdeğin C arayüzü (include/airlink.h); uygulama bunu kullanır
 core/airlink-adb    Gelişmiş mod için Android kablosuz hata ayıklama istemcisi (eşleştirme, kabuk)
 core/airlink-cloud  Bulut sürücüleri: OneDrive, Dropbox ve Google Drive, web API'leri üzerinden
+core/airlink-mount  Bulut sürücüleri dosya yöneticisinde: Linux'ta FUSE, Windows'ta Cloud Files API
+core/airlink-desktop  Bu bilgisayarın ekranı ve girdisi, telefonla paylaşım
+core/airlink-vinput Sanal fare, klavye ve DualSense benzeri kumanda (uinput, SendInput, ViGEmBus)
 core/airlink-cli    Geliştirme ve test için komut satırı aracı
 app/                Uygulama: Linux, Windows ve Android için tek C++20 kod tabanı, Kompoz arayüzü
 app/android         Android Gradle projesi (Kotlin, paket com.plyg.airlink); gelişmiş modun yetkili yardımcısı da burada

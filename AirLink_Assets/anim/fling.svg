@@ -1,0 +1,165 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 420" width="760" height="420" role="img" aria-label="Pushing the phone toward the computer sends a photo, then three chosen files">
+<style>
+  .t { font-family: "Noto Sans", "Segoe UI", system-ui, sans-serif; }
+  .ink { fill: none; stroke: #24357a; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+  @keyframes push {
+    0%, 8%, 20%, 58%, 70%, 100% { transform: translate(0px, 0px) scale(1) rotate(-9deg); }
+    11%, 61% { transform: translate(70px, -96px) scale(0.78) rotate(-3deg); }
+    13%, 63% { transform: translate(62px, -84px) scale(0.8) rotate(-4deg); }
+  }
+  @keyframes whoosh { 0%, 9% { opacity: 0; } 10.5% { opacity: 1; } 15%, 100% { opacity: 0; } }
+  @keyframes contentA { 0%, 48% { opacity: 1; } 50%, 100% { opacity: 0; } }
+  @keyframes contentB { 0%, 49% { opacity: 0; } 51%, 100% { opacity: 1; } }
+  @keyframes fly {
+    0% { transform: translate(70px, -96px) scale(0.78) rotate(-3deg); opacity: 0; }
+    1% { transform: translate(70px, -96px) scale(0.78) rotate(-3deg); opacity: 1; }
+    11% { transform: translate(var(--dx), var(--dy)) scale(0.42) rotate(0deg); opacity: 1; }
+    13%, 100% { transform: translate(var(--dx), var(--dy)) scale(0.42) rotate(0deg); opacity: 0; }
+  }
+  @keyframes showA { 0%, 22% { opacity: 0; } 24%, 45% { opacity: 1; } 48%, 100% { opacity: 0; } }
+  @keyframes showB { 0%, 73% { opacity: 0; } 75%, 95% { opacity: 1; } 98%, 100% { opacity: 0; } }
+  @keyframes toastA { 0%, 24% { opacity: 0; transform: translate(0px, 10px); } 27%, 45% { opacity: 1; transform: translate(0px, 0px); } 48%, 100% { opacity: 0; } }
+  @keyframes toastB { 0%, 76% { opacity: 0; transform: translate(0px, 10px); } 79%, 95% { opacity: 1; transform: translate(0px, 0px); } 98%, 100% { opacity: 0; } }
+  .phone { animation: push 10s cubic-bezier(.3,.7,.3,1) infinite; transform-origin: 215px 330px; transform-box: view-box; }
+  .whooshA { animation: whoosh 10s linear infinite both; }
+  .whooshB { animation: whoosh 10s linear 5s infinite both; opacity: 0; }
+  .contentA, .capA { animation: contentA 10s linear infinite; }
+  .contentB, .capB { animation: contentB 10s linear infinite; }
+  .fly { animation: fly 10s cubic-bezier(.3,.75,.4,1) infinite both; transform-box: view-box; opacity: 0; }
+  .fly { transform-origin: 215px 330px; }
+  .fly.a { animation-delay: 1.05s; --dx: 283px; --dy: -159px; }
+  .fly.b1 { animation-delay: 6.05s; --dx: 226px; --dy: -163px; }
+  .fly.b2 { animation-delay: 6.25s; --dx: 275px; --dy: -163px; }
+  .fly.b3 { animation-delay: 6.45s; --dx: 359px; --dy: -190px; }
+  .showA { animation: showA 10s linear infinite; }
+  .showB { animation: showB 10s linear infinite; }
+  .toastA { animation: toastA 10s ease-out infinite; }
+  .toastB { animation: toastB 10s ease-out infinite; }
+</style>
+<rect x="0" y="0" width="760" height="420" rx="24" fill="#ffffff"/>
+<text class="t" x="34" y="48" font-size="24" font-weight="700" fill="#24357a">Fling to send</text>
+<g class="capA"><text class="t" x="34" y="76" font-size="15" fill="#4b5ba3">One photo</text></g>
+<g class="capB"><text class="t" x="34" y="76" font-size="15" fill="#4b5ba3">Several files at once</text></g>
+
+<!-- faint construction lines: the floor's perspective, toward the computer -->
+<g stroke="#b9c3e6" stroke-width="1.4" fill="none" opacity="0.7">
+  <path d="M60 410 L430 250"/><path d="M700 410 L520 250"/><path d="M250 410 L455 250"/>
+</g>
+
+<!-- the computer, back in the room, a little turned -->
+<g>
+  <path d="M352 238 L650 226 L700 266 L300 282 Z" fill="#dfe3f6" class="ink"/>
+  <path d="M352 238 L650 226 L700 266 L300 282 Z" fill="none" stroke="#24357a" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M470 262 L560 258 L566 268 L466 272 Z" fill="#fff" stroke="#24357a" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M362 92 Q362 84 370 84 L630 74 Q638 74 638 82 L646 222 Q646 230 638 230 L366 240 Q358 240 358 232 Z" fill="#fff" class="ink"/>
+  <path d="M376 100 L624 91 L630 214 L374 224 Z" fill="#c2e1fb" stroke="#24357a" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M378 196 L629 186 L630 214 L374 224 Z" fill="#a9d3f7" opacity="0.6"/>
+  <line x1="500" y1="96" x2="502" y2="219" stroke="#fff" stroke-width="1.4" opacity="0.7"/>
+  <line x1="376" y1="160" x2="628" y2="150" stroke="#fff" stroke-width="1.4" opacity="0.7"/>
+  <!-- what arrived -->
+  <g class="showA"><g>
+  <rect x="430" y="112" width="136" height="92" rx="11.0" fill="#c2e1fb" stroke="#24357a" stroke-width="2.4"/>
+  <path d="M430 183.8 L473.5 150.6 L504.8 172.7 L527.9 158.0 L566 185.6 L566 193.0 Q566 204 549.7 204 L446.3 204 Q430 204 430 193.0 Z" fill="#fff" stroke="#24357a" stroke-width="2.4" stroke-linejoin="round"/>
+  <circle cx="536.1" cy="135.9" r="10.1" fill="#fff" stroke="#24357a" stroke-width="1.9"/>
+</g></g>
+  <g class="showB"><g>
+  <rect x="398" y="122" width="62" height="46" rx="5.5" fill="#c2e1fb" stroke="#24357a" stroke-width="2"/>
+  <path d="M398 157.9 L417.8 141.3 L432.1 152.4 L442.6 145.0 L460 158.8 L460 162.5 Q460 168 452.6 168 L405.4 168 Q398 168 398 162.5 Z" fill="#fff" stroke="#24357a" stroke-width="2" stroke-linejoin="round"/>
+  <circle cx="446.4" cy="134.0" r="5.1" fill="#fff" stroke="#24357a" stroke-width="1.6"/>
+</g><g>
+  <rect x="468" y="118" width="62" height="46" rx="5.5" fill="#c2e1fb" stroke="#24357a" stroke-width="2"/>
+  <path d="M468 153.9 L487.8 137.3 L502.1 148.4 L512.6 141.0 L530 154.8 L530 158.5 Q530 164 522.6 164 L475.4 164 Q468 164 468 158.5 Z" fill="#fff" stroke="#24357a" stroke-width="2" stroke-linejoin="round"/>
+  <circle cx="516.4" cy="130.0" r="5.1" fill="#fff" stroke="#24357a" stroke-width="1.6"/>
+</g><g>
+  <path d="M540 117.8 Q540 112 544.4 112 L570.8 112 L584 125.2 L584 164.2 Q584 170 579.6 170 L544.4 170 Q540 170 540 164.2 Z" fill="#fff" stroke="#24357a" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M570.8 112 L570.8 125.2 L584 125.2" fill="#dfe3f6" stroke="#24357a" stroke-width="2" stroke-linejoin="round"/>
+  <line x1="547.9" y1="138.1" x2="576.1" y2="138.1" stroke="#b9c3e6" stroke-width="1.6" stroke-linecap="round"/><line x1="547.9" y1="146.8" x2="576.1" y2="146.8" stroke="#b9c3e6" stroke-width="1.6" stroke-linecap="round"/><line x1="547.9" y1="155.5" x2="576.1" y2="155.5" stroke="#b9c3e6" stroke-width="1.6" stroke-linecap="round"/>
+  <rect x="547.9" y="122.4" width="13.2" height="8.1" rx="2" fill="#f28b82" stroke="#24357a" stroke-width="1.2"/>
+</g></g>
+  <g class="toastA">
+    <rect x="438" y="172" width="184" height="40" rx="9" fill="#fff" stroke="#24357a" stroke-width="2.4"/>
+    <g><circle cx="456" cy="192" r="9" fill="#5fc777" stroke="#24357a" stroke-width="2"/><path d="M451.9 192.0 l3.1 3.1 l5.4 -5.9" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <text class="t" x="471" y="189" font-size="10.5" font-weight="700" fill="#24357a">Received from your phone</text>
+    <text class="t" x="471" y="203" font-size="9.5" fill="#4b5ba3">photo.jpg · 3.4 MB</text>
+  </g>
+  <g class="toastB">
+    <rect x="407" y="172" width="215" height="40" rx="9" fill="#fff" stroke="#24357a" stroke-width="2.4"/>
+    <g><circle cx="425" cy="192" r="9" fill="#5fc777" stroke="#24357a" stroke-width="2"/><path d="M420.9 192.0 l3.1 3.1 l5.4 -5.9" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <text class="t" x="440" y="189" font-size="10.5" font-weight="700" fill="#24357a">3 files received from your phone</text>
+    <text class="t" x="440" y="203" font-size="9.5" fill="#4b5ba3">photos and a PDF · 9.1 MB</text>
+  </g>
+</g>
+
+<!-- the push's whoosh -->
+<g class="whooshA" stroke="#24357a" stroke-width="3" stroke-linecap="round" fill="none">
+  <path d="M150 250 Q170 225 200 212"/><path d="M118 300 Q150 262 190 240"/><path d="M300 238 Q318 222 340 214"/>
+</g>
+<g class="whooshB" stroke="#24357a" stroke-width="3" stroke-linecap="round" fill="none">
+  <path d="M150 250 Q170 225 200 212"/><path d="M118 300 Q150 262 190 240"/><path d="M300 238 Q318 222 340 214"/>
+</g>
+
+<!-- the phone in front, held, pushed toward the computer -->
+<g class="phone">
+  <path d="M146 236 Q146 214 168 214 L262 214 Q284 214 284 236 L284 470 L146 470 Z" fill="#fff" class="ink"/>
+  <path d="M158 246 Q158 232 172 232 L258 232 Q272 232 272 246 L272 470 L158 470 Z" fill="#dfe3f6" stroke="#24357a" stroke-width="2.4"/>
+  <path d="M190 222 L240 222" class="ink" stroke-width="3"/>
+  <path d="M272 250 L272 470" stroke="#c2e1fb" stroke-width="7" opacity="0.8"/>
+  <g class="contentA"><g>
+  <rect x="168" y="256" width="94" height="84" rx="10.1" fill="#c2e1fb" stroke="#24357a" stroke-width="2.6"/>
+  <path d="M168 321.5 L198.1 291.3 L219.7 311.4 L235.7 298.0 L262 323.2 L262 329.9 Q262 340 250.7 340 L179.3 340 Q168 340 168 329.9 Z" fill="#fff" stroke="#24357a" stroke-width="2.6" stroke-linejoin="round"/>
+  <circle cx="241.3" cy="277.8" r="9.2" fill="#fff" stroke="#24357a" stroke-width="2.1"/>
+</g>
+    <rect x="168" y="352" width="94" height="10" rx="5" fill="#c2e1fb" stroke="#24357a" stroke-width="2"/>
+    <rect x="168" y="370" width="60" height="10" rx="5" fill="#fff" stroke="#24357a" stroke-width="2"/></g>
+  <g class="contentB">
+    <g>
+  <rect x="164" y="258" width="44" height="40" rx="4.8" fill="#c2e1fb" stroke="#24357a" stroke-width="2"/>
+  <path d="M164 289.2 L178.1 274.8 L188.2 284.4 L195.7 278.0 L208 290.0 L208 293.2 Q208 298 202.7 298 L169.3 298 Q164 298 164 293.2 Z" fill="#fff" stroke="#24357a" stroke-width="2" stroke-linejoin="round"/>
+  <circle cx="198.3" cy="268.4" r="4.4" fill="#fff" stroke="#24357a" stroke-width="1.6"/>
+</g><g><circle cx="204" cy="260" r="7" fill="#5fc777" stroke="#24357a" stroke-width="2"/><path d="M200.8 260.0 l2.4 2.4 l4.2 -4.5" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <g>
+  <rect x="214" y="258" width="44" height="40" rx="4.8" fill="#c2e1fb" stroke="#24357a" stroke-width="2"/>
+  <path d="M214 289.2 L228.1 274.8 L238.2 284.4 L245.7 278.0 L258 290.0 L258 293.2 Q258 298 252.7 298 L219.3 298 Q214 298 214 293.2 Z" fill="#fff" stroke="#24357a" stroke-width="2" stroke-linejoin="round"/>
+  <circle cx="248.3" cy="268.4" r="4.4" fill="#fff" stroke="#24357a" stroke-width="1.6"/>
+</g><g><circle cx="254" cy="260" r="7" fill="#5fc777" stroke="#24357a" stroke-width="2"/><path d="M250.8 260.0 l2.4 2.4 l4.2 -4.5" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <g>
+  <path d="M166 313.0 Q166 308 170.0 308 L194.0 308 L206 320.0 L206 353.0 Q206 358 202.0 358 L170.0 358 Q166 358 166 353.0 Z" fill="#fff" stroke="#24357a" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M194.0 308 L194.0 320.0 L206 320.0" fill="#dfe3f6" stroke="#24357a" stroke-width="2" stroke-linejoin="round"/>
+  <line x1="173.2" y1="330.5" x2="198.8" y2="330.5" stroke="#b9c3e6" stroke-width="1.6" stroke-linecap="round"/><line x1="173.2" y1="338.0" x2="198.8" y2="338.0" stroke="#b9c3e6" stroke-width="1.6" stroke-linecap="round"/><line x1="173.2" y1="345.5" x2="198.8" y2="345.5" stroke="#b9c3e6" stroke-width="1.6" stroke-linecap="round"/>
+  <rect x="173.2" y="317.0" width="12.0" height="7.0" rx="2" fill="#f28b82" stroke="#24357a" stroke-width="1.2"/>
+</g><g><circle cx="204" cy="310" r="7" fill="#5fc777" stroke="#24357a" stroke-width="2"/><path d="M200.8 310.0 l2.4 2.4 l4.2 -4.5" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <rect x="214" y="308" width="44" height="40" rx="5" fill="#fff" stroke="#b9c3e6" stroke-width="2" stroke-dasharray="4 4"/>
+    <rect x="166" y="368" width="92" height="14" rx="7" fill="#5fc777" stroke="#24357a" stroke-width="2"/>
+  </g>
+  <!-- the hand behind it: four fingertips round its left edge, the thumb up its right, the palm
+       and the wrist going down out of the frame (as a phone is held) -->
+  <path d="M150 420 Q170 400 210 404 L300 404 Q330 404 336 440 L150 440 Z" fill="#fff" class="ink" stroke-width="3"/>
+  <rect x="122" y="286" width="34" height="28" rx="14" fill="#fff" class="ink" stroke-width="3"/><path d="M131 294 Q128 300 131 306" stroke="#dfe3f6" stroke-width="5" fill="none" stroke-linecap="round"/><rect x="122" y="320" width="34" height="28" rx="14" fill="#fff" class="ink" stroke-width="3"/><path d="M131 328 Q128 334 131 340" stroke="#dfe3f6" stroke-width="5" fill="none" stroke-linecap="round"/><rect x="122" y="354" width="34" height="28" rx="14" fill="#fff" class="ink" stroke-width="3"/><path d="M131 362 Q128 368 131 374" stroke="#dfe3f6" stroke-width="5" fill="none" stroke-linecap="round"/><rect x="122" y="388" width="34" height="28" rx="14" fill="#fff" class="ink" stroke-width="3"/><path d="M131 396 Q128 402 131 408" stroke="#dfe3f6" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <path d="M282 268 Q290 246 306 250 Q318 256 316 286 Q312 330 314 370 Q318 404 330 440 L284 440 Z" fill="#fff" class="ink" stroke-width="3"/>
+  <path d="M312 300 Q309 340 312 380 Q316 410 326 440" stroke="#c2e1fb" stroke-width="7" fill="none" stroke-linecap="round" opacity="0.9"/>
+  <path d="M291 262 Q298 254 306 258" stroke="#dfe3f6" stroke-width="5" fill="none" stroke-linecap="round"/>
+</g>
+
+<!-- on their way into the screen -->
+<g class="fly a"><g>
+  <rect x="168" y="256" width="94" height="84" rx="10.1" fill="#c2e1fb" stroke="#24357a" stroke-width="2.6"/>
+  <path d="M168 321.5 L198.1 291.3 L219.7 311.4 L235.7 298.0 L262 323.2 L262 329.9 Q262 340 250.7 340 L179.3 340 Q168 340 168 329.9 Z" fill="#fff" stroke="#24357a" stroke-width="2.6" stroke-linejoin="round"/>
+  <circle cx="241.3" cy="277.8" r="9.2" fill="#fff" stroke="#24357a" stroke-width="2.1"/>
+</g></g>
+<g class="fly b1"><g>
+  <rect x="164" y="258" width="44" height="40" rx="4.8" fill="#c2e1fb" stroke="#24357a" stroke-width="2"/>
+  <path d="M164 289.2 L178.1 274.8 L188.2 284.4 L195.7 278.0 L208 290.0 L208 293.2 Q208 298 202.7 298 L169.3 298 Q164 298 164 293.2 Z" fill="#fff" stroke="#24357a" stroke-width="2" stroke-linejoin="round"/>
+  <circle cx="198.3" cy="268.4" r="4.4" fill="#fff" stroke="#24357a" stroke-width="1.6"/>
+</g></g>
+<g class="fly b2"><g>
+  <rect x="214" y="258" width="44" height="40" rx="4.8" fill="#c2e1fb" stroke="#24357a" stroke-width="2"/>
+  <path d="M214 289.2 L228.1 274.8 L238.2 284.4 L245.7 278.0 L258 290.0 L258 293.2 Q258 298 252.7 298 L219.3 298 Q214 298 214 293.2 Z" fill="#fff" stroke="#24357a" stroke-width="2" stroke-linejoin="round"/>
+  <circle cx="248.3" cy="268.4" r="4.4" fill="#fff" stroke="#24357a" stroke-width="1.6"/>
+</g></g>
+<g class="fly b3"><g>
+  <path d="M166 313.0 Q166 308 170.0 308 L194.0 308 L206 320.0 L206 353.0 Q206 358 202.0 358 L170.0 358 Q166 358 166 353.0 Z" fill="#fff" stroke="#24357a" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M194.0 308 L194.0 320.0 L206 320.0" fill="#dfe3f6" stroke="#24357a" stroke-width="2" stroke-linejoin="round"/>
+  <line x1="173.2" y1="330.5" x2="198.8" y2="330.5" stroke="#b9c3e6" stroke-width="1.6" stroke-linecap="round"/><line x1="173.2" y1="338.0" x2="198.8" y2="338.0" stroke="#b9c3e6" stroke-width="1.6" stroke-linecap="round"/><line x1="173.2" y1="345.5" x2="198.8" y2="345.5" stroke="#b9c3e6" stroke-width="1.6" stroke-linecap="round"/>
+  <rect x="173.2" y="317.0" width="12.0" height="7.0" rx="2" fill="#f28b82" stroke="#24357a" stroke-width="1.2"/>
+</g></g>
+</svg>
