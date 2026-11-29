@@ -4,6 +4,12 @@
 
 #include "ui_common.hpp"
 
+// The tray panel's popup: it stays open as the user clicks elsewhere (a file dragged to it from a
+// file manager) and takes the keyboard with the pointer over it (Ctrl+V without a click).
+static WindowPopup trayPanelPopup(std::optional<IntOffset> at) {
+    return WindowPopup{.anchor = at, .dismissOnFocusLoss = false, .focusOnHover = true};
+}
+
 @Kompozable
 fun AirLinkApp() {
     val dark = isSystemInDarkTheme()
@@ -73,9 +79,10 @@ fun AirLinkTray(app: App) {
         else -> "starting"
     }
     LaunchedEffect(statusName, tip, received) { publishStatus(statusName, tip, received) }
-    // A click on the icon opens the panel there; a click while it is open closes it. Where the click
-    // takes the focus from the panel, the panel has closed just before the click comes: a click
-    // right after it closed is that one, and leaves it closed.
+    // A click on the icon opens the panel there; a click while it is open closes it (or Escape). A
+    // click elsewhere leaves it open, so files can be dragged to it from a file manager; with the
+    // pointer over it the keyboard is its own, for Ctrl+V. (A click right after it closed is the
+    // one that closed it, and leaves it closed.)
     var panel by remember { mutableStateOf<WindowPopup?>(null) }
     var panelClosedAt by remember { mutableStateOf(0L) }
     val togglePanel = { at: IntOffset? ->
@@ -83,7 +90,7 @@ fun AirLinkTray(app: App) {
             panel = null
             panelClosedAt = nowMs()
         } else if (nowMs() - panelClosedAt > 400) {
-            panel = WindowPopup(anchor = at)
+            panel = trayPanelPopup(at)
         }
     }
     Tray(icon = icon, tooltip = tip, onAction = { at -> togglePanel(at) }, state = trayState) {
