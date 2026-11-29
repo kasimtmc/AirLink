@@ -221,3 +221,15 @@ Olay günlüğünde etkinliğin yedi kez `performCreate`/`performDestroy` döng�
 "Etkinlikleri tutma" ayarı `settings put global always_finish_activities 1` ile HyperOS'ta anında uygulanmadı (etkinlik yalnızca durdurulup yeniden başlatıldı); ayar 0'a geri alındı.
 
 Açık işler: (1) Faz 4C Windows görüşme ve oynatıcı sesinin fiziksel bilgisayarda denenmesi, (2) Faz 5'in gerçek kullanımda gözden geçirilmesi.
+
+## 29 Kasım 2026: Faz 5 gözden geçirmesi
+
+Masaüstü geçici bir kullanıcı diziniyle ekransız (geniş 1100×820, dar 420×820 ve 360×640) ve telefon (Xiaomi 14 Ultra) bütün bölümleriyle dolaşıldı.
+
+- Android'de güncelleme denetimi "Denetleniyor…" durumunda kalıyordu ve "Denetle" düğmesi kapalıydı. Sebep: `reqwest`'in varsayılan sertifika doğrulayıcısı (`rustls-platform-verifier`) Android'de JNI ile başlatılmadan TLS el sıkışmasında panikliyor, görev sonuç göndermeden ölüyordu. Android'de artık sistemin sertifika deposu kullanılıyor (`/apex/com.android.conscrypt/cacerts`, yoksa `/system/etc/security/cacerts`). İstemciye 30 saniyelik okuma zaman aşımı eklendi. Denetim ve indirme görevleri panik olursa da hata sonucu döndürüyor. Telefonda denetim "AirLink güncel" ile bitti, düğme yeniden etkin.
+- Masaüstünde dar pencerede 7 bölüm (bulut hesaplarıyla daha fazla) alt çubuğa sığmıyor, "Uygulamalar" iki satıra bölünüp kesiliyordu. Masaüstünde dar pencere artık daraltılmış yan rayı kullanıyor; telefonun 4 bölümlü alt çubuğu değişmedi. 420×820 ve 360×640'ta etiketler tek satıra sığıyor.
+- Bilinçli bırakılanlar: yerel derlemelerde Google Drive düğmesi görünmüyor (istemci kimliği yalnızca sürüm derlemelerinde var); Telefon bölümündeki Aramalar/Rehber sekme satırı geniş pencerede tam genişlikte, içerik ise ortalı.
+
+`cargo test --workspace`, Linux, Windows çapraz ve Android derlemeleri geçti; APK telefona kuruldu.
+
+Açık işler: (1) Faz 4C Windows görüşme ve oynatıcı sesinin fiziksel bilgisayarda denenmesi, (2) Faz 5'in kullanıcı tarafından gerçek kullanımda gözden geçirilmesi.

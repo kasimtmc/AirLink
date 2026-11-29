@@ -187,8 +187,12 @@ fun Home() {
     // (a phone's screen opens in a window of its own on a computer: PhoneScreenWindow)
     val fullView = app.ready() && (app.desktopPeer().isNotEmpty() || (!isDesktop() && app.screenPeer().isNotEmpty()) || callOpen)
     if (!desktopTabs && tab != TAB_SETTINGS && tab != TAB_DEVICES && tab != TAB_CLIPBOARD && tab != TAB_FILES) tab = TAB_DEVICES
+    val suggestedNav = NavigationSuiteScaffoldDefaults.navigationSuiteType(currentWindowAdaptiveInfo())
+    // A computer's seven or more sections don't fit a bottom bar ("Uygulamalar" broke in two):
+    // a narrow window keeps the side rail.
     val navType = if (!app.ready() || fullView) NavigationSuiteType.None
-                  else NavigationSuiteScaffoldDefaults.navigationSuiteType(currentWindowAdaptiveInfo())
+                  else if (desktopTabs && suggestedNav == NavigationSuiteType.ShortNavigationBarCompact) NavigationSuiteType.WideNavigationRailCollapsed
+                  else suggestedNav
 
     NavigationSuiteScaffold(
         navigationItems = {

@@ -5,7 +5,7 @@
 
 use std::ffi::c_char;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, Once};
+use std::sync::{Mutex, Once};
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, anyhow, bail};
@@ -15,7 +15,7 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use tokio::io::AsyncWriteExt;
 
-use crate::{AirlinkNode, Shared, guard, node_ref, read_str};
+use crate::{AirlinkNode, guard, node_ref, read_str};
 
 const LATEST: &str = "https://api.github.com/repos/kasimtmc/AirLink/releases/latest";
 
@@ -41,10 +41,56 @@ fn client() -> Result<reqwest::Client> {
     PROVIDER.call_once(|| {
         let _ = rustls::crypto::ring::default_provider().install_default();
     });
-    Ok(reqwest::Client::builder()
+    let builder = reqwest::Client::builder()
         .user_agent(concat!("AirLink/", env!("CARGO_PKG_VERSION")))
         .connect_timeout(Duration::from_secs(20))
-        .build()?)
+        .read_timeout(Duration::from_secs(30)); // a stalled connection fails instead of hanging
+    // On Android reqwest's platform verifier needs JNI set up first (without it the TLS handshake
+    // panics): the system's own CA store is read instead.
+    #[cfg(target_os = "android")]
+    let builder = builder.tls_certs_only(android_roots()?);
+    Ok(builder.build()?)
+}
+
+/// The certificate authorities Android trusts: the Conscrypt APEX's store (Android 14 and later,
+/// updated with the system) and the older system one.
+#[cfg(target_os = "android")]
+fn android_roots() -> Result<Vec<reqwest::Certificate>> {
+    let mut roots = Vec::new();
+    for dir in ["/apex/com.android.conscrypt/cacerts", "/system/etc/security/cacerts"] {
+        let Ok(entries) = std::fs::read_dir(dir) else { continue };
+        for entry in entries.flatten() {
+            if let Ok(pem) = std::fs::read(entry.path())
+                && let Ok(cert) = reqwest::Certificate::from_pem(&pem)
+            {
+                roots.push(cert);
+            }
+        }
+        if !roots.is_empty() {
+            break; // the APEX's, when there is one: it supersedes the system's
+        }
+    }
+    if roots.is_empty() {
+        bail!("no certificate authorities found on this device");
+    }
+    Ok(roots)
+}
+
+/// Runs an operation's work and reports it, also when the work panics (its op would otherwise
+/// never get a result, and the app would wait on it for ever).
+fn spawn_op<T: Serialize + Send + 'static>(
+    n: &AirlinkNode,
+    op: u64,
+    work: impl std::future::Future<Output = Result<T>> + Send + 'static,
+) {
+    let shared = n.shared.clone();
+    let task = n.rt.spawn(work);
+    n.rt.spawn(async move {
+        match task.await {
+            Ok(res) => shared.op_result(op, res),
+            Err(e) => shared.op_result::<T>(op, Err(anyhow!("update task failed: {e}"))),
+        }
+    });
 }
 
 /// "0.3.1" newer than "0.3.0" (numbers compared one by one; a "-beta" part is left out).
@@ -191,8 +237,7 @@ pub unsafe extern "C" fn airlink_update_check(node: *mut AirlinkNode) -> u64 {
     };
     guard(0, || {
         let op = n.shared.id();
-        let shared = n.shared.clone();
-        n.rt.spawn(async move { shared.op_result(op, check().await) });
+        spawn_op(n, op, check());
         op
     })
 }
@@ -218,11 +263,10 @@ pub unsafe extern "C" fn airlink_update_download(
     };
     guard(0, || {
         let op = n.shared.id();
-        let shared: Arc<Shared> = n.shared.clone();
-        n.rt.spawn(async move {
+        let events = n.shared.clone();
+        spawn_op(n, op, async move {
             // (at most ten a second, and always the last)
             let last = Mutex::new(Instant::now() - Duration::from_secs(1));
-            let events = shared.clone();
             let progress = move |done: u64, total: u64| {
                 let mut last = last.lock().unwrap();
                 if done < total && last.elapsed() < Duration::from_millis(100) {
@@ -234,7 +278,7 @@ pub unsafe extern "C" fn airlink_update_download(
                 );
             };
             let res = download(&url, &sums, Path::new(&dir), progress).await;
-            shared.op_result(op, res.map(|p| p.to_string_lossy().into_owned()));
+            res.map(|p| p.to_string_lossy().into_owned())
         });
         op
     })
