@@ -213,7 +213,7 @@ fun Home() {
             }
             cloudAccounts.forEachIndexed { i, a ->
                 NavigationSuiteItem(selected = tab == TAB_CLOUD + i, onClick = { tab = TAB_CLOUD + i },
-                                    icon = { Icon(AppIcons.Cloud, contentDescription = null) }, label = { Text(cloudTabLabel(cloudAccounts, a)) })
+                                    icon = { ProviderLogo(a.provider, 24) }, label = { Text(cloudTabLabel(cloudAccounts, a)) })
             }
             NavigationSuiteItem(selected = tab == TAB_SETTINGS, onClick = { tab = TAB_SETTINGS },
                                 icon = { Icon(Icons.Filled.Settings, contentDescription = null) }, label = { Text(tr("Ayarlar")) })

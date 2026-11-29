@@ -243,3 +243,14 @@ Açık işler: (1) Faz 4C Windows görüşme ve oynatıcı sesinin fiziksel bilg
 - Windows (29 Kasım 2026): Cloud Files API ile `core/airlink-mount/src/win.rs` yazıldı. Eşitleme kökü `%USERPROFILE%\AirLink\<Sağlayıcı (hesap)>`; klasörler açıldıkça yer tutucu, okunan aralıklar kısmi doldurmayla indiriliyor, dosya kapanınca 3 sn sonra boşaltılıyor ("Her zaman bu cihazda tut" hariç); silme ve aynı klasörde yeniden adlandırma Drive'a gidiyor, başka klasöre taşıma reddediliyor; yeni ve değişen dosyalar klasör izlenerek yükleniyor; Explorer gezinti bölmesine kayıt defteriyle giriş ekleniyor. Windows çapraz derlemesi ve clippy temiz; **gerçek Windows'ta denenmedi**, kullanıcı fiziksel Windows'ta deneyecek. Explorer'da önizleme yok (COM küçük resim sağlayıcısı gerekir); Google belgeleri gösterilmiyor.
 - Önizlemeler: klasör listelenince içindeki görsel, video ve PDF'ler için sağlayıcının küçük resimleri (dosyalar değil) freedesktop küçük resim önbelleğine (`normal`, `large`, `x-large`) `Thumb::URI`, `Thumb::MTime`, `Thumb::Size` ile yazılıyor; Dolphin önbellekten gösteriyor. Küçük resim üreticileri hâlâ dosya alamıyor; biri bir dosyayı isterse o dosyanın küçük resmi en çok 6 sn bekleniyor. Gerçek Google Drive'da Dolphin'de önizlemelerin göründüğü doğrulandı; bağlı sürücünün önbelleği boş kaldı.
 - Bulut sekmesi: küçük resimler yalnızca ekrandaki öğeler için isteniyor (önceden de böyleydi). Sağlayıcının küçük resmi yoksa ekrandaki görsel (64 MB'a kadar) geçici indirilip 256 piksele küçültülüyor ve siliniyor; videoda ffmpeg varsa yalnızca ilk 24 MB'tan bir kare alınıyor. Bu yedek yol gerçek hesapta denenmedi (Google Drive'daki dosyaların hepsinin küçük resmi var).
+
+## 29 Kasım 2026: panelden arama denetimi
+
+- Tepsi panelinde bir arama çalarken ya da sürerken "Son çağrılar" sekmesi kendiliğinden açılır ve çağrı listesinin yerinde arama ekranının kompakt hali durur (`TrayCall`, `TrayIncomingCall` — `app/src/ui_tray_panel.cpp`).
+- Süren arama: kişi, süre, kapat; sessiz, tuş takımı, beklet, ses yolu, bilgisayardan konuş; ses düzeyi. Gelen arama: reddet, yanıtla, "Yanıtla, bilgisayardan konuş".
+- Önizleme (`KOMPOZ_PREVIEW=TrayCallPreview`) doğrulandı; gerçek bir aramayla panelde henüz denenmedi.
+
+## 29 Kasım 2026: bulut sağlayıcılarının simgeleri
+
+- Bulut hesaplarının sekmeleri (uygulamanın gezinme çubuğu, tepsi panelinin sekmeleri) ve Ayarlar'daki hesap satırları ile "bağla" düğmeleri genel bulut simgesi yerine sağlayıcının kendi renkli işaretini gösterir: OneDrive'ın iki bulutu, Dropbox'ın kutusu, Google Drive'ın üç renkli üçgeni (`AppIcons::forProvider`, `ProviderLogo`).
+- Önizleme: `KOMPOZ_PREVIEW=ProviderLogosPreview`.

@@ -16,6 +16,12 @@ fun TrayPanel(app: App, onOpenApp: () -> Unit) {
     var copied by remember { mutableStateOf(copiedFiles(clip)) }
     val drives = drivesState()
     var panelTab by remember { mutableStateOf(TRAY_NOTIFICATIONS) }
+    // A call ringing or going on: the calls tab comes up, with the call's controls in it.
+    val activeCall = app.activeCall()
+    val incoming = app.incomingCall()
+    LaunchedEffect(incoming != null, activeCall != null) {
+        if (incoming != null || activeCall != null) panelTab = TRAY_CALLS
+    }
     var query by remember { mutableStateOf("") }
     var replyThread by remember { mutableStateOf("") }
     var replyText by remember { mutableStateOf("") }
@@ -130,13 +136,18 @@ fun TrayPanel(app: App, onOpenApp: () -> Unit) {
                         val selected = t == shownTab
                         IconButton(onClick = { panelTab = t },
                                    modifier = Modifier.clip(CircleShape).background(if (selected) cs.secondaryContainer else Color.Transparent)) {
-                            Icon(trayTabIcon(t), contentDescription = trayTabTitle(t, drives.accounts()),
-                                 tint = if (selected) cs.onSecondaryContainer else cs.onSurfaceVariant)
+                            if (t >= TRAY_DRIVE) ProviderLogo(drives.accounts()[t - TRAY_DRIVE].provider, 22)
+                            else Icon(trayTabIcon(t), contentDescription = trayTabTitle(t, drives.accounts()),
+                                      tint = if (selected) cs.onSecondaryContainer else cs.onSurfaceVariant)
                         }
                     }
                 }
             }
-            item { TraySection(trayTabTitle(shownTab, drives.accounts())) }
+            item {
+                TraySection(if (shownTab == TRAY_CALLS && incoming != null) tr("Gelen arama")
+                            else if (shownTab == TRAY_CALLS && activeCall != null) tr("Süren arama")
+                            else trayTabTitle(shownTab, drives.accounts()))
+            }
         }
         // Notifications
         if (shownTab == TRAY_NOTIFICATIONS) {
@@ -189,7 +200,11 @@ fun TrayPanel(app: App, onOpenApp: () -> Unit) {
             }
         }
         // Calls
-        if (shownTab == TRAY_CALLS) {
+        if (shownTab == TRAY_CALLS && incoming != null) {
+            item { TrayIncomingCall(app, incoming!!) }
+        } else if (shownTab == TRAY_CALLS && activeCall != null) {
+            item { TrayCall(app, activeCall!!) }
+        } else if (shownTab == TRAY_CALLS) {
             if (calls.isEmpty()) item { TrayEmpty(tr("Çağrı yok")) }
             items(calls.take(8)) { c ->
                 Row(modifier = Modifier.fillMaxWidth().padding(4.dp, 2.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -265,6 +280,168 @@ fun TrayPanel(app: App, onOpenApp: () -> Unit) {
                     }
                 }
             }
+        }
+    }
+}
+
+// The call screen made small for the panel: who and how long, the controls in a row, hang up.
+@Kompozable
+fun TrayCall(app: App, call: ActiveCall) {
+    val cs = MaterialTheme.colorScheme
+    var now by remember { mutableStateOf(nowMs()) }
+    var keypad by remember { mutableStateOf(false) }
+    var typed by remember { mutableStateOf("") }
+    var routes by remember { mutableStateOf(false) }
+    LaunchedEffect(call.since) {
+        while (true) {
+            now = nowMs()
+            delay(1000)
+        }
+    }
+    Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = cs.surface)) {
+        Column(modifier = Modifier.fillMaxWidth().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                CallAvatar(call.title(), 48)
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(call.title(), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (call.name.isNotEmpty() && call.number.isNotEmpty()) {
+                        Text(call.number, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 1)
+                    }
+                    Text(if (call.state == "dialing") tr("Aranıyor…") else "${callStateLabel(call)} · ${elapsed(call.since, now)}",
+                         style = MaterialTheme.typography.labelLarge, color = if (call.held) cs.tertiary else cs.primary)
+                }
+                Box(modifier = Modifier.size(48.dp).background(cs.error, CircleShape).clickable(onClick = { app.callControl("call.hangup", "{}") }),
+                    contentAlignment = Alignment.Center) {
+                    Icon(AppIcons.CallEnd, contentDescription = tr("Aramayı kapat"), tint = cs.onError, modifier = Modifier.size(24.dp))
+                }
+            }
+            Text(if (app.callAudioOn()) app.callAudioStatus() else trf("Ses: {} (telefon)", routeLabel(call.route)),
+                 style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                 modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 10.dp))
+            if (keypad) {
+                Text(if (typed.isEmpty()) " " else typed, style = MaterialTheme.typography.titleLarge)
+                Spacer(modifier = Modifier.height(6.dp))
+                for (row in keypadRows()) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        for (key in row) {
+                            Box(modifier = Modifier.clickable(onClick = {
+                                    typed = typed + key
+                                    app.callControl("call.dtmf", "{\"digit\":\"" + key + "\"}")
+                                }).size(44.dp).background(cs.surfaceVariant, CircleShape),
+                                contentAlignment = Alignment.Center) {
+                                Text(key, style = MaterialTheme.typography.titleMedium)
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+                TextButton(onClick = { keypad = false }) { Text(tr("Tuş takımını gizle")) }
+            } else {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    TrayCallAction(if (call.muted) AppIcons.MicOff else AppIcons.Mic, if (call.muted) tr("Sessizde") else tr("Sessiz"),
+                                   call.muted, true, { app.callControl("call.mute", if (call.muted) "{\"on\":false}" else "{\"on\":true}") })
+                    TrayCallAction(AppIcons.Dialpad, tr("Tuşlar"), false, call.fullControl, { keypad = true })
+                    TrayCallAction(if (call.held) Icons.Filled.PlayArrow else Icons.Filled.Pause, if (call.held) tr("Sürdür") else tr("Beklet"),
+                                   call.held, call.fullControl && call.canHold,
+                                   { app.callControl("call.hold", if (call.held) "{\"on\":false}" else "{\"on\":true}") })
+                    Box {
+                        TrayCallAction(if (call.route == "bluetooth") AppIcons.Bluetooth else AppIcons.VolumeUp,
+                                       routeLabel(call.route), call.route == "speaker", call.routes.size > 1, { routes = true })
+                        DropdownMenu(expanded = routes, onDismissRequest = { routes = false }) {
+                            for (r in call.routes) {
+                                DropdownMenuItem(text = { Text(routeLabel(r)) },
+                                                 onClick = {
+                                                     routes = false
+                                                     app.callControl("call.route", routeBody(r))
+                                                 },
+                                                 leadingIcon = { if (call.route == r) Icon(Icons.Filled.Check, contentDescription = null) })
+                            }
+                        }
+                    }
+                    TrayCallAction(AppIcons.Computer, if (app.callAudioOn()) tr("Bilgisayarda") else tr("Bilgisayar"),
+                                   app.callAudioOn(), app.canBridgeCallAudio(),
+                                   { if (app.callAudioOn()) app.stopCallAudio() else app.startCallAudio() })
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+                    IconButton(onClick = { app.callControl("call.volume", "{\"delta\":-1}") }) {
+                        Icon(AppIcons.VolumeDown, contentDescription = tr("Sesi azalt"))
+                    }
+                    LinearProgressIndicator(progress = { if (call.volumeMax > 0) call.volume.toFloat() / call.volumeMax else 0f },
+                                            modifier = Modifier.weight(1f))
+                    IconButton(onClick = { app.callControl("call.volume", "{\"delta\":1}") }) {
+                        Icon(AppIcons.VolumeUp, contentDescription = tr("Sesi artır"))
+                    }
+                }
+            }
+        }
+    }
+}
+
+// A small round call control with its label under it.
+@Kompozable
+fun TrayCallAction(icon: ImageVector, label: String, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    val container = if (selected) cs.primary else cs.surfaceVariant
+    val content = if (!enabled) cs.onSurface.copy(alpha = 0.38f) else if (selected) cs.onPrimary else cs.onSurfaceVariant
+    Column(modifier = Modifier.width(62.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(modifier = (if (enabled) Modifier.clickable(onClick = onClick) else Modifier).size(44.dp)
+                           .background(if (enabled) container else cs.surfaceVariant.copy(alpha = 0.5f), CircleShape),
+            contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = label, tint = content, modifier = Modifier.size(20.dp))
+        }
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(label, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
+             color = if (enabled) cs.onSurface else cs.onSurface.copy(alpha = 0.38f))
+    }
+}
+
+// A phone ringing, in the panel: who, decline, answer (here or on the phone).
+@Kompozable
+fun TrayIncomingCall(app: App, call: IncomingCall) {
+    val cs = MaterialTheme.colorScheme
+    Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = cs.surface)) {
+        Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                CallAvatar(call.title(), 48)
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(call.title(), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(if (call.name.isNotEmpty() && call.number.isNotEmpty()) call.number else app.peerName(call.peerId),
+                         style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 1)
+                }
+                Box(modifier = Modifier.size(48.dp).background(cs.error, CircleShape).clickable(onClick = { app.rejectCall() }),
+                    contentAlignment = Alignment.Center) {
+                    Icon(AppIcons.CallEnd, contentDescription = tr("Reddet"), tint = cs.onError, modifier = Modifier.size(24.dp))
+                }
+                Spacer(modifier = Modifier.width(10.dp))
+                Box(modifier = Modifier.size(48.dp).background(Color(0xFF2E7D32), CircleShape).clickable(onClick = { app.answerCall() }),
+                    contentAlignment = Alignment.Center) {
+                    Icon(AppIcons.Phone, contentDescription = tr("Yanıtla"), tint = Color.White, modifier = Modifier.size(24.dp))
+                }
+            }
+            if (app.canBridgeCallAudio()) {
+                FilledTonalButton(onClick = { app.answerCallOnComputer() }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                    Icon(AppIcons.Computer, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(tr("Yanıtla, bilgisayardan konuş"))
+                }
+            }
+        }
+    }
+}
+
+// Previews (KOMPOZ_PREVIEW=TrayCallPreview): the panel's call card with a made-up call, and a ringing one.
+@Preview(widthDp = 380, heightDp = 400)
+@Kompozable
+fun TrayCallPreview() {
+    MaterialTheme {
+        Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainer).padding(12.dp),
+               verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            TrayCall(appState(), ActiveCall(peerId = "", number = "+90 555 123 45 67", name = "Ayşe Yılmaz", state = "active",
+                     canHold = true, route = "earpiece", routes = listOf("earpiece", "speaker", "bluetooth"), volume = 4, volumeMax = 7,
+                     since = nowMs() - 83000, fullControl = true))
+            TrayIncomingCall(appState(), IncomingCall(peerId = "", number = "+90 555 123 45 67", name = "Ayşe Yılmaz"))
         }
     }
 }

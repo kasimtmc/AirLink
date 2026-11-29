@@ -64,6 +64,48 @@ inline const ImageVector Recents = materialIcon("Filled.CropSquare", "M18,4H6C4.
 inline const ImageVector Minimize = materialIcon("Filled.Minimize", "M6,19h12v2H6z");
 // clang-format on
 
+// The cloud drives' own marks, in their colors (drawn with Image, not tinted): two clouds for
+// OneDrive, the open box of diamonds for Dropbox, the three-band triangle for Google Drive.
+inline ImageVector providerMark(const char* name, std::initializer_list<std::pair<const char*, uint32_t>> paths) {
+    ImageVector::Builder b(name, 24, 24, 24, 24);
+    for (const auto& [data, color] : paths)
+        b.addPath({.pathData = kompoz::addPathNodes(data), .fill = kompoz::Brush::solid(kompoz::Color::hex(color))});
+    return b.build();
+}
+
+inline const ImageVector OneDrive = providerMark("Provider.OneDrive", {
+    {"M8.4,13.6A6.4,6.4 0,0 1,20.6 11.6A3.6,3.6 0,0 1,23.6 15.8L23.6,17L8.4,17Z", 0x0364B8},
+    {"M4.8,20.5A4,4 0,0 1,4.2 12.55A5.6,5.6 0,0 1,14.5 11.6A4.3,4.3 0,0 1,20.8 16.6A3.9,3.9 0,0 1,17.2 20.5Z", 0x1490DF},
+});
+
+inline const ImageVector Dropbox = providerMark("Provider.Dropbox", {
+    {"M6,2.5L11.5,6L6,9.5L0.5,6ZM18,2.5L23.5,6L18,9.5L12.5,6ZM6,9.5L11.5,13L6,16.5L0.5,13ZM18,9.5L23.5,13L18,16.5L12.5,13ZM6.5,18L12,14.5L17.5,18L12,21.5Z",
+     0x0061FF},
+});
+
+// The bands: one, and the same turned a third and two thirds of the way round the middle.
+inline ImageVector driveMark() {
+    ImageVector::Builder b("Provider.GoogleDrive", 24, 24, 24, 24);
+    const char* band = "M12,2.5L4,16.35L10,16.35L15,7.7Z";
+    auto add = [&](uint32_t color, float turn) {
+        b.group({.rotation = turn, .pivotX = 12, .pivotY = 15.2f}, [&](ImageVector::Builder& g) {
+            g.addPath({.pathData = kompoz::addPathNodes(band), .fill = kompoz::Brush::solid(kompoz::Color::hex(color))});
+        });
+    };
+    add(0x00AC47, 0);
+    add(0xFFBA00, 120);
+    add(0x2684FC, 240);
+    return b.build();
+}
+inline const ImageVector GoogleDrive = driveMark();
+
+inline const ImageVector& forProvider(const std::string& provider) {
+    if (provider == "onedrive") return OneDrive;
+    if (provider == "dropbox") return Dropbox;
+    if (provider == "gdrive") return GoogleDrive;
+    return Cloud;
+}
+
 inline const ImageVector& forPlatform(const std::string& platform) {
     return platform == "android" ? Smartphone : Computer;
 }

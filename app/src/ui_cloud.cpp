@@ -16,7 +16,7 @@ fun CloudAccountsCard(drives: Drives) {
                  style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
             for (a in accounts) {
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(AppIcons.Cloud, contentDescription = null, tint = cs.primary)
+                    ProviderLogo(a.provider, 24)
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(providerTitle(a.provider), style = MaterialTheme.typography.titleSmall)
@@ -37,8 +37,8 @@ fun CloudAccountsCard(drives: Drives) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (p in drives.providers()) {
                         OutlinedButton(onClick = { drives.connect(p) }) {
-                            Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
+                            ProviderLogo(p, 18)
+                            Spacer(modifier = Modifier.width(8.dp))
                             Text(providerTitle(p))
                         }
                     }
@@ -465,6 +465,29 @@ fun CloudEntryMenu(app: App, drives: Drives, account: CloudAccount, e: CloudEntr
             },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(tr("Vazgeç")) } },
         )
+    }
+}
+
+// A drive's own mark, in its colors.
+@Kompozable
+fun ProviderLogo(provider: String, size: Int) {
+    Image(rememberVectorPainter(AppIcons.forProvider(provider)), contentDescription = null, modifier = Modifier.size(size.dp))
+}
+
+// Preview (KOMPOZ_PREVIEW=ProviderLogosPreview): the marks, small and large.
+@Preview(widthDp = 240, heightDp = 100)
+@Kompozable
+fun ProviderLogosPreview() {
+    MaterialTheme {
+        Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).padding(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                for (p in listOf("onedrive", "dropbox", "gdrive")) ProviderLogo(p, 24)
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                for (p in listOf("onedrive", "dropbox", "gdrive")) ProviderLogo(p, 48)
+            }
+        }
     }
 }
 
