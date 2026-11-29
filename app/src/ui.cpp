@@ -4,12 +4,6 @@
 
 #include "ui_common.hpp"
 
-// The tray panel's popup: it stays open as the user clicks elsewhere (a file dragged to it from a
-// file manager) and takes the keyboard with the pointer over it (Ctrl+V without a click).
-static WindowPopup trayPanelPopup(std::optional<IntOffset> at) {
-    return WindowPopup{.anchor = at, .dismissOnFocusLoss = false, .focusOnHover = true};
-}
-
 @Kompozable
 fun AirLinkApp() {
     val dark = isSystemInDarkTheme()
@@ -90,7 +84,7 @@ fun AirLinkTray(app: App) {
             panel = null
             panelClosedAt = nowMs()
         } else if (nowMs() - panelClosedAt > 400) {
-            panel = trayPanelPopup(at)
+            panel = WindowPopup(anchor = at, dismissOnFocusLoss = false, focusOnHover = true)
         }
     }
     Tray(icon = icon, tooltip = tip, onAction = { at -> togglePanel(at) }, state = trayState) {
