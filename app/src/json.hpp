@@ -28,14 +28,20 @@ public:
         return null();
     }
     // An object's members in order (empty if it is not one).
-    const std::vector<std::pair<std::string, Value>>& members() const {
+    // A temporary's (as in `for (auto& v : Value::parse(text).array())`) are moved out of it and
+    // returned by value, so the loop has them for its whole length.
+    const std::vector<std::pair<std::string, Value>>& members() const& {
         static const std::vector<std::pair<std::string, Value>> none;
         return type_ == Type::Object ? object_ : none;
     }
-    const std::vector<Value>& array() const {
+    std::vector<std::pair<std::string, Value>> members() && {
+        return type_ == Type::Object ? std::move(object_) : std::vector<std::pair<std::string, Value>>{};
+    }
+    const std::vector<Value>& array() const& {
         static const std::vector<Value> empty;
         return type_ == Type::Array ? array_ : empty;
     }
+    std::vector<Value> array() && { return type_ == Type::Array ? std::move(array_) : std::vector<Value>{}; }
     std::string str(std::string fallback = {}) const { return type_ == Type::String ? string_ : fallback; }
     bool boolean(bool fallback = false) const { return type_ == Type::Bool ? bool_ : fallback; }
     int64_t i64(int64_t fallback = 0) const { return type_ == Type::Number ? integer_ : fallback; }

@@ -152,7 +152,8 @@ struct Drives::Impl {
         if (!in) return;
         std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
         std::vector<CloudRecord> list;
-        for (const auto& r : json::Value::parse(text).array())
+        json::Value parsed = json::Value::parse(text);  // (kept: see App's loadAliases)
+        for (const auto& r : parsed.array())
             list.push_back(CloudRecord{.id = nextRecord++, .accountId = r["account"].str(), .name = r["name"].str(), .upload = r["upload"].boolean(),
                                        .size = r["size"].i64(), .time = r["time"].i64(), .path = r["path"].str(), .sendTo = r["send_to"].str(),
                                        .error = r["error"].str()});

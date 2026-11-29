@@ -254,3 +254,11 @@ Açık işler: (1) Faz 4C Windows görüşme ve oynatıcı sesinin fiziksel bilg
 
 - Bulut hesaplarının sekmeleri (uygulamanın gezinme çubuğu, tepsi panelinin sekmeleri) ve Ayarlar'daki hesap satırları ile "bağla" düğmeleri genel bulut simgesi yerine sağlayıcının kendi renkli işaretini gösterir: OneDrive'ın iki bulutu, Dropbox'ın kutusu, Google Drive'ın üç renkli üçgeni (`AppIcons::forProvider`, `ProviderLogo`).
 - Önizleme: `KOMPOZ_PREVIEW=ProviderLogosPreview`.
+
+## 29 Kasım 2026: cihaz adlarının yeniden başlatmada kaybolması
+
+- Neden: `device-names.json` okunurken `for (… : json::Value::parse(text).array())` geçici değerin yok edilmiş dizisini geziyordu (tanımsız davranış); Android'de hiç ad okunmuyordu. Ardından yapılan bir yeniden adlandırma dosyayı yalnızca o adla yazıp ötekileri siliyordu. Bulut geçmişinin okunmasında (`cloud_state.cpp`) da aynı hata vardı.
+- Düzeltme: iki yerde ayrıştırılan değer bir değişkende tutuluyor; `json::Value::array()`/`members()` geçici bir değerde çağrılınca artık içeriği kopya olarak döndürüyor, aynı hata yeniden yazılamaz.
+- Onay pencereleri, pano ve eşleşme bildirimleri de çekirdeğin bildirdiği ad yerine kullanıcının verdiği adı gösteriyor.
+- Telefonda doğrulandı: uygulama zorla durdurulup açılınca ad yerinde.
+- Kalan: Android'de uygulama kapalıyken çıkan istek bildirimleri (`AirLinkService` istem bildirimi) hâlâ cihazın kendi adını gösteriyor.

@@ -418,7 +418,9 @@ struct App::Impl {
         std::ifstream in(std::filesystem::path(std::u8string(path.begin(), path.end())));
         if (!in) return;
         std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-        for (const auto& a : json::Value::parse(text).array()) aliases[a["id"].str()] = a["name"].str();
+        // (the parsed value kept: a range-for over parse(...).array() would read a destroyed temporary)
+        json::Value parsed = json::Value::parse(text);
+        for (const auto& a : parsed.array()) aliases[a["id"].str()] = a["name"].str();
     }
     void saveAliases() {
         std::string path = settingPath("device-names.json");
@@ -531,11 +533,11 @@ struct App::Impl {
             prompts.update([&](std::vector<Prompt>& list) {
                 list.push_back(Prompt{.requestId = e["request_id"].u64(),
                                       .isPairing = true,
-                                      .peerName = e["peer"]["name"].str(),
+                                      .peerName = peerNameOf(e["peer"]["id"].str(), e["peer"]["name"].str()),
                                       .code = e["code"].str()});
             });
         } else if (kind == "file_offer") {
-            Prompt p{.requestId = e["request_id"].u64(), .peerName = e["peer"]["name"].str(), .totalSize = e["total_size"].i64()};
+            Prompt p{.requestId = e["request_id"].u64(), .peerName = peerNameOf(e["peer"]["id"].str(), e["peer"]["name"].str()), .totalSize = e["total_size"].i64()};
             for (const auto& f : e["files"].array()) p.files.push_back({f["path"].str(), f["size"].i64()});
             prompts.update([&](std::vector<Prompt>& list) { list.push_back(std::move(p)); });
         } else if (kind == "request_answered") {
@@ -548,7 +550,7 @@ struct App::Impl {
             if (open) notices.push_back(tr("İstek karşı taraftan iptal edildi"));
         } else if (kind == "pairing_completed") {
             refreshPeers();
-            if (e["success"].boolean()) notices.push_back(trf("{} ile eşleşildi", e["peer"]["name"].str()));
+            if (e["success"].boolean()) notices.push_back(trf("{} ile eşleşildi", peerNameOf(e["peer"]["id"].str(), e["peer"]["name"].str())));
         } else if (kind == "transfer_pending") {
             updateTransfer(e["transfer_id"].str(), e["peer_id"].str(), false, [&](Transfer& t) {
                 t.waiting = true;
@@ -615,12 +617,12 @@ struct App::Impl {
             lastClipboard = e["text"].str();
             lastClipboardSensitive = secret;
             rememberClipboard(e["peer"]["id"].str(), e["text"].str(), true, secret);
-            notices.push_back(secret ? trf("{} bir şifre gönderdi", e["peer"]["name"].str()) : trf("{} panosunu paylaştı", e["peer"]["name"].str()));
-            platform::notifyReceived(e["peer"]["name"].str(), {}, e["text"].str(), secret);
+            notices.push_back(secret ? trf("{} bir şifre gönderdi", peerNameOf(e["peer"]["id"].str(), e["peer"]["name"].str())) : trf("{} panosunu paylaştı", peerNameOf(e["peer"]["id"].str(), e["peer"]["name"].str())));
+            platform::notifyReceived(peerNameOf(e["peer"]["id"].str(), e["peer"]["name"].str()), {}, e["text"].str(), secret);
             receivedCount.set(receivedCount.peek() + 1);
         } else if (kind == "pairing_code") {
             ops.erase(e["op"].u64());
-            outgoing.set(OutgoingPairing{.pairing = e["pairing"].u64(), .peerName = e["peer"]["name"].str(), .code = e["code"].str()});
+            outgoing.set(OutgoingPairing{.pairing = e["pairing"].u64(), .peerName = peerNameOf(e["peer"]["id"].str(), e["peer"]["name"].str()), .code = e["code"].str()});
         } else if (kind == "op_result") {
             uint64_t op = e["op"].u64();
             auto it = ops.find(op);
@@ -732,11 +734,11 @@ struct App::Impl {
             } else if (desktopViewer.peek() == peerId) {
                 track(airlink_desktop_start(node, peerId.c_str(), body.dump().c_str()), OpKind::DesktopShare);
             } else if (trusts(peerId)) {
-                desktopRequest.set(DesktopRequest{.peerId = peerId, .peerName = peer["name"].str(), .options = body.dump()});
+                desktopRequest.set(DesktopRequest{.peerId = peerId, .peerName = peerNameOf(peerId, peer["name"].str()), .options = body.dump()});
                 App::get().answerDesktop(true);  // a trusted device: no question
             } else {
-                desktopRequest.set(DesktopRequest{.peerId = peerId, .peerName = peer["name"].str(), .options = body.dump()});
-                platform::showDesktopNotification(trf("{} bu bilgisayarı kontrol etmek istiyor", peer["name"].str()), tr("AirLink'te onaylayın"));
+                desktopRequest.set(DesktopRequest{.peerId = peerId, .peerName = peerNameOf(peerId, peer["name"].str()), .options = body.dump()});
+                platform::showDesktopNotification(trf("{} bu bilgisayarı kontrol etmek istiyor", peerNameOf(peerId, peer["name"].str())), tr("AirLink'te onaylayın"));
             }
         } else if (kind == "desktop.stop") {
             if (auto r = desktopRequest.peek(); r && r->peerId == peerId) desktopRequest.set(std::nullopt);
@@ -817,7 +819,7 @@ struct App::Impl {
                 if (!playerBluetoothPeer.empty() && playerBluetoothPeer != peerId &&
                     std::chrono::steady_clock::now() < playerBluetoothExpires) return;
                 playerBluetoothPeer = peerId;
-                playerBluetoothName = peer["name"].str();
+                playerBluetoothName = peerNameOf(peerId, peer["name"].str());
                 playerBluetoothExpires = std::chrono::steady_clock::now() + std::chrono::seconds(8);
             } else if (playerBluetoothPeer == peerId) {
                 playerBluetoothPeer.clear();
@@ -860,7 +862,7 @@ struct App::Impl {
         } else if (kind == "call.ringing") {
             IncomingCall call{.peerId = peerId, .number = body["number"].str(), .name = body["name"].str()};
             incomingCall.set(call);
-            platform::showDesktopNotification("📞 " + trf("{} arıyor", call.title()), peer["name"].str());
+            platform::showDesktopNotification("📞 " + trf("{} arıyor", call.title()), peerNameOf(peerId, peer["name"].str()));
         } else if (kind == "call.status") {
             std::string state = body["state"].str();
             if (state == "ended" || state == "ringing" || state.empty()) {
@@ -1078,10 +1080,13 @@ struct App::Impl {
         return online.size() == 1 ? online.front() : std::string();
     }
 
-    std::string peerNameOf(const std::string& id) const {
+    // A device's name as the user named it here (else its own; else what the event says, else the
+    // start of its id).
+    std::string peerNameOf(const std::string& id, const std::string& told = {}) const {
+        if (auto a = aliases.find(id); a != aliases.end()) return a->second;
         for (const Peer& p : peers.peek())
             if (p.id == id) return p.name;
-        return id.substr(0, 8);
+        return told.empty() ? id.substr(0, 8) : told;
     }
 
     void sendDesktop(const std::string& peerId, const char* kind, const char* body) {
