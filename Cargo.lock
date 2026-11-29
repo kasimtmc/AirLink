@@ -182,9 +182,11 @@ dependencies = [
  "libc",
  "md5",
  "png",
+ "serde_json",
  "tempfile",
  "tokio",
  "tracing",
+ "windows",
 ]
 
 [[package]]

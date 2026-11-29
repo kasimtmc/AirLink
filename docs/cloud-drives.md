@@ -26,7 +26,17 @@ The code is in `core/airlink-cloud` (Rust, the providers' web APIs), `core/airli
 
 Pressing **Bağla** again unmounts the drive and takes its place out of the sidebars; removing the account does too. Mounted drives are unmounted as AirLink quits and mounted again as it starts (`<data dir>/cloud/mounts.json`).
 
-It needs FUSE (`/dev/fuse` and `fusermount3`), which Linux desktops have. Windows has no mounting yet: it would need the Cloud Files API.
+It needs FUSE (`/dev/fuse` and `fusermount3`), which Linux desktops have.
+
+## Mounting a drive (Windows, not tried on Windows yet)
+
+On Windows 10 1709 and later, **Bağla** makes the drive a sync root with the Cloud Files API, as OneDrive does: `%USERPROFILE%\AirLink\<Provider (account)>`, with an entry in Explorer's navigation pane.
+
+- **Browsing:** folders are listed as they are first opened, their files as placeholders.
+- **Reading:** only the ranges read are fetched. A file's data is given back 3 seconds after it closes, unless "Always keep on this device" is set on it. Windows Search's indexer gets no data.
+- **Changes:** deleting (to the recycle bin) and renaming in a folder go to the drive; moving to another folder is refused (copy and delete instead). New and changed files go up a moment after they settle.
+- **Quitting AirLink:** the folder and its Explorer entry stay, the files unavailable until AirLink runs again. **Bağla** again takes them away, refused while something in it isn't sent up yet.
+- **Not there yet:** previews in Explorer (they need a COM thumbnail provider), and Google's own documents.
 
 ## How signing in works
 

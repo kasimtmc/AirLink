@@ -21,22 +21,25 @@ mod fs;
 mod places;
 #[cfg(target_os = "linux")]
 mod thumbs;
+#[cfg(windows)]
+mod win;
 
-/// Whether drives can be mounted here (Linux, with FUSE).
+/// Whether drives can be mounted here (Linux, with FUSE; Windows 10 1709 and later, with the
+/// Cloud Files API).
 pub fn supported() -> bool {
     #[cfg(target_os = "linux")]
     {
         Path::new("/dev/fuse").exists()
-            && [
-                "/usr/bin/fusermount3",
-                "/bin/fusermount3",
-                "/usr/bin/fusermount",
-                "/bin/fusermount",
-            ]
-            .iter()
-            .any(|p| Path::new(p).exists())
+            && ["/usr/bin/fusermount3", "/bin/fusermount3", "/usr/bin/fusermount", "/bin/fusermount"]
+                .iter()
+                .any(|p| Path::new(p).exists())
     }
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(windows)]
+    {
+        let system = std::env::var_os("SystemRoot").map(PathBuf::from).unwrap_or_else(|| PathBuf::from(r"C:\Windows"));
+        system.join("System32").join("cldapi.dll").exists()
+    }
+    #[cfg(not(any(target_os = "linux", windows)))]
     {
         false
     }
@@ -55,6 +58,8 @@ struct Live {
     path: PathBuf,
     #[cfg(target_os = "linux")]
     _session: fuser::BackgroundSession,
+    #[cfg(windows)]
+    session: win::Session,
 }
 
 impl Mounts {
@@ -125,41 +130,68 @@ impl Mounts {
             self.save();
             Ok(path)
         }
-        #[cfg(not(target_os = "linux"))]
+        #[cfg(windows)]
+        {
+            let label = label(&info);
+            let path = mount_dir()?.join(&label);
+            let session = win::mount(self.cloud.clone(), self.rt.clone(), account, &path, &label)?;
+            win::add_to_pane(&path, &label, account);
+            self.live.lock().unwrap().push(Live { account: account.to_owned(), path: path.clone(), session });
+            self.save();
+            Ok(path)
+        }
+        #[cfg(not(any(target_os = "linux", windows)))]
         {
             let _ = info;
             bail!("bu sistemde sürücü bağlanamıyor")
         }
     }
 
-    /// Unmounts an account's drive (nothing if it isn't mounted).
+    /// Unmounts an account's drive (nothing if it isn't mounted). Windows: its folder goes too,
+    /// refused while something in it hasn't been sent up yet.
     pub fn unmount(&self, account: &str) -> Result<()> {
+        #[cfg(windows)]
+        if let Some(path) = self.live.lock().unwrap().iter().find(|l| l.account == account).map(|l| l.path.clone())
+            && let Some(unsent) = win::first_unsent(&path)
+        {
+            bail!("gönderilmemiş bir değişiklik var: {}", unsent.display());
+        }
         let taken = {
             let mut live = self.live.lock().unwrap();
-            live.iter()
-                .position(|l| l.account == account)
-                .map(|i| live.remove(i))
+            live.iter().position(|l| l.account == account).map(|i| live.remove(i))
         };
         if let Some(l) = taken {
             #[cfg(target_os = "linux")]
-            places::remove(account);
-            let path = l.path.clone();
-            drop(l); // (the session's end unmounts it)
-            let _ = std::fs::remove_dir(&path);
+            {
+                places::remove(account);
+                let path = l.path.clone();
+                drop(l); // (the session's end unmounts it)
+                let _ = std::fs::remove_dir(&path);
+            }
+            #[cfg(windows)]
+            {
+                win::remove_from_pane(account);
+                win::forget(l.session, &l.path);
+            }
         }
         self.save();
         Ok(())
     }
 
     /// Unmounts them all without forgetting them (AirLink quitting): they come back as it starts.
+    /// (Windows: the folder and its place in Explorer stay; its files wait for AirLink.)
     pub fn shutdown(&self) {
         let all: Vec<Live> = std::mem::take(&mut *self.live.lock().unwrap());
         for l in all {
             #[cfg(target_os = "linux")]
-            places::remove(&l.account);
-            let path = l.path.clone();
+            {
+                places::remove(&l.account);
+                let path = l.path.clone();
+                drop(l);
+                let _ = std::fs::remove_dir(&path);
+            }
+            #[cfg(not(target_os = "linux"))]
             drop(l);
-            let _ = std::fs::remove_dir(&path);
         }
     }
 
@@ -184,6 +216,38 @@ impl Mounts {
         let _ = std::fs::write(&self.state_file, text);
     }
 }
+
+/// RFC 3339 ("2026-11-29T12:34:56Z", with fractions or an offset) as a time.
+pub(crate) fn parse_time(s: &str) -> Option<std::time::SystemTime> {
+    let b = s.as_bytes();
+    if b.len() < 19 {
+        return None;
+    }
+    let num = |r: std::ops::Range<usize>| s.get(r)?.parse::<i64>().ok();
+    let (y, mo, d) = (num(0..4)?, num(5..7)?, num(8..10)?);
+    let (h, mi, se) = (num(11..13)?, num(14..16)?, num(17..19)?);
+    // days from 1970-01-01 (Howard Hinnant's days_from_civil)
+    let y2 = if mo <= 2 { y - 1 } else { y };
+    let era = y2.div_euclid(400);
+    let yoe = y2 - era * 400;
+    let doy = (153 * (mo + if mo > 2 { -3 } else { 9 }) + 2) / 5 + d - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    let days = era * 146097 + doe - 719468;
+    let mut secs = days * 86400 + h * 3600 + mi * 60 + se;
+    // an offset after the seconds (and their fraction)
+    let rest = &s[19..];
+    let rest = rest.trim_start_matches(|c: char| c == '.' || c.is_ascii_digit());
+    if let Some(sign) = rest.chars().next().filter(|c| *c == '+' || *c == '-') {
+        let oh: i64 = rest.get(1..3)?.parse().ok()?;
+        let om: i64 = rest.get(4..6).and_then(|m| m.parse().ok()).unwrap_or(0);
+        let off = oh * 3600 + om * 60;
+        secs -= if sign == '+' { off } else { -off };
+    }
+    u64::try_from(secs)
+        .ok()
+        .map(|s| std::time::UNIX_EPOCH + std::time::Duration::from_secs(s))
+}
+
 
 /// A JSON array of strings (mounts.json), without pulling serde in for it.
 fn serde_json_list(bytes: &[u8]) -> Option<Vec<String>> {
@@ -215,7 +279,7 @@ fn serde_json_list(bytes: &[u8]) -> Option<Vec<String>> {
 }
 
 /// The drive's name in the file manager: "OneDrive (ali@example.com)".
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", windows))]
 fn label(a: &airlink_cloud::Account) -> String {
     let who = if a.email.is_empty() {
         &a.name
@@ -228,6 +292,15 @@ fn label(a: &airlink_cloud::Account) -> String {
         format!("{} ({who})", a.provider.title())
     };
     raw.replace(['/', '\0'], "_")
+}
+
+/// Windows: the sync roots are in the user's folder, as OneDrive's (Cloud Files needs NTFS).
+#[cfg(windows)]
+fn mount_dir() -> Result<PathBuf> {
+    let home = std::env::var_os("USERPROFILE").map(PathBuf::from).ok_or_else(|| anyhow::anyhow!("no user folder"))?;
+    let dir = home.join("AirLink");
+    std::fs::create_dir_all(&dir)?;
+    Ok(dir)
 }
 
 #[cfg(target_os = "linux")]
