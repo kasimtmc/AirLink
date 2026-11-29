@@ -66,7 +66,7 @@ set_target_properties(airlink_core PROPERTIES
 add_dependencies(airlink_core airlink_core_cargo)
 find_package(Threads REQUIRED)
 if(WIN32)
-    set(AIRLINK_RUST_SYSLIBS ws2_32 userenv bcrypt ntdll advapi32 kernel32 dbghelp iphlpapi
+    set(AIRLINK_RUST_SYSLIBS ws2_32 setupapi userenv bcrypt ntdll advapi32 kernel32 dbghelp iphlpapi
         ole32 uuid shell32)  # the last three: the file dialog, the Send To shortcut
 elseif(ANDROID)
     set(AIRLINK_RUST_SYSLIBS dl m log)
@@ -81,7 +81,7 @@ target_link_libraries(airlink_core INTERFACE Threads::Threads ${AIRLINK_RUST_SYS
 
 # ---- The app ---------------------------------------------------------------------------------
 set(AIRLINK_SOURCES src/app_state.cpp src/cloud_state.cpp src/update_state.cpp src/i18n.cpp src/ui.cpp src/ui_calls.cpp src/ui_cloud.cpp
-                    src/ui_devices.cpp src/ui_files.cpp src/ui_messages.cpp src/ui_screen.cpp
+                    src/ui_devices.cpp src/ui_files.cpp src/ui_phone_files.cpp src/ui_remote.cpp src/ui_messages.cpp src/ui_screen.cpp
                     src/ui_settings.cpp src/ui_tray_panel.cpp)
 if(ANDROID)
     add_library(main SHARED ${AIRLINK_SOURCES} src/platform_android.cpp)

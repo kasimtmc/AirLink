@@ -781,6 +781,14 @@ std::vector<std::pair<std::string, std::string>> takePhoneAppRequests() {
 }
 
 void nodeStarted(void*) {}
+void setPeerAliases(const std::map<std::string, std::string>&) {}
+bool filesAccessGranted() { return false; }
+void requestFilesAccess() {}
+std::string storageRoot() { return {}; }
+void setLandscape(bool) {}
+void startMotion(const std::string&) {}
+void stopMotion() {}
+void vibrate(int, int) {}
 
 bool canShareSms() { return false; }
 bool smsAccessGranted() { return false; }
@@ -952,8 +960,57 @@ void showDesktopNotification(const std::string& title, const std::string& body) 
         if (posix_spawnp(&pid, "notify-send", nullptr, nullptr, const_cast<char* const*>(args), environ) == 0)
             waitpid(pid, nullptr, 0);
     }).detach();
+#elif defined(_WIN32)
+    std::lock_guard lock(trayNotificationsMutex);  // (the tray icon shows them: a toast)
+    trayNotifications.emplace_back(title, body);
 #else
-    (void)title, (void)body;  // TODO(windows): a toast
+    (void)title, (void)body;
+#endif
+}
+
+bool moveToTrash(const std::string& path) {
+#if defined(__linux__)
+    pid_t pid = 0;
+    int status = -1;
+    const char* args[] = {"gio", "trash", "--", path.c_str(), nullptr};
+    if (posix_spawnp(&pid, "gio", nullptr, nullptr, const_cast<char* const*>(args), environ) != 0) return false;
+    waitpid(pid, &status, 0);
+    return WIFEXITED(status) && WEXITSTATUS(status) == 0;
+#elif defined(_WIN32)
+    std::wstring from = std::filesystem::path(std::u8string(path.begin(), path.end())).wstring();
+    from.push_back(L'\0');  // (a list ended by two NULs)
+    SHFILEOPSTRUCTW op{};
+    op.wFunc = FO_DELETE;
+    op.pFrom = from.c_str();
+    op.fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_SILENT | FOF_NOERRORUI;
+    return SHFileOperationW(&op) == 0 && !op.fAnyOperationsAborted;
+#else
+    (void)path;
+    return false;
+#endif
+}
+
+void lockScreen() {
+#if defined(__linux__)
+    // The session's own lock (logind tells the desktop's locker); else the desktop's screensaver.
+    std::thread([] {
+        auto run = [](std::vector<const char*> args) {
+            args.push_back(nullptr);
+            pid_t pid = 0;
+            int status = -1;
+            if (posix_spawnp(&pid, args[0], nullptr, nullptr, const_cast<char* const*>(args.data()), environ) != 0) return false;
+            waitpid(pid, &status, 0);
+            return WIFEXITED(status) && WEXITSTATUS(status) == 0;
+        };
+        if (const char* id = std::getenv("XDG_SESSION_ID"); id && *id && run({"loginctl", "lock-session", id})) return;
+        if (run({"loginctl", "lock-session"})) return;
+        if (run({"dbus-send", "--session", "--dest=org.freedesktop.ScreenSaver", "--type=method_call", "/org/freedesktop/ScreenSaver",
+                 "org.freedesktop.ScreenSaver.Lock"}))
+            return;
+        run({"xdg-screensaver", "lock"});
+    }).detach();
+#elif defined(_WIN32)
+    LockWorkStation();
 #endif
 }
 

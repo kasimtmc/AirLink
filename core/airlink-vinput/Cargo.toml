@@ -1,0 +1,17 @@
+[package]
+name = "airlink-vinput"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "AirLink's virtual input on a computer: a mouse and keyboard for the phone's touchpad and presenter, and a DualSense-like gamepad"
+
+[dependencies]
+anyhow.workspace = true
+tracing.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+vigem-client = { version = "0.1.4", features = ["unstable_ds4"] }
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_UI_Input_KeyboardAndMouse"] }

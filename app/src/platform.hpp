@@ -3,6 +3,7 @@
 // What differs between the desktop and Android builds.
 
 #include <functional>
+#include <map>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -62,6 +63,8 @@ void publishStatus(const std::string& status, const std::string& tooltip, int re
 
 // The core started: Android hooks its background notifications to it. `node` is an AirlinkNode*.
 void nodeStarted(void* node);
+// The names the user gave paired devices here, by id: Android's background notifications use them.
+void setPeerAliases(const std::map<std::string, std::string>& aliases);
 
 // ---- Phone notifications on the computer --------------------------------------------------
 
@@ -95,9 +98,23 @@ void setAppForeground(bool foreground);
 
 // Shows a notification of this computer's desktop (a phone's notification mirrored here).
 void showDesktopNotification(const std::string& title, const std::string& body);
+// Locks the computer's session (as Win+L or the desktop's lock). Desktops only.
+void lockScreen();
+// Moves a file or folder to the desktop's trash (Linux: gio's; Windows: the Recycle Bin). False: it stayed.
+bool moveToTrash(const std::string& path);
 
 // ---- SMS (a phone's, used from a paired computer) ------------------------------------------
 
+// A phone: paired computers may use its shared storage (all files access); the storage's root.
+bool filesAccessGranted();
+void requestFilesAccess();
+std::string storageRoot();
+// A phone as a gamepad: held sideways, its motion sent to `peerId` (gamepad.motion), and the
+// game's rumble felt (0–255 each; both 0: stops).
+void setLandscape(bool on);
+void startMotion(const std::string& peerId);
+void stopMotion();
+void vibrate(int strong, int weak);
 bool canShareSms();
 bool smsAccessGranted();
 void requestSmsAccess();

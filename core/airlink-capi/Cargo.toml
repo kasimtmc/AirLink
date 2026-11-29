@@ -29,6 +29,7 @@ sha2 = "0.10"
 airlink-desktop = { path = "../airlink-desktop" }
 airlink-cloud = { path = "../airlink-cloud" }
 airlink-mount = { path = "../airlink-mount" }
+airlink-vinput = { path = "../airlink-vinput" }
 
 [dev-dependencies]
 tempfile = "3"

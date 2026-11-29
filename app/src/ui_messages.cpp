@@ -107,7 +107,7 @@ fun Conversation(app: App, thread: SmsThread, showBack: Boolean) {
         HorizontalDivider()
         LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth(), state = list, contentPadding = PaddingValues(12.dp),
                    verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            items(messages) { m -> Bubble(m) }
+            items(messages) { m -> Bubble(app, m) }
         }
         Row(modifier = Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(value = text, onValueChange = { text = it }, modifier = Modifier.weight(1f), label = tr("Mesaj"))
@@ -119,12 +119,28 @@ fun Conversation(app: App, thread: SmsThread, showBack: Boolean) {
 }
 
 @Kompozable
-fun Bubble(m: SmsMessage) {
+fun Bubble(app: App, m: SmsMessage) {
     val cs = MaterialTheme.colorScheme
     val color = if (m.outgoing) cs.primaryContainer else cs.surfaceContainerHigh
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = if (m.outgoing) Arrangement.End else Arrangement.Start) {
         Column(modifier = Modifier.widthIn(0.dp, 360.dp).background(color, RoundedCornerShape(16.dp)).padding(12.dp, 8.dp)) {
-            Text(m.body, style = MaterialTheme.typography.bodyMedium)
+            // A photo message's pictures: a click opens the picture itself here.
+            for (part in m.pictures) {
+                val picture = app.smsPicture(part)
+                Box(modifier = Modifier.padding(bottom = 6.dp).widthIn(0.dp, 336.dp).clip(RoundedCornerShape(12.dp))
+                                   .clickable(onClick = { app.openSmsPicture(part) }),
+                    contentAlignment = Alignment.Center) {
+                    if (picture.empty()) {
+                        Box(modifier = Modifier.size(200.dp, 150.dp).background(cs.surfaceVariant), contentAlignment = Alignment.Center) {
+                            Icon(AppIcons.Image, contentDescription = tr("Fotoğraf"), tint = cs.onSurfaceVariant)
+                        }
+                    } else {
+                        Image(picture, contentDescription = tr("Fotoğraf"), contentScale = ContentScale.Fit,
+                              modifier = Modifier.widthIn(0.dp, 336.dp).heightIn(0.dp, 300.dp))
+                    }
+                }
+            }
+            if (m.body.isNotEmpty()) Text(m.body, style = MaterialTheme.typography.bodyMedium)
             Text(if (m.failed) trf("{} · gönderilemedi", clockTime(m.date)) else if (m.id < 0) tr("gönderiliyor…") else clockTime(m.date),
                  style = MaterialTheme.typography.labelSmall, color = if (m.failed) cs.error else cs.onSurfaceVariant)
         }

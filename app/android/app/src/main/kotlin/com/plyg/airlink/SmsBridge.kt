@@ -30,6 +30,7 @@ object SmsBridge {
     @JvmStatic
     fun handle(peerId: String, kind: String, body: String) {
         val context = AirLinkService.appContext ?: return
+        if (kind.startsWith("files.") || kind.startsWith("gallery.")) return PhoneFiles.handle(context, peerId, kind, JSONObject(body))
         worker.execute {
             try {
                 val request = JSONObject(body)
@@ -53,6 +54,20 @@ object SmsBridge {
                         peerId, "sms.error", JSONObject().put("error", "no_permission").put("request", kind),
                     )
                     kind == "sms.threads_request" -> reply(peerId, "sms.threads", JSONObject().put("threads", threads(context)))
+                    kind == "sms.mark_read" -> {
+                        val id = request.getLong("thread_id")
+                        reply(peerId, "sms.marked", JSONObject().put("thread_id", id).put("ok", markRead(context, id)))
+                        AirLinkNotificationListener.dismissConversation(Telephony.Sms.getDefaultSmsPackage(context),
+                            request.optString("name"), request.optString("address"))
+                    }
+                    kind == "sms.part_request" -> {
+                        val part = request.getLong("part")
+                        val full = request.optBoolean("full")
+                        val out = JSONObject().put("part", part).put("full", full)
+                        val jpeg = Mms.picture(context, part, if (full) 1600 else 360)
+                        if (jpeg != null) out.put("jpeg", jpeg) else out.put("error", "none")
+                        reply(peerId, "sms.part", out)
+                    }
                     kind == "sms.thread_request" -> {
                         val id = request.getLong("thread_id")
                         reply(peerId, "sms.messages", JSONObject().put("thread_id", id).put("messages", messages(context, id)))
@@ -112,7 +127,17 @@ object SmsBridge {
                     .put("unread", if (unread) 1 else 0)
             }
         }
-        return JSONArray(byThread.values.toList())
+        // Photo messages: a conversation of them alone, or one newer than its last SMS.
+        for (m in Mms.latestPerThread(context)) {
+            val existing = byThread[m.thread]
+            if (existing != null && existing.getLong("date") >= m.date) continue
+            val address = existing?.optString("address")?.ifEmpty { null } ?: m.address
+            val name = names.getOrPut(address) { contactName(context, address) }
+            byThread[m.thread] = JSONObject().put("thread_id", m.thread).put("address", address).put("name", name)
+                .put("snippet", m.snippet()).put("date", m.date)
+                .put("unread", (existing?.optInt("unread") ?: 0) + if (m.unread) 1 else 0)
+        }
+        return JSONArray(byThread.values.sortedByDescending { it.getLong("date") }.take(MAX_THREADS))
     }
 
     private fun messages(context: Context, threadId: Long): JSONArray {
@@ -127,7 +152,40 @@ object SmsBridge {
                     .put("failed", type == Telephony.Sms.MESSAGE_TYPE_FAILED))
             }
         }
-        return JSONArray(list)
+        // With the thread's photo messages, in time order (the newest MAX_MESSAGES).
+        list.addAll(Mms.inThread(context, threadId, MAX_MESSAGES))
+        list.sortBy { it.getLong("date") }
+        return JSONArray(if (list.size > MAX_MESSAGES) list.takeLast(MAX_MESSAGES) else list)
+    }
+
+    /** A conversation's messages marked read (and seen). Android lets only the default SMS app
+     *  write them unless AirLink was given WRITE_SMS (advanced mode does: appops). True: none
+     *  is left unread. */
+    private fun markRead(context: Context, threadId: Long): Boolean {
+        val values = android.content.ContentValues().apply {
+            put(Telephony.Sms.READ, 1)
+            put(Telephony.Sms.SEEN, 1)
+        }
+        val where = "${Telephony.Sms.THREAD_ID}=? AND ${Telephony.Sms.READ}=0"
+        val args = arrayOf(threadId.toString())
+        try {
+            context.contentResolver.update(Telephony.Sms.CONTENT_URI, values, where, args)
+        } catch (_: Exception) {
+        }
+        try {
+            context.contentResolver.update(Uri.parse("content://mms"), android.content.ContentValues().apply {
+                put("read", 1)
+                put("seen", 1)
+            }, "thread_id=? AND read=0", args)
+        } catch (_: Exception) {
+        }
+        val left = try {
+            context.contentResolver.query(Telephony.Sms.CONTENT_URI, arrayOf(Telephony.Sms._ID),
+                "$where AND ${Telephony.Sms.TYPE}=${Telephony.Sms.MESSAGE_TYPE_INBOX}", args, null)?.use { it.count } ?: 0
+        } catch (_: Exception) {
+            0
+        }
+        return left == 0
     }
 
     private fun threadOf(context: Context, address: String): Long = try {

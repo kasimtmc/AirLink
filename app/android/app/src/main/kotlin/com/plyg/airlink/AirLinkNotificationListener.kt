@@ -106,6 +106,26 @@ class AirLinkNotificationListener : NotificationListenerService() {
             }
         }
 
+        /** A conversation read on a computer: the SMS app's notifications of it go (the ones
+         *  whose title is its contact's name or number). */
+        @JvmStatic
+        fun dismissConversation(smsPackage: String?, name: String, address: String) {
+            val service = instance ?: return
+            val digits = address.filter { it.isDigit() }.takeLast(9)
+            try {
+                service.activeNotifications?.forEach { sbn ->
+                    if (smsPackage != null && sbn.packageName != smsPackage) return@forEach
+                    val title = sbn.notification.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
+                    val titleDigits = title.filter { it.isDigit() }
+                    val same = (name.isNotEmpty() && title.contains(name)) ||
+                        (address.isNotEmpty() && title.contains(address)) ||
+                        (digits.length >= 6 && titleDigits.endsWith(digits))
+                    if (same) service.cancelNotification(sbn.key)
+                }
+            } catch (_: Exception) {
+            }
+        }
+
         /** Handles a paired computer's dismiss or reply request. */
         @JvmStatic
         fun act(kind: String, key: String, text: String) {

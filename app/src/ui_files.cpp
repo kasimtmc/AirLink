@@ -7,7 +7,7 @@
 // Files sent and received: open, show in the file manager, send on, delete; as a list or a grid,
 // with a search by name.
 @Kompozable
-fun FilesScreen(app: App) {
+fun TransfersScreen(app: App) {
     val cs = MaterialTheme.colorScheme
     val files = app.fileHistory()
     val grid = app.filesGrid()

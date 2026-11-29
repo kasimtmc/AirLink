@@ -13,6 +13,7 @@ use std::sync::{Arc, Mutex};
 
 mod cloud;
 mod desktop;
+mod remote;
 mod update;
 
 use airlink_core::{DEFAULT_PORT, Node, NodeConfig, OutgoingPairing, read_saved_name};
@@ -665,6 +666,42 @@ impl AirlinkNode {
             running: &self.desktop,
         }
     }
+}
+
+/// A paired phone's `remote.*` / `gamepad.*` message, played on this computer's virtual mouse,
+/// keyboard or gamepad. NULL: done; else the error (to free), e.g. a gamepad that couldn't be made.
+///
+/// # Safety
+/// Valid C strings.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn airlink_remote_message(peer_id: *const c_char, kind: *const c_char, body_json: *const c_char) -> *mut c_char {
+    let (Some(peer), Some(kind)) = (unsafe { read_str(peer_id) }, unsafe { read_str(kind) }) else {
+        return std::ptr::null_mut();
+    };
+    let body = unsafe { read_str(body_json) }.unwrap_or_else(|| "{}".into());
+    match guard(Err("panic".into()), || remote::message(&peer, &kind, &body)) {
+        Ok(()) => std::ptr::null_mut(),
+        Err(e) => to_c(e),
+    }
+}
+
+/// Messages for the phones from their virtual devices (a gamepad's rumble), as
+/// `[{"peer","kind","body"}]`; free with airlink_free_string.
+#[unsafe(no_mangle)]
+pub extern "C" fn airlink_remote_poll() -> *mut c_char {
+    to_c(guard(serde_json::Value::Array(vec![]), remote::poll).to_string())
+}
+
+/// Every phone's virtual devices gone.
+#[unsafe(no_mangle)]
+pub extern "C" fn airlink_remote_stop_all() {
+    guard((), remote::stop_all)
+}
+
+/// `{"pointer": bool, "gamepad": ""}`: what can be made here; `gamepad` names what is missing.
+#[unsafe(no_mangle)]
+pub extern "C" fn airlink_remote_available() -> *mut c_char {
+    to_c(guard(serde_json::json!({}), remote::available).to_string())
 }
 
 /// Whether this device can share its own screen with a paired device.

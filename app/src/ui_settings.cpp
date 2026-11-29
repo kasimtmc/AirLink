@@ -42,6 +42,89 @@ fun ClipboardAutoSendCard(app: App) {
     }
 }
 
+// A computer: notifications of a paired phone's low (20%, 10%) or full battery.
+@Kompozable
+fun BatteryAlertsCard(app: App) {
+    val cs = MaterialTheme.colorScheme
+    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+        Row(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(AppIcons.Battery, contentDescription = null, tint = cs.primary)
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(tr("Pil uyarıları"), style = MaterialTheme.typography.titleMedium)
+                Text(tr("Telefonun pili %20'nin ve %10'un altına inince ya da şarjda dolunca bu bilgisayarda bildirim gösterilir."),
+                     style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Switch(checked = app.batteryAlerts(), onCheckedChange = { app.setBatteryAlerts(it) })
+        }
+    }
+}
+
+// A computer: locked as the phone goes (no paired phone online for the chosen time).
+@Kompozable
+fun ProximityLockCard(app: App) {
+    val cs = MaterialTheme.colorScheme
+    val on = app.proximityLock()
+    val delay = app.proximityDelay()
+    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.Lock, contentDescription = null, tint = cs.primary)
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(tr("Telefon uzaklaşınca kilitle"), style = MaterialTheme.typography.titleMedium)
+                    Text(tr("Eşleşmiş telefonunuz bu bilgisayarın ağından seçtiğiniz süre boyunca ayrı kalınca oturum kilitlenir. Kilidi siz açarsınız."),
+                         style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Switch(checked = on, onCheckedChange = { app.setProximityLock(it, delay) })
+            }
+            if (on) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(start = 36.dp, top = 8.dp)) {
+                    for (seconds in listOf(30, 60, 300)) {
+                        FilterChip(selected = delay == seconds, onClick = { app.setProximityLock(true, seconds) },
+                                   label = { Text(if (seconds < 60) trf("{} sn", seconds) else trf("{} dk", seconds / 60)) })
+                    }
+                }
+            }
+        }
+    }
+}
+
+// A computer: its folders kept the same as the phone's, each with how it went and its buttons.
+@Kompozable
+fun FolderSyncCard(app: App) {
+    val cs = MaterialTheme.colorScheme
+    val pairs = app.syncPairs()
+    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(AppIcons.Sync, contentDescription = null, tint = cs.primary)
+                Spacer(modifier = Modifier.width(12.dp))
+                Text(tr("Klasör eşitleme"), style = MaterialTheme.typography.titleMedium)
+            }
+            Text(tr("Eşitlenen klasörler iki yönde aynı tutulur: telefon bağlıyken dakikada bir yeni, değişen ve silinen dosyalar karşıya geçer. Bilgisayarda silinenler çöp kutusuna gider; iki tarafta birden değişen dosyanın eski hali \"çakışma\" adıyla korunur. Eklemek için Dosyalar sekmesinde bir klasörü açıp eşitle düğmesine basın."),
+                 style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+            for (p in pairs) {
+                HorizontalDivider()
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(p.local, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("⇅ " + p.phone, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 1,
+                             overflow = TextOverflow.Ellipsis)
+                        Text(syncLine(p), style = MaterialTheme.typography.bodySmall,
+                             color = if (p.status.isNotEmpty()) cs.error else cs.onSurfaceVariant)
+                    }
+                    if (p.busy) CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                    else IconButton(onClick = { app.syncNow(p.id) }) { Icon(AppIcons.Sync, contentDescription = tr("Şimdi eşitle")) }
+                    IconButton(onClick = { app.removeSyncPair(p.id) }) { Icon(Icons.Filled.Close, contentDescription = tr("Eşitlemeyi kaldır")) }
+                }
+            }
+        }
+    }
+}
+
 // The UI's language: the system's, or Turkish or English whatever the system says.
 @Kompozable
 fun LanguageCard() {
@@ -155,7 +238,14 @@ fun SettingsScreen(app: App) {
             if (app.canShareNotifications()) item { NotificationAccessCard(app) }
             if (app.canShareSms()) item { SmsAccessCard(app) }
             if (app.canShareCalls()) item { CallAccessCard(app) }
+            if (!isDesktop()) item { FilesAccessCard(app) }
             if (app.canShareScreen()) item { ScreenControlCard(app) }
+        }
+        if (isDesktop() && paired.any { it.platform == "android" }) {
+            item { SectionTitle(tr("Telefon")) }
+            item { BatteryAlertsCard(app) }
+            item { ProximityLockCard(app) }
+            item { FolderSyncCard(app) }
         }
         if (isDesktop() && drivesState().available()) {
             item { SectionTitle(tr("Bulut sürücüleri")) }
@@ -246,6 +336,24 @@ fun SmsAccessCard(app: App) {
                 Text(tr("Bilgisayarınızdan mesajlarınızı okuyun ve SMS gönderin. AirLink'e SMS (ve isimler için kişiler) izni verin."),
                      color = MaterialTheme.colorScheme.onSurfaceVariant)
                 FilledTonalButton(onClick = { app.requestSmsAccess() }) { Text(tr("İzin ver")) }
+            }
+        }
+    }
+}
+
+// A phone: its shared storage for the paired computers (their file manager and gallery).
+@Kompozable
+fun FilesAccessCard(app: App) {
+    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(tr("Dosyaları bilgisayardan kullan"), style = MaterialTheme.typography.titleMedium)
+            if (app.filesAccess()) {
+                Text(tr("Eşleşmiş bilgisayarlar bu telefonun dosyalarını ve galerisini görebilir, indirebilir, yükleyebilir ve silebilir."),
+                     color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else {
+                Text(tr("Telefonunuzun dosyalarına ve fotoğraflarına bilgisayardan bir dosya yöneticisi gibi ulaşın. AirLink'e tüm dosyalara erişim izni verin."),
+                     color = MaterialTheme.colorScheme.onSurfaceVariant)
+                FilledTonalButton(onClick = { app.requestFilesAccess() }) { Text(tr("İzin ver")) }
             }
         }
     }

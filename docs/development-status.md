@@ -262,3 +262,18 @@ Açık işler: (1) Faz 4C Windows görüşme ve oynatıcı sesinin fiziksel bilg
 - Onay pencereleri, pano ve eşleşme bildirimleri de çekirdeğin bildirdiği ad yerine kullanıcının verdiği adı gösteriyor.
 - Telefonda doğrulandı: uygulama zorla durdurulup açılınca ad yerinde.
 - Kalan: Android'de uygulama kapalıyken çıkan istek bildirimleri (`AirLinkService` istem bildirimi) hâlâ cihazın kendi adını gösteriyor.
+
+## 30 Kasım 2026: telefon dosyaları, galeri, MMS, klasör eşitleme, kumanda
+
+- **Aktarımlar:** eski "Dosyalar" sekmesi (aktarım geçmişi) "Aktarımlar" oldu; "Dosyalar" artık telefonun dosya yöneticisi.
+- **Ray:** bilgisayarda yan ray hep solda, kendi çizimimiz (`DesktopRail`); pencere kısalınca kayıyor. Varsayılan pencere 1140×886.
+- **Pil uyarısı, yakınlıkla kilit:** Ayarlar > Telefon (bilgisayar). Windows'ta bildirimler tepsi simgesinden.
+- **Telefon dosyaları ve galeri:** `files.*` (liste, küçük resim, indirme, yükleme, silme, yeniden adlandırma, klasör) telefonda yerel C++ (`serveFiles`, yalnızca paylaşılan depolama), küçük resimler ve galeri Kotlin'de (`PhoneFiles.kt`, MediaStore). Telefonda "Tüm dosyalara erişim" (`MANAGE_EXTERNAL_STORAGE`, Play'de gerekçe ister). Kullanıcı doğruladı.
+- **MMS:** `Mms.kt` konuşma listesine ve konuşmalara MMS'leri katıyor; resimler `sms.part_request` ile küçük, tıklanınca büyük geliyor. Yeni MMS `sms.received` ile bilgisayara haber veriyor. Denenmedi.
+- **Klasör eşitleme:** bilgisayar klasörü ↔ telefon klasörü, iki yönlü, dakikada bir (`folder-sync.json`, son eşitlemenin durumu). Silinen bilgisayarda çöp kutusuna; iki tarafta değişen dosyanın eskisi "çakışma" adıyla kalıyor; bir taraf boş görünürse silme yapılmıyor. Denenmedi.
+- **Kumanda:** yeni `airlink-vinput` crate'i. Linux'ta uinput ile sanal fare/klavye ve DualSense (gamepad, Motion Sensors, Touchpad; Sony kimlikleri, titreşim geri bildirimi) — cihazların oluştuğu testle doğrulandı. Windows'ta SendInput ve ViGEmBus'un DualShock 4'ü (hareket, dokunmatik yüzey ve titreşim yok: istemci kütüphanesi desteklemiyor). Telefonda "Kumanda" ekranı: dokunmatik yüzey, sunum, oyun kumandası (yatay, hareket sensörü, titreşim). Güvenilir telefon onaysız, diğerleri bilgisayarda onayla. Telefonda denenmedi.
+- Android derlemesi `-PkompozDir=…/app/build/kompoz-ref` ile yapılıyor (yan klasördeki Kompoz şu an derlenmiyor).
+- Kullanıcı doğruladı: dosyalar, galeri, MMS, klasör eşitleme, dokunmatik yüzey ve sunum çalışıyor; oyun kumandası Steam Big Picture'da DualSense olarak çalıştı. Kumanda düzeni DualSense'in oranlarıyla yeniden yapıldı, tam ekran (çentik dahil).
+- README ekran görüntüleri yenilendi (`AirLink_Assets/ss/*.png`, adlarıyla); mesaj, arama ve hesap adları uydurma olanlarla değiştirildi.
+- Okundu eşitleme: bilgisayarda açılan konuşmanın rozeti kalkar, telefona `sms.mark_read` gider; telefon gelişmiş modla kendine bir kez `WRITE_SMS` app-op'u verip konuşmayı okundu yapar ve SMS uygulamasının bildirimini kaldırır.
+- **0.4.0** olarak çıkarıldı (`docs/releases/v0.4.0.md`).

@@ -218,6 +218,16 @@ char* airlink_win_player_bluetooth_status(void);
 uint64_t airlink_update_check(AirlinkNode* node);
 uint64_t airlink_update_download(AirlinkNode* node, const char* url, const char* sums, const char* dir);
 
+/* A paired phone as this computer's touchpad, presenter or gamepad (remote.* / gamepad.*
+ * messages, passed on by the app for the phones it allows): NULL when played, else an error to
+ * free (a gamepad couldn't be made: no /dev/uinput access, no ViGEmBus). */
+char* airlink_remote_message(const char* peer_id, const char* kind, const char* body_json);
+/* [{"peer","kind","body"}]: messages for the phones (a gamepad's rumble). */
+char* airlink_remote_poll(void);
+void airlink_remote_stop_all(void);
+/* {"pointer": bool, "gamepad": ""}: what can be made here ("gamepad" names what is missing). */
+char* airlink_remote_available(void);
+
 #ifdef __cplusplus
 }
 #endif

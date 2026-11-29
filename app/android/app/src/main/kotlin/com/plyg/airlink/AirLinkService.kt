@@ -34,6 +34,7 @@ class AirLinkService : Service() {
         self = this
         appContext = applicationContext
         channels(this)
+        if (SmsBridge.granted(this)) Mms.watch(this)
         (applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager)?.let { wifi ->
             multicastLock = wifi.createMulticastLock("airlink-mdns").apply {
                 setReferenceCounted(false)

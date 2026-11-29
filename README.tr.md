@@ -4,10 +4,23 @@
 
 Linux, Windows ve Android cihazlarınız arasında, kendi ağınızda, hesap ve bulut olmadan kesintisiz bağlantı:
 
-<img src="AirLink_Assets/ss/9.png" width="760" alt="AirLink example 1">
-<img src="AirLink_Assets/ss/1.png" width="760" alt="AirLink example 2">
-<img src="AirLink_Assets/ss/2.png" width="760" alt="AirLink example 3">
-<img src="AirLink_Assets/ss/10.png" width="760" alt="AirLink example 4">
+<img src="AirLink_Assets/ss/devices.png" width="760" alt="Cihazlar">
+<img src="AirLink_Assets/ss/files.png" width="760" alt="Telefon dosyaları">
+<img src="AirLink_Assets/ss/gallery.png" width="760" alt="Galeri">
+<img src="AirLink_Assets/ss/tray.png" width="760" alt="Tepsi paneli">
+
+<details>
+<summary>Diğer ekran görüntüleri</summary>
+
+<img src="AirLink_Assets/ss/transfers.png" width="760" alt="Aktarımlar">
+<img src="AirLink_Assets/ss/messages.png" width="760" alt="Mesajlar">
+<img src="AirLink_Assets/ss/phone.png" width="760" alt="Aramalar">
+<img src="AirLink_Assets/ss/apps.png" width="760" alt="Uygulamalar">
+<img src="AirLink_Assets/ss/cloud.png" width="760" alt="Google Drive">
+<img src="AirLink_Assets/ss/settings.png" width="760" alt="Ayarlar">
+<img src="AirLink_Assets/ss/clipboard.png" width="760" alt="Pano">
+
+</details>
 
 - **Dosyalar**: eşleşmiş cihazlar arasında dosya ve klasör gönderin. Sürükle bırak, Android'de paylaşım menüsü ya da Explorer, Dolphin veya GNOME Dosyalar'daki sağ tık menüsü kullanılabilir. Bir aktarım iki taraftan da iptal edilebilir.
 - **Pano**: başka bir cihazın panosuna metin gönderin.
@@ -18,6 +31,12 @@ Linux, Windows ve Android cihazlarınız arasında, kendi ağınızda, hesap ve 
 - **Pil ve telefonu bul**: telefonun pil seviyesi ve şarj durumu bilgisayarda görünür; **Telefonu bul** telefonu sessiz kipte bile tam sesle çaldırır.
 - **Ekran**: telefonun ekranı bilgisayarda, dokunma ve kaydırma ile.
 - **Bulut sürücüleri** (Linux ve Windows): OneDrive, Dropbox ve Google Drive hesaplarının her biri kendi sekmesinde açılır. Gezinip arayabilir, indirip yükleyebilir, klasör oluşturabilir, yeniden adlandırıp silebilir ve bir dosyayı doğrudan eşleşmiş bir cihaza gönderebilirsiniz. Bkz. [bulut sürücüleri](docs/cloud-drives.md).
+- **Telefon dosyaları ve galeri**: telefonun depolamasında bilgisayardan bir dosya yöneticisindeki gibi gezinin (açma, indirme, yükleme, yeniden adlandırma, silme, yeni klasör); fotoğraf ve videolarını en yeniden başlayarak galeride görün.
+- **Fotoğraflı mesajlar**: MMS resimleri konuşmalarda görünür. Bilgisayarda açılan konuşma telefonda da okundu olur ve bildirimi kalkar (gelişmiş mod AirLink'in okundu bilgisini yazmasını sağlar).
+- **Klasör eşitleme**: bir bilgisayar klasörüyle bir telefon klasörünü iki yönlü, telefon bağlıyken dakikada bir aynı tutun.
+- **Kumanda**: telefon bilgisayarın dokunmatik yüzeyi, sunum kumandası ya da oyun kumandası olur. Oyun kumandası DualSense düzenindedir; hareket sensörü, dokunmatik yüzey ve titreşim de vardır. Linux'ta oyunlar (Steam dahil) onu gerçek bir DualSense olarak görür, Windows'ta ViGEmBus ile DualShock 4 olarak.
+- **Pil uyarısı ve kilit**: telefonun pili azalınca ya da dolunca bilgisayar haber verir; telefon uzaklaşınca bilgisayar kendini kilitleyebilir.
+- **Bulut sürücüleri dosya yöneticisinde** (Linux ve Windows): sürücü Dolphin'de, GNOME Dosyalar'da ya da Explorer'da görünür; dosyalar yalnızca açılınca indirilir.
 - **Telefon uygulamaları bilgisayarda** (gelişmiş mod): telefonun uygulama listesinden herhangi bir uygulamayı seçip bilgisayarda kendi penceresinde açın. Fare ve klavyeyle kullanabilir, küçültebilir ve kapatabilirsiniz. Telefonun kendi ekranı başka bir şey gösterirken de çalışmaya devam eder.
 
 Uygulama Türkçe ve İngilizcedir: sistemin dilini izler ya da Ayarlar'da seçilen dili kullanır.

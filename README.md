@@ -4,10 +4,23 @@
 
 A seamless link between your Linux, Windows and Android devices, on your own network, with no account and no cloud:
 
-<img src="AirLink_Assets/ss/9.png" width="760" alt="AirLink example 1">
-<img src="AirLink_Assets/ss/1.png" width="760" alt="AirLink example 2">
-<img src="AirLink_Assets/ss/2.png" width="760" alt="AirLink example 3">
-<img src="AirLink_Assets/ss/10.png" width="760" alt="AirLink example 4">
+<img src="AirLink_Assets/ss/devices.png" width="760" alt="Devices">
+<img src="AirLink_Assets/ss/files.png" width="760" alt="Phone files">
+<img src="AirLink_Assets/ss/gallery.png" width="760" alt="Gallery">
+<img src="AirLink_Assets/ss/tray.png" width="760" alt="Tray panel">
+
+<details>
+<summary>More screenshots</summary>
+
+<img src="AirLink_Assets/ss/transfers.png" width="760" alt="Transfers">
+<img src="AirLink_Assets/ss/messages.png" width="760" alt="Messages">
+<img src="AirLink_Assets/ss/phone.png" width="760" alt="Calls">
+<img src="AirLink_Assets/ss/apps.png" width="760" alt="Apps">
+<img src="AirLink_Assets/ss/cloud.png" width="760" alt="Google Drive">
+<img src="AirLink_Assets/ss/settings.png" width="760" alt="Settings">
+<img src="AirLink_Assets/ss/clipboard.png" width="760" alt="Clipboard">
+
+</details>
 
 - **Files**: send files and folders between any paired devices. Use drag and drop, the share sheet on Android, or the right-click menu in Explorer, Dolphin or GNOME Files. A transfer can be cancelled from either side.
 - **Clipboard**: send text to another device's clipboard.
@@ -18,6 +31,12 @@ A seamless link between your Linux, Windows and Android devices, on your own net
 - **Battery and find my phone**: the phone's battery level and charging state show on the computer, and **Telefonu bul** (Find my phone) rings it at full volume, even in silent mode.
 - **Screen**: the phone's screen on the computer, with touch and swipe.
 - **Cloud drives** (Linux and Windows): OneDrive, Dropbox and Google Drive accounts, each in its own tab. You can browse and search, download and upload, make folders, rename and delete, and send a file straight to a paired device. See [cloud drives](docs/cloud-drives.md).
+- **Phone files and gallery**: browse the phone's storage from the computer as in a file manager (open, download, upload, rename, delete, new folders), and its photos and videos in a gallery, newest first.
+- **Photo messages**: MMS pictures show in the conversations. Opening a conversation on the computer marks it read on the phone too and clears its notification (advanced mode lets AirLink write the read state).
+- **Folder sync**: keep a computer folder and a phone folder the same, both ways, every minute while the phone is connected.
+- **Remote**: the phone as the computer's touchpad, presenter or gamepad. The gamepad is laid out as a DualSense, with motion, touchpad and rumble; on Linux games see a real DualSense (Steam included), on Windows a DualShock 4 through ViGEmBus.
+- **Battery alerts and lock**: the computer tells you when the phone's battery is low or full, and can lock itself when the phone leaves.
+- **Cloud drives in the file manager** (Linux and Windows): a drive appears in Dolphin, GNOME Files or Explorer; files are fetched only when opened.
 - **Phone apps on the computer** (advanced mode): pick any app from the phone's app list and open it in its own window on the computer. You can use it with mouse and keyboard, minimize it and close it. It keeps running while the phone's own screen does something else.
 
 The app is in English and Turkish: it follows the system's language, or the one chosen in Settings.

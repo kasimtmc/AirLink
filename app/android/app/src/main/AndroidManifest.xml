@@ -36,6 +36,8 @@
     <uses-permission
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
+    <!-- The phone's files on the computer (a file manager): all of the shared storage. -->
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
     <!-- Calls on the computer: who rings, the call log, answering / declining, calling a number -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
@@ -45,10 +47,10 @@
     <uses-permission android:name="android.permission.CALL_COMPANION_APP" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
-    <!-- Saving received files to Download/AirLink on Android 9 and older -->
+    <!-- Saving received files to Download/AirLink, and the computer's file manager, on Android 10 and older -->
     <uses-permission
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
-        android:maxSdkVersion="28" />
+        android:maxSdkVersion="29" />
 
     <!-- Advanced mode: the computer lists this phone's apps (Android 11+ package visibility) -->
     <queries>

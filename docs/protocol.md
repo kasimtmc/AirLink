@@ -156,6 +156,23 @@ Yalnızca eşleşmiş cihazlar arasında gider. Tanımlı türler:
 | `apps.open` | PC → telefon | `{ session, component, width, height, dpi, fps, quality, codec? }` (gelişmiş mod) |
 | `apps.close` | PC → telefon | `{ session }` |
 | `apps.input` | PC → telefon | `{ session, cmd, … }`; `cmd`: `touch { action: down/move/up, x, y }`, `scroll { x, y, h, v }`, `key { code, meta }` (Android tuş kodu), `text { text }`. Klavye haritasının yazamadığı metin telefon panosundan yapıştırılır |
+| `sms.mark_read` | PC → telefon | `{ thread_id, address, name }`: konuşma okundu olur, SMS uygulamasının bildirimi kalkar → `sms.marked { thread_id, ok }`. Android yalnızca varsayılan SMS uygulamasına yazdırır; gelişmiş mod AirLink'e bir kez `appops set … WRITE_SMS allow` verir |
+| `sms.part_request` | PC → telefon | `{ part, full? }` → `sms.part { part, full, jpeg? }`: bir MMS resmi (küçük: 360 px, `full`: 1600 px, base64 JPEG). `sms.messages`'taki MMS'lerde `pictures: [{ part, mime }]` |
+| `files.list` | PC → telefon | `{ path }` ("" depolamanın kökü) → `files.listing { path, root, entries: [{ name, dir, size, mtime }], error? }`; yalnızca paylaşılan depolama. `error`: `no_permission` (tüm dosyalara erişim yok), `not_found` |
+| `files.thumb_request` | PC → telefon | `{ path }` → `files.thumb { path, jpeg? }` (256 px) |
+| `files.get` | PC → telefon | `{ paths }`: telefon dosyaları normal bir aktarımla gönderir (bilgisayar bu teklifi sormadan alır) |
+| `files.upload` | PC → telefon | `{ dir, names, replace?, mkdir? }`: ardından gönderilen bu adlı dosyalar `dir` klasörüne taşınır |
+| `files.delete` / `files.rename` / `files.mkdir` | PC → telefon | `{ paths }` / `{ path, name }` / `{ path, name }` → `files.changed { path }` ya da `files.error { path, error }` |
+| `files.tree` | PC → telefon | `{ path, tag }` → `files.tree { tag, path, files: [{ rel, size, mtime }], error? }`: klasör eşitlemesinin görünümü (en çok 8000 dosya) |
+| `gallery.list` | PC → telefon | `{ offset }` → `gallery.page { offset, total, items: [{ id, name, path, album, size, date, duration, video }] }` (120'lik sayfalar, en yeniden) |
+| `gallery.thumb_request` | PC → telefon | `{ id, video }` → `gallery.thumb { id, jpeg? }` |
+| `remote.start` | telefon → PC | `{}`: telefon bilgisayarın kumandası olmak ister; güvenilir telefon sorulmadan, diğerleri bilgisayarda onayla → `remote.started { gamepad }` (`gamepad`: eksik olan, ör. `ViGEmBus`; boşsa var) ya da `remote.stopped { reason: declined }` |
+| `remote.move` / `remote.button` / `remote.click` / `remote.scroll` / `remote.key` | telefon → PC | `{ dx, dy }` piksel / `{ button, down }` / `{ button, count }` / `{ dx, dy }` (çentiğin 120'de biri) / `{ key, down?, modifiers? }` (`down` yoksa bas-bırak) |
+| `gamepad.state` | telefon → PC | `{ b, lx, ly, rx, ry, l2, r2 }`: düğme bitleri (`airlink_vinput::buttons`), çubuklar ve tetikler 0–255 |
+| `gamepad.motion` | telefon → PC | `{ a: [x, y, z], g: [x, y, z] }`: ivme (m/s²) ve dönüş (rad/s), kumandanın eksenlerinde |
+| `gamepad.touch` | telefon → PC | `{ t: [{ id, x, y }] }` (0–1) |
+| `gamepad.rumble` | PC → telefon | `{ strong, weak }` (0–255; ikisi 0: durur) |
+| `gamepad.close` / `remote.stop` | telefon → PC | `{}`: sanal kumanda / bütün sanal cihazlar kalkar |
 | `apps.event` | telefon → PC | `{ session, event, message? }`; `event`: `opened`, `closed`, `error` |
 | `desktop.start` | izleyen → bilgisayar | `{ max_width?, fps? }`: bilgisayarın ekranını ister. Bilgisayardaki kullanıcı onaylar; Linux'ta masaüstü de ilk seferde ekranı sorar → `desktop.started { width, height }` veya `desktop.stopped { reason, error? }` |
 | `desktop.stop` | izleyen → bilgisayar | `{}` |

@@ -23,6 +23,7 @@
 #include "json.hpp"
 #include "platform.hpp"
 #include "tray_icon.hpp"
+#include "remote_input.hpp"
 
 using namespace kompoz;
 using namespace airlink;
@@ -750,6 +751,97 @@ inline bool isDesktop() {
 #else
     return true;
 #endif
+}
+
+// ---- The phone's files and gallery ----------------------------------------------------------
+
+// "27.11.2026 14:05" for unix seconds, in the local time zone.
+inline std::string fullDate(int64_t seconds) {
+    std::time_t t = std::time_t(seconds);
+    std::tm local{};
+#if defined(_WIN32)
+    localtime_s(&local, &t);
+#else
+    localtime_r(&t, &local);
+#endif
+    char buf[24];
+    std::strftime(buf, sizeof buf, "%d.%m.%Y %H:%M", &local);
+    return buf;
+}
+
+// A folder sync's state: what went wrong, going on, or when it last went through.
+inline std::string syncLine(const SyncPair& p) {
+    if (p.busy) return tr("Eşitleniyor…");
+    if (!p.status.empty()) return p.status;
+    if (p.last == 0) return tr("Henüz eşitlenmedi");
+    return trf("Son eşitleme {}", shortDate(p.last));
+}
+
+inline std::string phoneEntryLine(const PhoneEntry& e) {
+    return (e.dir ? std::string(tr("Klasör")) : humanSize(e.size)) + " · " + fullDate(e.mtime);
+}
+
+// Whether the phone can make a small picture of it (an image or a video).
+inline bool phonePreviewable(const std::string& name) {
+    auto k = fileKindOf(name);
+    return k == FileKindId::Image || k == FileKindId::Video;
+}
+
+// The folders from the storage's root to the one shown, for its path bar (the root named "Telefon").
+inline std::vector<PhoneEntry> phoneCrumbs(const PhoneDir& d) {
+    std::vector<PhoneEntry> out{PhoneEntry{.name = tr("Dahili depolama"), .path = d.root, .dir = true}};
+    if (d.root.empty() || d.path.size() <= d.root.size() || d.path.compare(0, d.root.size(), d.root) != 0) return out;
+    std::string at = d.root;
+    size_t i = d.root.size() + 1;
+    while (i <= d.path.size()) {
+        size_t slash = d.path.find('/', i);
+        std::string name = d.path.substr(i, slash == std::string::npos ? std::string::npos : slash - i);
+        if (!name.empty()) {
+            at += "/" + name;
+            out.push_back(PhoneEntry{.name = name, .path = at, .dir = true});
+        }
+        if (slash == std::string::npos) break;
+        i = slash + 1;
+    }
+    return out;
+}
+
+// "1:05" for a video's length in ms.
+inline std::string videoLength(int64_t ms) {
+    int64_t s = ms / 1000;
+    char buf[16];
+    if (s >= 3600) std::snprintf(buf, sizeof buf, "%lld:%02lld:%02lld", (long long)(s / 3600), (long long)(s / 60 % 60), (long long)(s % 60));
+    else std::snprintf(buf, sizeof buf, "%lld:%02lld", (long long)(s / 60), (long long)(s % 60));
+    return buf;
+}
+
+// ---- The phone as a computer's remote ---------------------------------------------------------
+
+// The keys a tap away under the touchpad (names as airlink-vinput knows them).
+inline std::vector<std::string> remoteKeys() {
+    return {"Escape", "Tab", "Enter", "Backspace", "Left", "Up", "Down", "Right", "Super", "PlayPause", "VolumeDown", "VolumeUp", "Mute"};
+}
+inline std::string remoteKeyLabel(const std::string& key) {
+    if (key == "Escape") return "Esc";
+    if (key == "Backspace") return "⌫";
+    if (key == "Left") return "←";
+    if (key == "Up") return "↑";
+    if (key == "Down") return "↓";
+    if (key == "Right") return "→";
+    if (key == "Super") return "⊞";
+    if (key == "PlayPause") return "⏯";
+    if (key == "VolumeDown") return "🔉";
+    if (key == "VolumeUp") return "🔊";
+    if (key == "Mute") return "🔇";
+    return key;
+}
+inline std::string remoteKeyBody(const std::string& key) { return "{\"key\":" + json::quote(key) + "}"; }
+
+// Why the computer has no gamepad, in words.
+inline std::string gamepadProblem(const std::string& error) {
+    if (error.find("ViGEm") != std::string::npos) return tr("Bilgisayarda ViGEmBus sürücüsü kurulu değil; oyun kumandası için kurun (github.com/nefarius/ViGEmBus).");
+    if (error.find("uinput") != std::string::npos) return tr("Bilgisayarda /dev/uinput'a yazma izni yok; oyun kumandası kullanılamıyor.");
+    return trf("Bilgisayarda oyun kumandası açılamadı: {}", error);
 }
 
 // ---- Screens ---------------------------------------------------------------------------------

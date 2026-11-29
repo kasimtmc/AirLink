@@ -128,6 +128,48 @@ struct PhoneBattery {
     bool operator==(const PhoneBattery&) const = default;
 };
 
+// A file or folder on the paired phone (`files.listing`), and the folder shown.
+struct PhoneEntry {
+    std::string name;
+    std::string path;  // on the phone
+    bool dir = false;
+    int64_t size = 0;
+    int64_t mtime = 0;  // unix seconds
+    bool operator==(const PhoneEntry&) const = default;
+};
+struct PhoneDir {
+    std::string path;  // empty: not asked yet
+    std::string root;  // the phone's storage ("/storage/emulated/0")
+    std::vector<PhoneEntry> entries;  // folders first, by name
+    bool loading = false;
+    std::string error;  // "no_permission", "not_found", or the phone's message
+    bool operator==(const PhoneDir&) const = default;
+};
+
+// A computer folder kept the same as one of the paired phone's, both ways.
+struct SyncPair {
+    std::string id;
+    std::string local;  // this computer's folder
+    std::string phone;  // the phone's
+    int64_t last = 0;   // the last sync that went through, ms
+    std::string status;  // what went wrong last, "" if nothing
+    bool busy = false;
+    bool operator==(const SyncPair&) const = default;
+};
+
+// A photo or video of the paired phone's gallery (`gallery.page`), newest first.
+struct GalleryItem {
+    int64_t id = 0;
+    std::string name;
+    std::string path;
+    std::string album;
+    int64_t size = 0;
+    int64_t date = 0;  // ms
+    int64_t duration = 0;  // ms (a video)
+    bool video = false;
+    bool operator==(const GalleryItem&) const = default;
+};
+
 // Text that went through the clipboard share, newest first (kept while AirLink runs).
 struct ClipboardItem {
     int64_t id = 0;
@@ -157,6 +199,7 @@ struct SmsMessage {
     int64_t date = 0;
     bool outgoing = false;
     bool failed = false;
+    std::vector<int64_t> pictures;  // a photo message's pictures (MMS part ids on the phone)
     bool operator==(const SmsMessage&) const = default;
 };
 
@@ -297,6 +340,20 @@ public:
     kompoz::ImageBitmap desktopFrame() const;
     // On the computer (shared): the device asking, the one watching (empty: none).
     std::optional<DesktopRequest> desktopRequest() const;
+    // ---- A phone as the computer's touchpad, presenter or gamepad ----
+    // The computer: a phone asking (not trusted), and the answer.
+    std::optional<DesktopRequest> remoteRequest() const;
+    void answerRemote(bool allow) const;
+    // The phone: the computer it drives ("" none), how it goes ("asking", "live", "denied",
+    // "error"), a gamepad's problem there ("" none), and what it sends.
+    std::string remotePeer() const;
+    std::string remoteStatus() const;
+    std::string remoteGamepadError() const;
+    void startRemote(const std::string& peerId) const;
+    void stopRemote() const;
+    void remoteSend(const std::string& kind, const std::string& bodyJson) const;
+    // The gamepad's screen: the phone held sideways, its motion sent as the controller's.
+    void setGamepadMode(bool on, bool motion) const;
     std::string desktopViewer() const;
     bool canShareDesktop() const;  // this computer can share its screen (Linux, Windows)
 
@@ -355,6 +412,13 @@ public:
     // "Şifre gizliliği" (on by default): a copied password goes to trusted devices only after a yes.
     // Copied text goes to the trusted devices by itself (else only by hand: Pano buttons, Ctrl+V
     // in the panel); kept in <data dir>/clipboard-auto-send.
+    // A computer: notifications of a paired phone's low or full battery.
+    bool batteryAlerts() const;
+    void setBatteryAlerts(bool on) const;
+    // A computer: locks itself once no paired phone has been online for `delaySeconds`.
+    bool proximityLock() const;
+    int proximityDelay() const;
+    void setProximityLock(bool on, int delaySeconds) const;
     bool clipboardAutoSend() const;
     void setClipboardAutoSend(bool on) const;
     bool passwordPrivacy() const;
@@ -373,6 +437,39 @@ public:
     void confirmOutgoing(bool accept) const;
     void respond(uint64_t requestId, bool accept) const;
     void pickAndSend(const std::string& peerId) const;
+
+    // ---- The paired phone's files and gallery (a computer) ----
+    // A photo message's picture, small (asked for once; empty until it comes), and the picture
+    // itself, fetched and opened here.
+    kompoz::ImageBitmap smsPicture(int64_t part) const;
+    void openSmsPicture(int64_t part) const;
+    // Folder syncs (a computer): kept every minute while the phone is online, or now.
+    std::vector<SyncPair> syncPairs() const;
+    void addSyncPair(const std::string& localFolder, const std::string& phoneFolder) const;
+    void removeSyncPair(const std::string& id) const;
+    void syncNow(const std::string& id) const;
+    PhoneDir phoneDir() const;
+    void openPhoneDir(const std::string& path) const;  // "" the storage's root
+    void refreshPhoneDir() const;
+    // A file's small picture (an image or video; asked for once, empty until it comes).
+    kompoz::ImageBitmap phoneThumb(const std::string& path) const;
+    // Fetched to this computer's download folder, and opened when `open`.
+    void downloadFromPhone(const std::vector<std::string>& paths, bool open) const;
+    void deletePhoneFiles(const std::vector<std::string>& paths) const;
+    void renamePhoneFile(const std::string& path, const std::string& name) const;
+    void makePhoneFolder(const std::string& name) const;
+    // Into the folder shown: chosen in a dialog, or dropped.
+    void pickAndUploadToPhone() const;
+    void uploadToPhone(const std::vector<std::string>& paths) const;
+    std::vector<GalleryItem> galleryItems() const;
+    int galleryTotal() const;  // -1: not known yet
+    bool galleryLoading() const;
+    std::string galleryError() const;
+    void loadGallery(bool more) const;  // the first page again, or the next
+    kompoz::ImageBitmap galleryThumb(const GalleryItem& item) const;
+    // A phone: whether paired computers may use its files (all files access).
+    bool filesAccess() const;
+    void requestFilesAccess() const;
     void sendFiles(const std::string& peerId, const std::vector<std::string>& paths) const;
     // A drop: local paths, or else URIs the platform first copies to local files (Android).
     void sendDropped(const std::string& peerId, const std::vector<std::string>& paths,

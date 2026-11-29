@@ -58,7 +58,15 @@ fun AirLinkTray(app: App) {
         }
     }
     val trayState = rememberTrayState()
+    // (Windows: the notifications go through the icon; those not tied to something received, as a
+    // phone's battery, are looked for every few seconds)
     LaunchedEffect(received) { showTrayNotifications(trayState) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(3000)
+            showTrayNotifications(trayState)
+        }
+    }
     val shown = if (flash) TrayIconStatus.Received else status
     val icon = remember(shown) { statusTrayIcon(shown) }
     val tip = if (paused) tr("AirLink · paylaşım duraklatıldı") else if (status == TrayIconStatus.Error) tr("AirLink · işlem hatası")
@@ -135,7 +143,7 @@ fun AirLinkTray(app: App) {
 }
 
 // Home's destinations.
-constexpr int TAB_DEVICES = 0, TAB_MESSAGES = 1, TAB_PHONE = 2, TAB_APPS = 3, TAB_SETTINGS = 4, TAB_CLIPBOARD = 5, TAB_FILES = 6;
+constexpr int TAB_DEVICES = 0, TAB_MESSAGES = 1, TAB_PHONE = 2, TAB_APPS = 3, TAB_SETTINGS = 4, TAB_CLIPBOARD = 5, TAB_TRANSFERS = 6, TAB_PHONE_FILES = 7, TAB_GALLERY = 8;
 constexpr int TAB_CLOUD = 100;  // a cloud drive account's tab: TAB_CLOUD + its index
 
 static std::string tabTitle(int tab) {
@@ -145,8 +153,41 @@ static std::string tabTitle(int tab) {
         case TAB_APPS: return tr("Uygulamalar");
         case TAB_SETTINGS: return tr("Ayarlar");
         case TAB_CLIPBOARD: return tr("Pano");
-        case TAB_FILES: return tr("Dosyalar");
+        case TAB_TRANSFERS: return tr("Aktarımlar");
+        case TAB_PHONE_FILES: return tr("Dosyalar");
+        case TAB_GALLERY: return tr("Galeri");
         default: return "AirLink";
+    }
+}
+
+// A computer's destinations down the left side, scrolled as a list when the window is too short.
+@Kompozable
+fun DesktopRail(tab: Int, cloudAccounts: List<CloudAccount>, onSelect: (Int) -> Unit) {
+    Column(modifier = Modifier.fillMaxHeight().width(96.dp).background(MaterialTheme.colorScheme.surface)
+                           .verticalScroll(rememberScrollState()).padding(top = 44.dp, bottom = 16.dp),
+           horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        WideNavigationRailItem(selected = tab == TAB_DEVICES, onClick = { onSelect(TAB_DEVICES) },
+                               icon = { Icon(AppIcons.Devices, contentDescription = null) }, label = { Text(tr("Cihazlar")) })
+        WideNavigationRailItem(selected = tab == TAB_TRANSFERS, onClick = { onSelect(TAB_TRANSFERS) },
+                               icon = { Icon(AppIcons.SwapVert, contentDescription = null) }, label = { Text(tr("Aktarımlar")) })
+        WideNavigationRailItem(selected = tab == TAB_CLIPBOARD, onClick = { onSelect(TAB_CLIPBOARD) },
+                               icon = { Icon(AppIcons.ContentPaste, contentDescription = null) }, label = { Text(tr("Pano")) })
+        WideNavigationRailItem(selected = tab == TAB_MESSAGES, onClick = { onSelect(TAB_MESSAGES) },
+                               icon = { Icon(AppIcons.Sms, contentDescription = null) }, label = { Text(tr("Mesajlar")) })
+        WideNavigationRailItem(selected = tab == TAB_PHONE, onClick = { onSelect(TAB_PHONE) },
+                               icon = { Icon(AppIcons.Phone, contentDescription = null) }, label = { Text(tr("Telefon")) })
+        WideNavigationRailItem(selected = tab == TAB_APPS, onClick = { onSelect(TAB_APPS) },
+                               icon = { Icon(AppIcons.Apps, contentDescription = null) }, label = { Text(tr("Uygulamalar")) })
+        WideNavigationRailItem(selected = tab == TAB_PHONE_FILES, onClick = { onSelect(TAB_PHONE_FILES) },
+                               icon = { Icon(AppIcons.Folder, contentDescription = null) }, label = { Text(tr("Dosyalar")) })
+        WideNavigationRailItem(selected = tab == TAB_GALLERY, onClick = { onSelect(TAB_GALLERY) },
+                               icon = { Icon(AppIcons.PhotoLibrary, contentDescription = null) }, label = { Text(tr("Galeri")) })
+        cloudAccounts.forEachIndexed { i, a ->
+            WideNavigationRailItem(selected = tab == TAB_CLOUD + i, onClick = { onSelect(TAB_CLOUD + i) },
+                                   icon = { ProviderLogo(a.provider, 24) }, label = { Text(cloudTabLabel(cloudAccounts, a)) })
+        }
+        WideNavigationRailItem(selected = tab == TAB_SETTINGS, onClick = { onSelect(TAB_SETTINGS) },
+                               icon = { Icon(Icons.Filled.Settings, contentDescription = null) }, label = { Text(tr("Ayarlar")) })
     }
 }
 
@@ -186,21 +227,28 @@ fun Home() {
     var minimizedCall by remember { mutableStateOf(0L) }
     val callOpen = activeCall != null && isDesktop() && minimizedCall != activeCall!!.since
     // (a phone's screen opens in a window of its own on a computer: PhoneScreenWindow)
-    val fullView = app.ready() && (app.desktopPeer().isNotEmpty() || (!isDesktop() && app.screenPeer().isNotEmpty()) || callOpen)
-    if (!desktopTabs && tab != TAB_SETTINGS && tab != TAB_DEVICES && tab != TAB_CLIPBOARD && tab != TAB_FILES) tab = TAB_DEVICES
+    val fullView = app.ready() && (app.desktopPeer().isNotEmpty() || (!isDesktop() && app.screenPeer().isNotEmpty()) || callOpen ||
+                                   (!isDesktop() && app.remotePeer().isNotEmpty()))
+    if (!desktopTabs && tab != TAB_SETTINGS && tab != TAB_DEVICES && tab != TAB_CLIPBOARD && tab != TAB_TRANSFERS) tab = TAB_DEVICES
     val suggestedNav = NavigationSuiteScaffoldDefaults.navigationSuiteType(currentWindowAdaptiveInfo())
     // A computer's seven or more sections don't fit a bottom bar ("Uygulamalar" broke in two):
     // a narrow window keeps the side rail.
-    val navType = if (!app.ready() || fullView) NavigationSuiteType.None
-                  else if (desktopTabs && suggestedNav == NavigationSuiteType.ShortNavigationBarCompact) NavigationSuiteType.WideNavigationRailCollapsed
-                  else suggestedNav
+    // A computer: the rail is always at the left, scrolled when the window is too short for it
+    // (DesktopRail); a phone: the suite's own bar or rail.
+    val navType = if (!app.ready() || fullView || isDesktop()) NavigationSuiteType.None else suggestedNav
+    val desktopRail = desktopTabs && !fullView
 
+    // A phone driving a computer: its screen to the edges (the gamepad over the cutout too), out of
+    // the scaffold whose padding keeps clear of the bars.
+    if (app.ready() && !isDesktop() && app.remotePeer().isNotEmpty()) {
+        Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) { RemoteScreen(app) }
+    } else {
     NavigationSuiteScaffold(
         navigationItems = {
             NavigationSuiteItem(selected = tab == TAB_DEVICES, onClick = { tab = TAB_DEVICES },
                                 icon = { Icon(AppIcons.Devices, contentDescription = null) }, label = { Text(tr("Cihazlar")) })
-            NavigationSuiteItem(selected = tab == TAB_FILES, onClick = { tab = TAB_FILES },
-                                icon = { Icon(AppIcons.Folder, contentDescription = null) }, label = { Text(tr("Dosyalar")) })
+            NavigationSuiteItem(selected = tab == TAB_TRANSFERS, onClick = { tab = TAB_TRANSFERS },
+                                icon = { Icon(AppIcons.SwapVert, contentDescription = null) }, label = { Text(tr("Aktarımlar")) })
             NavigationSuiteItem(selected = tab == TAB_CLIPBOARD, onClick = { tab = TAB_CLIPBOARD },
                                 icon = { Icon(AppIcons.ContentPaste, contentDescription = null) }, label = { Text(tr("Pano")) })
             if (desktopTabs) {
@@ -210,6 +258,10 @@ fun Home() {
                                     icon = { Icon(AppIcons.Phone, contentDescription = null) }, label = { Text(tr("Telefon")) })
                 NavigationSuiteItem(selected = tab == TAB_APPS, onClick = { tab = TAB_APPS },
                                     icon = { Icon(AppIcons.Apps, contentDescription = null) }, label = { Text(tr("Uygulamalar")) })
+                NavigationSuiteItem(selected = tab == TAB_PHONE_FILES, onClick = { tab = TAB_PHONE_FILES },
+                                    icon = { Icon(AppIcons.Folder, contentDescription = null) }, label = { Text(tr("Dosyalar")) })
+                NavigationSuiteItem(selected = tab == TAB_GALLERY, onClick = { tab = TAB_GALLERY },
+                                    icon = { Icon(AppIcons.PhotoLibrary, contentDescription = null) }, label = { Text(tr("Galeri")) })
             }
             cloudAccounts.forEachIndexed { i, a ->
                 NavigationSuiteItem(selected = tab == TAB_CLOUD + i, onClick = { tab = TAB_CLOUD + i },
@@ -221,15 +273,18 @@ fun Home() {
         navigationSuiteType = navType,
         modifier = Modifier.fillMaxSize(),
     ) {
+      Row(modifier = Modifier.fillMaxSize()) {
+        if (desktopRail) DesktopRail(tab, cloudAccounts, onSelect = { tab = it })
         Scaffold(
+            modifier = Modifier.weight(1f).fillMaxHeight(),
             topBar = {
-                if (!callOpen) TopAppBar(
+                if (!callOpen && !(app.ready() && !isDesktop() && app.remotePeer().isNotEmpty())) TopAppBar(
                     title = { Text(if (cloudIndex >= 0) cloudTitle(cloudAccounts[cloudIndex]) else tabTitle(tab)) },
                     actions = {
                         if (tab == TAB_DEVICES && app.transfers().any { !it.active() }) {
                             TextButton(onClick = { app.clearFinishedTransfers() }) { Text(tr("Temizle")) }
                         }
-                        if (tab == TAB_FILES && app.fileHistory().isNotEmpty()) {
+                        if (tab == TAB_TRANSFERS && app.fileHistory().isNotEmpty()) {
                             TextButton(onClick = { app.clearFileHistory() }) { Text(tr("Geçmişi temizle")) }
                         }
                         if (tab == TAB_CLIPBOARD && app.clipboardHistory().isNotEmpty()) {
@@ -248,6 +303,8 @@ fun Home() {
                         CallScreen(app, activeCall!!, onMinimize = { minimizedCall = activeCall!!.since })
                     } else if (app.ready() && app.desktopPeer().isNotEmpty()) {
                         DesktopView(app)
+                    } else if (app.ready() && !isDesktop() && app.remotePeer().isNotEmpty()) {
+                        RemoteScreen(app)
                     } else if (app.ready()) {
                         if (cloudIndex >= 0) CloudScreen(app, drives, cloudAccounts[cloudIndex])
                         else if (tab == TAB_MESSAGES) MessagesScreen(app)
@@ -255,7 +312,9 @@ fun Home() {
                         else if (tab == TAB_APPS) AppsScreen(app)
                         else if (tab == TAB_SETTINGS) SettingsScreen(app)
                         else if (tab == TAB_CLIPBOARD) ClipboardScreen(app, clipboard)
-                        else if (tab == TAB_FILES) FilesScreen(app)
+                        else if (tab == TAB_TRANSFERS) TransfersScreen(app)
+                        else if (tab == TAB_PHONE_FILES) PhoneFilesScreen(app)
+                        else if (tab == TAB_GALLERY) GalleryScreen(app)
                         else DeviceList(app, clipboard, onOpenSettings = { tab = TAB_SETTINGS })
                     } else if (app.sharingPaused()) {
                         Column(modifier = Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -270,8 +329,10 @@ fun Home() {
                 }
             }
         }
+      }
     }
 
+    }
     // Password privacy: a copied password goes to trusted devices only after a yes.
     if (app.passwordPending()) {
         AlertDialog(
@@ -284,6 +345,7 @@ fun Home() {
         )
     }
     IncomingPrompt(app)
+    RemoteRequestDialog(app)
     OutgoingPairingDialog(app)
     ShareDialog(app)
     IncomingCallDialog(app)
@@ -355,8 +417,9 @@ kompoz::Application kompoz::createApplication(int argc, char** argv) {
     // Create the app's states here, outside any composition's snapshot.
     App::get();
     // On a computer, closing the window keeps AirLink running in the tray (where there is one).
-    // Wide enough for the side rail and a readable list (Kompoz's default is phone-sized).
-    return {.title = "AirLink", .width = 880, .height = 820, .content = [] { AirLinkApp(); }, .onCloseRequest = [] {
+    // Wide enough for the side rail and a two-pane view, tall enough for the rail's items (Kompoz's
+    // default is phone-sized).
+    return {.title = "AirLink", .width = 1140, .height = 886, .content = [] { AirLinkApp(); }, .onCloseRequest = [] {
                 App::get().dropPasswords();  // (the window closes: the clipboard history's passwords go)
                 if (kompoz::isTraySupported()) kompoz::setAppWindowVisible(false);
                 else kompoz::exitApplication();

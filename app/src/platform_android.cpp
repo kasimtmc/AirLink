@@ -2,6 +2,7 @@
 
 #include "platform.hpp"
 #include "app_state.hpp"
+#include "json.hpp"
 
 #include <airlink.h>
 #include <android/log.h>
@@ -157,6 +158,27 @@ void setShareHandler(std::function<void(std::vector<std::string>)> handler) {
 }
 
 namespace {
+std::mutex aliasMutex;
+std::map<std::string, std::string> peerAliases;
+
+// The prompt with the peer's name as the user named it here (the core says its own).
+std::string withAlias(const char* json) {
+    std::string text = json;
+    auto parsed = json::Value::parse(text);
+    const auto& peer = parsed["peer"];
+    std::string alias;
+    {
+        std::lock_guard lock(aliasMutex);
+        auto it = peerAliases.find(peer["id"].str());
+        if (it == peerAliases.end()) return text;
+        alias = it->second;
+    }
+    auto at = text.find("\"peer\":");
+    std::string own = "\"name\":" + json::quote(peer["name"].str());
+    if (at == std::string::npos || (at = text.find(own, at)) == std::string::npos) return text;
+    return text.replace(at, own.size(), "\"name\":" + json::quote(alias));
+}
+
 // The core's prompt events, on its own thread: AirLinkService shows them as notifications while
 // the app isn't on screen.
 void promptHeard(void*, const char* json) {
@@ -167,13 +189,18 @@ void promptHeard(void*, const char* json) {
         if (vm->AttachCurrentThread(&e, nullptr) != JNI_OK) return;
         attached = true;  // detached again below: the core's threads aren't Java's
     }
-    jstring s = e->NewStringUTF(json);
+    jstring s = e->NewStringUTF(withAlias(json).c_str());
     e->CallStaticVoidMethod(serviceClass, onPrompt, s);
     if (e->ExceptionCheck()) e->ExceptionClear();
     e->DeleteLocalRef(s);
     if (attached) vm->DetachCurrentThread();
 }
 }  // namespace
+
+void setPeerAliases(const std::map<std::string, std::string>& aliases) {
+    std::lock_guard lock(aliasMutex);
+    peerAliases = aliases;
+}
 
 void nodeStarted(void* node) {
     airlink_set_prompt_listener(static_cast<AirlinkNode*>(node), promptHeard, nullptr);
@@ -208,6 +235,8 @@ void notificationAction(const std::string& kind, const std::string& key, const s
 }
 
 void showDesktopNotification(const std::string&, const std::string&) {}  // a phone shows its own
+void lockScreen() {}
+bool moveToTrash(const std::string&) { return false; }
 
 bool canUseAdvancedMode() { return true; }
 bool canBridgeCallAudio() { return false; }
@@ -573,6 +602,82 @@ bool smsAccessGranted() {
     bool granted = e->CallStaticBooleanMethod(activityClass, smsGranted);
     if (e->ExceptionCheck()) e->ExceptionClear(), granted = false;
     return granted;
+}
+
+bool filesAccessGranted() {
+    JNIEnv* e = env();
+    if (!e || !activityClass) return false;
+    static jmethodID granted = e->GetStaticMethodID(activityClass, "filesGranted", "()Z");
+    bool on = granted && e->CallStaticBooleanMethod(activityClass, granted);
+    if (e->ExceptionCheck()) e->ExceptionClear(), on = false;
+    return on;
+}
+
+void requestFilesAccess() {
+    JNIEnv* e = env();
+    if (!e || !activityClass) return;
+    static jmethodID request = e->GetStaticMethodID(activityClass, "requestFilesAccess", "()V");
+    if (request) e->CallStaticVoidMethod(activityClass, request);
+    if (e->ExceptionCheck()) e->ExceptionClear();
+}
+
+namespace {
+void callRemote(const char* method, const char* signature, jvalue* args) {
+    JNIEnv* e = env();
+    if (!e || !activityClass) return;
+    jmethodID m = e->GetStaticMethodID(activityClass, method, signature);
+    if (!m) {
+        e->ExceptionClear();
+        return;
+    }
+    e->CallStaticVoidMethodA(activityClass, m, args);
+    if (e->ExceptionCheck()) e->ExceptionClear();
+}
+}  // namespace
+
+void setLandscape(bool on) {
+    jvalue a[1];
+    a[0].z = on;
+    callRemote("setLandscape", "(Z)V", a);
+}
+
+void startMotion(const std::string& peerId) {
+    JNIEnv* e = env();
+    if (!e) return;
+    jvalue a[1];
+    a[0].l = e->NewStringUTF(peerId.c_str());
+    callRemote("startMotion", "(Ljava/lang/String;)V", a);
+    e->DeleteLocalRef(a[0].l);
+}
+
+void stopMotion() { callRemote("stopMotion", "()V", nullptr); }
+
+void vibrate(int strong, int weak) {
+    jvalue a[2];
+    a[0].i = strong;
+    a[1].i = weak;
+    callRemote("rumble", "(II)V", a);
+}
+
+std::string storageRoot() {
+    static std::string root = [] {
+        JNIEnv* e = env();
+        if (!e || !activityClass) return std::string("/storage/emulated/0");
+        jmethodID get = e->GetStaticMethodID(activityClass, "storageRoot", "()Ljava/lang/String;");
+        if (!get) {
+            e->ExceptionClear();
+            return std::string("/storage/emulated/0");
+        }
+        auto s = static_cast<jstring>(e->CallStaticObjectMethod(activityClass, get));
+        if (e->ExceptionCheck() || !s) {
+            e->ExceptionClear();
+            return std::string("/storage/emulated/0");
+        }
+        std::string out = fromJava(e, s);
+        e->DeleteLocalRef(s);
+        return out;
+    }();
+    return root;
 }
 
 void requestSmsAccess() {

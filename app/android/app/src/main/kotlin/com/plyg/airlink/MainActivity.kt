@@ -199,6 +199,22 @@ class MainActivity : KompozActivity() {
                 Manifest.permission.RECEIVE_SMS, Manifest.permission.READ_CONTACTS), 2)
         }
 
+        @JvmStatic fun filesGranted(): Boolean = AirLinkService.appContext?.let(PhoneFiles::granted) == true
+        @JvmStatic fun requestFilesAccess() {
+            currentActivity?.let(PhoneFiles::request)
+        }
+        @JvmStatic fun storageRoot(): String = PhoneFiles.root()
+        @JvmStatic fun setLandscape(on: Boolean) = GamepadBridge.setLandscape(currentActivity, on)
+        @JvmStatic fun startMotion(peerId: String) {
+            AirLinkService.appContext?.let { GamepadBridge.startMotion(it, peerId) }
+        }
+        @JvmStatic fun stopMotion() {
+            AirLinkService.appContext?.let(GamepadBridge::stopMotion)
+        }
+        @JvmStatic fun rumble(strong: Int, weak: Int) {
+            AirLinkService.appContext?.let { GamepadBridge.rumble(it, strong, weak) }
+        }
+
         @JvmStatic fun requestCallPermissions() {
             currentActivity?.requestPermissions(CallBridge.permissions(), 3)
         }

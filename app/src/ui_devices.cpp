@@ -107,6 +107,7 @@ fun DeviceList(app: App, clipboard: ClipboardManager, onOpenSettings: () -> Unit
                     onForget = { forgetting = peer.id },
                     onShowScreen = { app.startScreen(peer.id) },
                     onControl = { app.startDesktop(peer.id) },
+                    onRemote = { app.startRemote(peer.id) },
                     onTrust = { app.setTrusted(peer.id, it) },
                     onRename = { app.renamePeer(peer.id, it) },
                     battery = app.phoneBattery(peer.id),
@@ -227,6 +228,7 @@ fun PairedPeerCard(
     onForget: () -> Unit,
     onShowScreen: () -> Unit,
     onControl: () -> Unit,
+    onRemote: () -> Unit,
     onTrust: (Boolean) -> Unit,
     onRename: (String) -> Unit,
     battery: PhoneBattery,
@@ -350,6 +352,8 @@ fun PairedPeerCard(
                 if (!isDesktop() && peer.platform != "android") {
                     AssistChip(onClick = onControl, enabled = peer.online, label = { Text(tr("Kontrol et")) },
                                leadingIcon = { Icon(AppIcons.Computer, contentDescription = null, modifier = Modifier.size(18.dp)) })
+                    AssistChip(onClick = onRemote, enabled = peer.online, label = { Text(tr("Kumanda")) },
+                               leadingIcon = { Icon(AppIcons.Gamepad, contentDescription = null, modifier = Modifier.size(18.dp)) })
                 }
             }
         }
