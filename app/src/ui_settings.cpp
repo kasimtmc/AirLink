@@ -130,14 +130,28 @@ fun FolderSyncCard(app: App) {
 fun LanguageCard() {
     val current = languageSetting()
     OutlinedCard(modifier = Modifier.fillMaxWidth()) {
-        Row(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(tr("Dil"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-            FilterChip(selected = current == "system", onClick = { setLanguageSetting("system") }, label = { Text(tr("Sistem dili")) })
-            FilterChip(selected = current == "tr", onClick = { setLanguageSetting("tr") }, label = { Text("Türkçe") })
-            FilterChip(selected = current == "en", onClick = { setLanguageSetting("en") }, label = { Text("English") })
+        // A computer: the title and the choices in a row. A phone's narrow screen: the choices under
+        // the title, wrapping (in a row the title was squeezed to a letter a line).
+        if (isDesktop()) {
+            Row(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(tr("Dil"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                LanguageChoices(current)
+            }
+        } else {
+            Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(tr("Dil"), style = MaterialTheme.typography.titleMedium)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { LanguageChoices(current) }
+            }
         }
     }
+}
+
+@Kompozable
+fun LanguageChoices(current: String) {
+    FilterChip(selected = current == "system", onClick = { setLanguageSetting("system") }, label = { Text(tr("Sistem dili")) })
+    FilterChip(selected = current == "tr", onClick = { setLanguageSetting("tr") }, label = { Text("Türkçe") })
+    FilterChip(selected = current == "en", onClick = { setLanguageSetting("en") }, label = { Text("English") })
 }
 
 @Kompozable
