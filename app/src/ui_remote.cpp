@@ -193,6 +193,11 @@ fun GamepadSurface(app: App, motion: Boolean, onMotion: (Boolean) -> Unit, onExi
         }
     }
     val controls = gamepadControls(pad, size.width, size.height)  // (Kompoz's sizes and touches are in dp)
+    val light = app.gamepadLight()
+    val breath by rememberInfiniteTransition().animateFloat(
+        initialValue = 0.15f, targetValue = 0.85f,
+        animationSpec = infiniteRepeatable(tween(1600), RepeatMode.Reverse))
+    val lightColor = if (light >= 0L) lightBarColor(light) else Color.White.copy(alpha = breath)
     Box(modifier = Modifier.fillMaxSize().background(Color(0xFF14161C)).onSizeChanged { size = it }
                        .pointerInput(Unit) {
                            while (true) {
@@ -224,6 +229,10 @@ fun GamepadSurface(app: App, motion: Boolean, onMotion: (Boolean) -> Unit, onExi
                     }
                 }
             } else if (c.kind == PadKind.Touchpad) {
+                // The light bar round it, as a DualSense's: the game's colour, else white breathing
+                // while connected.
+                Box(modifier = Modifier.offset((c.x - 5f).dp, (c.y - 5f).dp).size((c.w + 10f).dp, (c.h + 10f).dp)
+                                   .border(3.dp, lightColor, RoundedCornerShape(22.dp)))
                 Box(modifier = Modifier.offset(c.x.dp, c.y.dp).size(c.w.dp, c.h.dp).background(Color.White.copy(alpha = 0.06f), RoundedCornerShape(18.dp))
                                    .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(18.dp)))
             } else {

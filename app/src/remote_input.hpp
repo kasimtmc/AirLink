@@ -183,7 +183,7 @@ private:
         add("touchpad", "", PadKind::Touchpad, w * 0.5f, h * 0.27f, w * 0.43f, h * 0.46f, false, PadBits::TOUCHPAD);
         add("create", "Create", PadKind::Button, w * 0.235f, h * 0.10f, 58, 26, false, PadBits::CREATE);
         add("options", "Options", PadKind::Button, w * 0.765f, h * 0.10f, 62, 26, false, PadBits::OPTIONS);
-        add("ps", "PS", PadKind::Button, w * 0.5f, h * 0.70f, 44, 44, true, PadBits::PS);
+        add("ps", "Home", PadKind::Button, w * 0.5f, h * 0.70f, 44, 44, true, PadBits::PS);
     }
 
     struct PadBits {
@@ -221,8 +221,11 @@ private:
         if (c->kind == PadKind::Stick) {
             c->pressed = now - lastStickTap_[c->id] < 300;  // (a quick second press: L3 / R3)
             lastStickTap_[c->id] = now;
+            if (c->pressed) app_.gamepadHaptic(3);
         } else if (c->kind != PadKind::Touchpad) {
             c->pressed = true;
+            // Felt by its kind: the triggers heavier, the d-pad lighter (its turns are felt in move).
+            if (c->kind == PadKind::Button) app_.gamepadHaptic(c->id == "l2" || c->id == "r2" ? 2 : 1);
         } else {
             touchDown_[pointer] = now;
         }
@@ -251,6 +254,8 @@ private:
                 if (angle > -157.5f && angle < -22.5f) dpad_ |= PadBits::UP;
             }
             c->pressed = dpad_ != 0;
+            if (dpad_ != 0 && dpad_ != lastDpad_) app_.gamepadHaptic(0);  // (each new direction)
+            lastDpad_ = dpad_;
         } else if (c->kind == PadKind::Touchpad) {
             touches_[pointer] = {std::clamp((x - c->x) / c->w, 0.f, 1.f), std::clamp((y - c->y) / c->h, 0.f, 1.f)};
             touchChanged_ = true;
@@ -269,6 +274,7 @@ private:
             c->pressed = false;
         } else if (c->kind == PadKind::Dpad) {
             dpad_ = 0;
+            lastDpad_ = 0;
             c->pressed = false;
         } else if (c->kind == PadKind::Touchpad) {
             // A quick tap on it: its press (a click).
@@ -303,10 +309,11 @@ private:
         if (buttons & PadBits::L2) l2 = 255;
         if (buttons & PadBits::R2) r2 = 255;
         char body[160];
-        std::snprintf(body, sizeof body, "{\"b\":%u,\"lx\":%d,\"ly\":%d,\"rx\":%d,\"ry\":%d,\"l2\":%d,\"r2\":%d}", buttons, lx, ly, rx, ry, l2, r2);
+        std::snprintf(body, sizeof body, "\"b\":%u,\"lx\":%d,\"ly\":%d,\"rx\":%d,\"ry\":%d,\"l2\":%d,\"r2\":%d", buttons, lx, ly, rx, ry, l2, r2);
         if (body != lastSent_) {
             lastSent_ = body;
-            app_.remoteSend("gamepad.state", body);
+            // (numbered: messages may arrive out of order, and the computer drops one older than it has)
+            app_.remoteSend("gamepad.state", "{\"s\":" + std::to_string(++stateSeq_) + "," + body + "}");
         }
         if (touchChanged_) {
             touchChanged_ = false;
@@ -318,7 +325,7 @@ private:
                 t += one;
                 first = false;
             }
-            app_.remoteSend("gamepad.touch", t + "]}");
+            app_.remoteSend("gamepad.touch", t + "],\"s\":" + std::to_string(++touchSeq_) + "}");
         }
         version_.set(version_.peek() + 1);
     }
@@ -341,10 +348,11 @@ private:
     std::map<std::string, int64_t> lastStickTap_;
     std::map<int64_t, std::pair<float, float>> touches_;
     std::map<int64_t, int64_t> touchDown_;
-    uint32_t dpad_ = 0;
+    uint32_t dpad_ = 0, lastDpad_ = 0;
     int64_t clickUntil_ = 0;
     bool clicking_ = false, changed_ = false, touchChanged_ = false;
     std::string lastSent_;
+    int64_t stateSeq_ = 0, touchSeq_ = 0;  // (each kind counted from 1: the computer takes 1 as a new start)
 };
 
 inline std::shared_ptr<GamepadInput> newGamepad(const App& app) { return std::make_shared<GamepadInput>(app); }
@@ -352,8 +360,9 @@ inline void gamepadFeed(const std::shared_ptr<GamepadInput>& g, const kompoz::Po
 inline std::vector<PadControl> gamepadControls(const std::shared_ptr<GamepadInput>& g, float w, float h) { return g->controls(w, h); }
 inline void gamepadTick(const std::shared_ptr<GamepadInput>& g) { g->tick(); }
 inline bool dpadHeld(const std::shared_ptr<GamepadInput>& g, int direction) { return g->dpadHeld(direction); }
-inline bool isFaceButton(const std::string& id) { return id == "triangle" || id == "circle" || id == "cross" || id == "square"; }
+inline bool isFaceButton(const std::string& id) { return id == "triangle" || id == "circle" || id == "cross" || id == "square" || id == "ps"; }
 inline const kompoz::ImageVector& faceIcon(const std::string& id) {
+    if (id == "ps") return kompoz::Icons::Filled::Home;  // (the controller's home button: the game's or Steam's menu)
     if (id == "triangle") return AppIcons::PadTriangle;
     if (id == "circle") return AppIcons::PadCircle;
     if (id == "cross") return AppIcons::PadCross;

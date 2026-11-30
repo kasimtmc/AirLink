@@ -11,7 +11,8 @@ use std::time::Instant;
 
 use anyhow::{Context, Result, bail};
 
-use crate::{Button, Motion, PadState, Rumble, Touch, buttons as b};
+use crate::uhid::UhidPad;
+use crate::{Button, Light, Motion, PadState, Rumble, Touch, buttons as b};
 
 // <linux/input-event-codes.h>, <linux/uinput.h>
 const EV_SYN: u16 = 0x00;
@@ -405,8 +406,12 @@ const GYRO_RES_PER_DEG_S: i32 = 1024;
 const GYRO_RANGE: i32 = 2048 * GYRO_RES_PER_DEG_S;
 const TOUCH_W: i32 = 1920;
 const TOUCH_H: i32 = 1080;
+/// The touchpad's units a millimetre. Desktops move the pointer by the millimetres a finger goes
+/// (libinput); without a resolution they took it for a small pad and the pointer crawled. The
+/// phone's pad shows as about 12 × 7 cm, so a finger across it goes a good part of the screen.
+const TOUCH_RES: i32 = 16;
 
-pub struct Gamepad {
+pub struct UinputPad {
     pad: Arc<Mutex<File>>,
     motion: File,
     touchpad: File,
@@ -419,8 +424,8 @@ pub struct Gamepad {
     stop: Arc<std::sync::atomic::AtomicBool>,
 }
 
-impl Gamepad {
-    pub fn new() -> Result<Gamepad> {
+impl UinputPad {
+    pub fn new() -> Result<UinputPad> {
         let b = Builder::open()?;
         b.ev(EV_KEY)?.ev(EV_ABS)?.ev(EV_FF)?.ev(EV_SYN)?;
         b.keys(&[BTN_SOUTH, BTN_EAST, BTN_NORTH, BTN_WEST, BTN_TL, BTN_TR, BTN_TL2, BTN_TR2, BTN_SELECT, BTN_START, BTN_MODE,
@@ -447,9 +452,9 @@ impl Gamepad {
         let t = Builder::open()?;
         t.ev(EV_KEY)?.ev(EV_ABS)?.ev(EV_SYN)?.prop(INPUT_PROP_POINTER)?.prop(INPUT_PROP_BUTTONPAD)?;
         t.keys(&[BTN_LEFT, BTN_TOUCH, BTN_TOOL_FINGER, BTN_TOOL_DOUBLETAP])?;
-        t.abs(ABS_X, 0, TOUCH_W - 1, 0, 0, 0)?.abs(ABS_Y, 0, TOUCH_H - 1, 0, 0, 0)?;
+        t.abs(ABS_X, 0, TOUCH_W - 1, 0, 0, TOUCH_RES)?.abs(ABS_Y, 0, TOUCH_H - 1, 0, 0, TOUCH_RES)?;
         t.abs(ABS_MT_SLOT, 0, 1, 0, 0, 0)?.abs(ABS_MT_TRACKING_ID, 0, 65535, 0, 0, 0)?;
-        t.abs(ABS_MT_POSITION_X, 0, TOUCH_W - 1, 0, 0, 0)?.abs(ABS_MT_POSITION_Y, 0, TOUCH_H - 1, 0, 0, 0)?;
+        t.abs(ABS_MT_POSITION_X, 0, TOUCH_W - 1, 0, 0, TOUCH_RES)?.abs(ABS_MT_POSITION_Y, 0, TOUCH_H - 1, 0, 0, TOUCH_RES)?;
         let touchpad = t.create(&format!("{DS_NAME} Touchpad"), BUS_USB, SONY, DUALSENSE, 0x8111, 0)?;
 
         let pad = Arc::new(Mutex::new(pad));
@@ -462,7 +467,7 @@ impl Gamepad {
                 .spawn(move || rumble_loop(&pad, &rumble, &stop))
                 .ok()
         };
-        let mut me = Gamepad {
+        let mut me = UinputPad {
             pad,
             motion,
             touchpad,
@@ -593,7 +598,7 @@ impl Gamepad {
     }
 }
 
-impl Drop for Gamepad {
+impl Drop for UinputPad {
     fn drop(&mut self) {
         self.stop.store(true, std::sync::atomic::Ordering::Relaxed);
         if let Some(r) = self.reader.take() {
@@ -658,7 +663,62 @@ fn rumble_loop(pad: &Mutex<File>, out: &Mutex<Option<Rumble>>, stop: &std::sync:
     }
 }
 
+/// The gamepad: a full DualSense through /dev/uhid when it can be (the kernel's driver runs it: the
+/// light bar and the motors come back), else a uinput one.
+pub enum Gamepad {
+    Uhid(UhidPad),
+    Uinput(UinputPad),
+}
+
+impl Gamepad {
+    pub fn new() -> Result<Gamepad> {
+        match UhidPad::new() {
+            Ok(p) => Ok(Gamepad::Uhid(p)),
+            Err(e) => {
+                tracing::debug!("no uhid DualSense ({e:#}), a uinput one");
+                Ok(Gamepad::Uinput(UinputPad::new()?))
+            }
+        }
+    }
+    pub fn state(&mut self, s: &PadState) {
+        match self {
+            Gamepad::Uhid(p) => p.state(s),
+            Gamepad::Uinput(p) => p.state(s),
+        }
+    }
+    pub fn motion(&mut self, m: &Motion) {
+        match self {
+            Gamepad::Uhid(p) => p.motion(m),
+            Gamepad::Uinput(p) => p.motion(m),
+        }
+    }
+    pub fn touch(&mut self, t: &[Touch], click: bool) {
+        match self {
+            Gamepad::Uhid(p) => p.touch(t, click),
+            Gamepad::Uinput(p) => p.touch(t, click),
+        }
+    }
+    pub fn rumble(&mut self) -> Option<Rumble> {
+        match self {
+            Gamepad::Uhid(p) => p.rumble(),
+            Gamepad::Uinput(p) => p.rumble(),
+        }
+    }
+    pub fn light(&mut self) -> Option<Light> {
+        match self {
+            Gamepad::Uhid(p) => p.light(),
+            Gamepad::Uinput(_) => None,
+        }
+    }
+    pub fn full(&self) -> bool {
+        matches!(self, Gamepad::Uhid(_))
+    }
+}
+
 pub fn gamepad_available() -> std::result::Result<(), String> {
+    if crate::uhid::available() {
+        return Ok(());
+    }
     OpenOptions::new()
         .write(true)
         .open("/dev/uinput")
@@ -674,7 +734,7 @@ mod tests {
     #[test]
     #[ignore]
     fn devices_appear() {
-        let mut pad = Gamepad::new().unwrap();
+        let mut pad = UinputPad::new().unwrap();
         pad.state(&PadState { buttons: b::CROSS, lx: 200, ..PadState::default() });
         pad.motion(&Motion { accel: [0.0, 9.8, 0.0], gyro: [0.1, 0.0, 0.0] });
         pad.touch(&[Touch { id: 1, x: 0.5, y: 0.5 }], false);

@@ -211,6 +211,9 @@ class MainActivity : KompozActivity() {
         @JvmStatic fun stopMotion() {
             AirLinkService.appContext?.let(GamepadBridge::stopMotion)
         }
+        @JvmStatic fun haptic(kind: Int) {
+            AirLinkService.appContext?.let { GamepadBridge.haptic(it, kind) }
+        }
         @JvmStatic fun rumble(strong: Int, weak: Int) {
             AirLinkService.appContext?.let { GamepadBridge.rumble(it, strong, weak) }
         }

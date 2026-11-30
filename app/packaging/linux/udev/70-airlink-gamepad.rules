@@ -1,0 +1,7 @@
+# AirLink: the phone as a full DualSense (light bar, motors). v2
+# The user at the seat may make it through /dev/uhid (the kernel's hid-playstation runs it, and the
+# light bar a game sets comes back to the phone), and games may reach it through hidraw.
+KERNEL=="uhid", TAG+="uaccess"
+KERNEL=="hidraw*", KERNELS=="*054C:0CE6*", TAG+="uaccess"
+# Its touchpad as a pad about 16 cm wide, so a finger on the phone moves the pointer well (AirLink's controllers' addresses start 02:a1:71).
+SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="*DualSense Wireless Controller Touchpad", ATTRS{uniq}=="02:a1:71:*", ENV{EVDEV_ABS_00}="::12", ENV{EVDEV_ABS_01}="::12", ENV{EVDEV_ABS_35}="::12", ENV{EVDEV_ABS_36}="::12"

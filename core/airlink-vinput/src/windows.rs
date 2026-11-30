@@ -175,6 +175,12 @@ impl Gamepad {
     pub fn rumble(&mut self) -> Option<Rumble> {
         None
     }
+    pub fn light(&mut self) -> Option<crate::Light> {
+        None
+    }
+    pub fn full(&self) -> bool {
+        false
+    }
 }
 
 impl Drop for Gamepad {

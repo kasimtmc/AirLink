@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <charconv>
+#include <atomic>
 #include <chrono>
 #include <cmath>
 #include <ctime>
@@ -334,6 +335,11 @@ struct App::Impl {
     MutableState<std::string> remotePeerState = mutableStateOf(std::string());
     MutableState<std::string> remoteStatusState = mutableStateOf(std::string());
     MutableState<std::string> remoteGamepadErrorState = mutableStateOf(std::string());
+    MutableState<int64_t> gamepadLightState = mutableStateOf(int64_t(-1));
+    MutableState<bool> fullGamepadState = mutableStateOf(false);
+    MutableState<bool> gamepadRuleCurrentState = mutableStateOf(true);
+    MutableState<std::string> gamepadRuleState = mutableStateOf(std::string());
+    std::atomic<int> gamepadRuleDone{0};  // (from the installer's thread) 1 went, 2 didn't
     MutableState<std::map<int64_t, kompoz::ImageBitmap>> smsPictures = mutableStateOf(std::map<int64_t, kompoz::ImageBitmap>{});
     std::set<int64_t> smsPicturesAsked;
     MutableState<std::map<std::string, kompoz::ImageBitmap>> phoneThumbs = mutableStateOf(std::map<std::string, kompoz::ImageBitmap>{});
@@ -1521,7 +1527,7 @@ struct App::Impl {
             }
 #endif
         } else if (kind.starts_with("remote.") && kind != "remote.started" && kind != "remote.stopped" && kind != "remote.error" ||
-                   kind.starts_with("gamepad.") && kind != "gamepad.rumble") {
+                   kind.starts_with("gamepad.") && kind != "gamepad.rumble" && kind != "gamepad.light") {
 #if !defined(__ANDROID__)
             if (!remoteAllowed.count(peerId)) return;
             if (kind == "remote.stop") remoteAllowed.erase(peerId);
@@ -1540,6 +1546,9 @@ struct App::Impl {
             remoteStatusState.set(body["reason"].str() == "declined" ? "denied" : "stopped");
         } else if (kind == "remote.error") {
             if (peerId == remotePeerState.peek()) remoteGamepadErrorState.set(body["error"].str());
+        } else if (kind == "gamepad.light") {
+            if (peerId == remotePeerState.peek())
+                gamepadLightState.set((body["r"].i64() << 16) | (body["g"].i64() << 8) | body["b"].i64());
         } else if (kind == "gamepad.rumble") {
             if (peerId == remotePeerState.peek()) platform::vibrate(int(body["strong"].i64()), int(body["weak"].i64()));
         } else if (kind == "files.list" || kind == "files.get" || kind == "files.delete" || kind == "files.rename" ||
@@ -2003,6 +2012,11 @@ void App::pump() const {
     while (char* raw = airlink_poll_event(s.node)) s.handle(json::Value::parse(takeString(raw)));
     s.checkProximity();
     s.syncTick();
+    if (int done = s.gamepadRuleDone.exchange(0)) {
+        s.gamepadRuleState.set(done == 1 ? std::string() : tr("Kural kurulamadı"));
+        s.fullGamepadState.set(json::Value::parse(takeString(airlink_remote_available()))["full"].boolean());
+        s.gamepadRuleCurrentState.set(platform::gamepadRuleCurrent());
+    }
 #if !defined(__ANDROID__)
     if (!s.remoteAllowed.empty()) {
         json::Value out = json::Value::parse(takeString(airlink_remote_poll()));
@@ -2053,6 +2067,10 @@ void App::pump() const {
         s.refreshPeers();
         s.notificationAccess.set(platform::notificationAccessGranted());
         s.filesAccessState.set(platform::filesAccessGranted());
+#if !defined(__ANDROID__)
+        s.fullGamepadState.set(json::Value::parse(takeString(airlink_remote_available()))["full"].boolean());
+        s.gamepadRuleCurrentState.set(platform::gamepadRuleCurrent());
+#endif
         s.batteryRestricted.set(platform::batteryRestricted());
         s.smsAccess.set(platform::smsAccessGranted());
         s.callAccess.set(platform::callAccessGranted());
@@ -3115,12 +3133,24 @@ void App::answerRemote(bool allow) const {
 std::string App::remotePeer() const { return impl_->remotePeerState.get(); }
 std::string App::remoteStatus() const { return impl_->remoteStatusState.get(); }
 std::string App::remoteGamepadError() const { return impl_->remoteGamepadErrorState.get(); }
+int64_t App::gamepadLight() const { return impl_->gamepadLightState.get(); }
+bool App::fullGamepad() const { return impl_->fullGamepadState.get(); }
+bool App::gamepadRuleCurrent() const { return impl_->gamepadRuleCurrentState.get(); }
+std::string App::gamepadRuleStatus() const { return impl_->gamepadRuleState.get(); }
+void App::installGamepadRule() const {
+    impl_->gamepadRuleState.set(tr("Yönetici şifresi bekleniyor…"));
+    std::weak_ptr<Impl> weak = impl_;
+    platform::installGamepadRule([weak](bool ok) {
+        if (auto s = weak.lock()) s->gamepadRuleDone = ok ? 1 : 2;
+    });
+}
 
 void App::startRemote(const std::string& peerId) const {
     auto& s = *impl_;
     if (!s.node || peerId.empty()) return;
     s.remotePeerState.set(peerId);
     s.remoteStatusState.set("asking");
+    s.gamepadLightState.set(-1);
     s.remoteGamepadErrorState.set({});
     airlink_send_message(s.node, peerId.c_str(), "remote.start", "{}");
 }
@@ -3140,6 +3170,8 @@ void App::remoteSend(const std::string& kind, const std::string& bodyJson) const
     if (s.node && !peer.empty() && s.remoteStatusState.peek() == "live")
         airlink_send_message(s.node, peer.c_str(), kind.c_str(), bodyJson.c_str());
 }
+
+void App::gamepadHaptic(int kind) const { platform::haptic(kind); }
 
 void App::setGamepadMode(bool on, bool motion) const {
     std::string peer = impl_->remotePeerState.peek();

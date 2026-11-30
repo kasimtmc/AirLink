@@ -18,6 +18,25 @@ mod imp {
     }
 
     static PEERS: Mutex<Option<HashMap<String, Devices>>> = Mutex::new(None);
+    /// The newest number seen of each phone's numbered message kinds: app messages travel side by
+    /// side and may come out of order, and a touchpad or stick position older than the one played
+    /// would make the pointer jump back.
+    static LAST: Mutex<Option<HashMap<(String, String), u64>>> = Mutex::new(None);
+
+    fn stale(peer: &str, kind: &str, v: &Value) -> bool {
+        let Some(s) = v["s"].as_u64() else { return false };
+        let mut last = LAST.lock().unwrap();
+        let map = last.get_or_insert_with(HashMap::new);
+        let key = (peer.to_owned(), kind.to_owned());
+        match map.get(&key) {
+            // (1, or far smaller: the phone started counting again, a new gamepad screen)
+            Some(&l) if s > 1 && s <= l && l - s < 100_000 => true,
+            _ => {
+                map.insert(key, s);
+                false
+            }
+        }
+    }
 
     fn u8_of(v: &Value, key: &str, fallback: u8) -> u8 {
         v[key].as_u64().map(|n| n.min(255) as u8).unwrap_or(fallback)
@@ -32,6 +51,9 @@ mod imp {
     /// Plays one message; an error is said back to the app (a device that couldn't be made).
     pub fn message(peer: &str, kind: &str, body: &str) -> Result<(), String> {
         let v: Value = serde_json::from_str(body).unwrap_or(Value::Null);
+        if stale(peer, kind, &v) {
+            return Ok(());
+        }
         let mut peers = PEERS.lock().unwrap();
         let devices = peers.get_or_insert_with(HashMap::new).entry(peer.to_owned()).or_default();
         if kind == "remote.stop" {
@@ -120,10 +142,14 @@ mod imp {
         let mut out = Vec::new();
         if let Some(peers) = PEERS.lock().unwrap().as_mut() {
             for (peer, d) in peers.iter_mut() {
-                if let Some(pad) = d.gamepad.as_mut()
-                    && let Some(r) = pad.rumble()
-                {
-                    out.push(json!({ "peer": peer, "kind": "gamepad.rumble", "body": { "strong": r.strong, "weak": r.weak } }));
+                if let Some(pad) = d.gamepad.as_mut() {
+                    if let Some(r) = pad.rumble() {
+                        out.push(json!({ "peer": peer, "kind": "gamepad.rumble", "body": { "strong": r.strong, "weak": r.weak } }));
+                    }
+                    // The light bar's colour a game set: the phone's touchpad frame takes it.
+                    if let Some(l) = pad.light() {
+                        out.push(json!({ "peer": peer, "kind": "gamepad.light", "body": { "r": l.r, "g": l.g, "b": l.b } }));
+                    }
                 }
             }
         }
@@ -135,7 +161,8 @@ mod imp {
     }
 
     pub fn available() -> Value {
-        json!({ "pointer": true, "gamepad": airlink_vinput::gamepad_available().err().unwrap_or_default() })
+        json!({ "pointer": true, "gamepad": airlink_vinput::gamepad_available().err().unwrap_or_default(),
+                "full": airlink_vinput::full_gamepad_available() })
     }
 }
 

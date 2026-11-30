@@ -125,6 +125,31 @@ fun FolderSyncCard(app: App) {
     }
 }
 
+// A computer (Linux): the gamepad as a full DualSense, so games' light bar colour reaches the
+// phone; it needs a udev rule once.
+@Kompozable
+fun FullGamepadCard(app: App) {
+    val cs = MaterialTheme.colorScheme
+    val full = app.fullGamepad()
+    val status = app.gamepadRuleStatus()
+    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+        Row(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(AppIcons.Gamepad, contentDescription = null, tint = cs.primary)
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(tr("Kumandanın ışık çubuğu"), style = MaterialTheme.typography.titleMedium)
+                Text(if (full) tr("Telefon kumandası gerçek bir DualSense gibi bağlanır: oyunların ışık rengi telefondaki dokunmatik yüzeyin çevresinde görünür.")
+                     else tr("Oyunların DualSense ışık rengini telefona getirmek için kumandanın tam DualSense olarak bağlanması gerekir. Bunun için bir kez yönetici izniyle bir udev kuralı kurulur."),
+                     style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                if (status.isNotEmpty()) Text(status, style = MaterialTheme.typography.bodySmall, color = cs.primary)
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            if (full && app.gamepadRuleCurrent()) Icon(Icons.Filled.Check, contentDescription = tr("Açık"), tint = cs.primary)
+            else FilledTonalButton(onClick = { app.installGamepadRule() }) { Text(if (full) tr("Güncelle") else tr("Kur")) }
+        }
+    }
+}
+
 // The UI's language: the system's, or Turkish or English whatever the system says.
 @Kompozable
 fun LanguageCard() {
@@ -260,6 +285,7 @@ fun SettingsScreen(app: App) {
             item { BatteryAlertsCard(app) }
             item { ProximityLockCard(app) }
             item { FolderSyncCard(app) }
+            if (canInstallGamepadRule()) item { FullGamepadCard(app) }
         }
         if (isDesktop() && drivesState().available()) {
             item { SectionTitle(tr("Bulut sürücüleri")) }

@@ -83,6 +83,8 @@ mkdir -p "$deb/usr/bin" "$deb/usr/share/applications" "$deb/usr/share/icons/hico
 ln -s /opt/airlink/airlink "$deb/usr/bin/airlink"
 desktop_entry /usr/bin/airlink > "$deb/usr/share/applications/com.plyg.AirLink.desktop"
 cp "$linux/airlink.svg" "$deb/usr/share/icons/hicolor/scalable/apps/airlink.svg"
+mkdir -p "$deb/usr/lib/udev/rules.d"
+cp "$linux/udev/70-airlink-gamepad.rules" "$deb/usr/lib/udev/rules.d/"  # the phone as a full DualSense
 mkdir -p "$deb/usr/share/kio/servicemenus"
 cat > "$deb/usr/share/kio/servicemenus/airlink-send.desktop" <<DESKTOP
 [Desktop Entry]

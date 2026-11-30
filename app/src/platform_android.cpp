@@ -237,6 +237,8 @@ void notificationAction(const std::string& kind, const std::string& key, const s
 void showDesktopNotification(const std::string&, const std::string&) {}  // a phone shows its own
 void lockScreen() {}
 bool moveToTrash(const std::string&) { return false; }
+void installGamepadRule(std::function<void(bool)> done) { done(false); }
+bool gamepadRuleCurrent() { return true; }
 
 bool canUseAdvancedMode() { return true; }
 bool canBridgeCallAudio() { return false; }
@@ -651,6 +653,12 @@ void startMotion(const std::string& peerId) {
 }
 
 void stopMotion() { callRemote("stopMotion", "()V", nullptr); }
+
+void haptic(int kind) {
+    jvalue a[1];
+    a[0].i = kind;
+    callRemote("haptic", "(I)V", a);
+}
 
 void vibrate(int strong, int weak) {
     jvalue a[2];

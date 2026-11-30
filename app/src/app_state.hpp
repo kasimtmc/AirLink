@@ -349,11 +349,20 @@ public:
     std::string remotePeer() const;
     std::string remoteStatus() const;
     std::string remoteGamepadError() const;
+    // The light bar's colour a game on the computer set (0xRRGGBB), -1 none yet.
+    int64_t gamepadLight() const;
+    // The computer (Linux): whether the gamepad can be a full DualSense (/dev/uhid), and the
+    // rule that allows it installed (asks for the administrator's password).
+    bool fullGamepad() const;
+    bool gamepadRuleCurrent() const;  // (false: an older rule, to update)
+    std::string gamepadRuleStatus() const;
+    void installGamepadRule() const;
     void startRemote(const std::string& peerId) const;
     void stopRemote() const;
     void remoteSend(const std::string& kind, const std::string& bodyJson) const;
     // The gamepad's screen: the phone held sideways, its motion sent as the controller's.
     void setGamepadMode(bool on, bool motion) const;
+    void gamepadHaptic(int kind) const;
     std::string desktopViewer() const;
     bool canShareDesktop() const;  // this computer can share its screen (Linux, Windows)
 

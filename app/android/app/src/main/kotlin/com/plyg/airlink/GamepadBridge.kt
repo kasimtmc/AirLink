@@ -22,6 +22,7 @@ object GamepadBridge : SensorEventListener {
     private var peer: String? = null
     private val accel = FloatArray(3)
     private var lastSent = 0L
+    private var seq = 0L  // (the computer drops a reading older than one it has)
 
     fun setLandscape(activity: MainActivity?, on: Boolean) {
         activity?.runOnUiThread {
@@ -84,7 +85,7 @@ object GamepadBridge : SensorEventListener {
             ?.defaultDisplay?.rotation ?: Surface.ROTATION_90
         val a = controllerAxes(accel, rotation)
         val g = controllerAxes(event.values, rotation)
-        val body = JSONObject().put("a", JSONArray(a.map { it.toDouble() })).put("g", JSONArray(g.map { it.toDouble() }))
+        val body = JSONObject().put("a", JSONArray(a.map { it.toDouble() })).put("g", JSONArray(g.map { it.toDouble() })).put("s", ++seq)
         SmsBridge.send(to, "gamepad.motion", body)
     }
 
@@ -94,6 +95,25 @@ object GamepadBridge : SensorEventListener {
         Surface.ROTATION_270 -> floatArrayOf(v[1], -v[0], v[2])
         Surface.ROTATION_90 -> floatArrayOf(-v[1], v[0], v[2])
         else -> floatArrayOf(v[0], v[1], v[2])
+    }
+
+    /** A press felt under the finger, by its kind: 0 tick, 1 click, 2 heavy click, 3 double click
+     *  (the system's own short effects, as its keyboard's). */
+    fun haptic(context: Context, kind: Int) {
+        val vibrator = if (Build.VERSION.SDK_INT >= 31) context.getSystemService(VibratorManager::class.java)?.defaultVibrator
+            else @Suppress("DEPRECATION") context.getSystemService(Vibrator::class.java)
+        vibrator ?: return
+        if (Build.VERSION.SDK_INT >= 29) {
+            val effect = when (kind) {
+                0 -> VibrationEffect.EFFECT_TICK
+                2 -> VibrationEffect.EFFECT_HEAVY_CLICK
+                3 -> VibrationEffect.EFFECT_DOUBLE_CLICK
+                else -> VibrationEffect.EFFECT_CLICK
+            }
+            vibrator.vibrate(VibrationEffect.createPredefined(effect))
+        } else {
+            vibrator.vibrate(VibrationEffect.createOneShot(if (kind == 2) 18L else 10L, VibrationEffect.DEFAULT_AMPLITUDE))
+        }
     }
 
     fun rumble(context: Context, strong: Int, weak: Int) {

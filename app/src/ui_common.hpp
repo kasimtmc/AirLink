@@ -837,6 +837,20 @@ inline std::string remoteKeyLabel(const std::string& key) {
 }
 inline std::string remoteKeyBody(const std::string& key) { return "{\"key\":" + json::quote(key) + "}"; }
 
+// A light bar colour (0xRRGGBB) as the frame shows it: a game's "off" (black) as a faint glow.
+inline Color lightBarColor(int64_t rgb) {
+    if (rgb == 0) return Color::argb(0x33FFFFFF);
+    return Color::argb(uint32_t(0xFF000000u | uint32_t(rgb & 0xFFFFFF)));
+}
+
+inline bool canInstallGamepadRule() {
+#if defined(__linux__) && !defined(__ANDROID__)
+    return true;
+#else
+    return false;
+#endif
+}
+
 // Why the computer has no gamepad, in words.
 inline std::string gamepadProblem(const std::string& error) {
     if (error.find("ViGEm") != std::string::npos) return tr("Bilgisayarda ViGEmBus sürücüsü kurulu değil; oyun kumandası için kurun (github.com/nefarius/ViGEmBus).");

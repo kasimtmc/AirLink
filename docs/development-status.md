@@ -277,3 +277,10 @@ Açık işler: (1) Faz 4C Windows görüşme ve oynatıcı sesinin fiziksel bilg
 - README ekran görüntüleri yenilendi (`AirLink_Assets/ss/*.png`, adlarıyla); mesaj, arama ve hesap adları uydurma olanlarla değiştirildi.
 - Okundu eşitleme: bilgisayarda açılan konuşmanın rozeti kalkar, telefona `sms.mark_read` gider; telefon gelişmiş modla kendine bir kez `WRITE_SMS` app-op'u verip konuşmayı okundu yapar ve SMS uygulamasının bildirimini kaldırır.
 - **0.4.0** olarak çıkarıldı (`docs/releases/v0.4.0.md`).
+
+## 30 Kasım 2026: kumanda, gerçek DualSense ve ışık çubuğu
+
+- Kumanda iletileri (çubuk/düğme, dokunmatik yüzey, hareket) sıra numaralı; bilgisayar sırası karışıp geç gelen eskiyi atar (uygulama iletileri yan yana gider). Dokunmatik yüzeyin sıçramaları bitti, tepki hızlandı (kullanıcı doğruladı).
+- Linux'ta kumanda `/dev/uhid` ile USB DualSense olarak bağlanır (`airlink-vinput/src/uhid.rs`): çekirdeğin hid-playstation sürücüsü yönetir, oyunlar hidraw ile konuşur; oyunun ışık rengi (`gamepad.light`) ve motorları geri gelir. Her kumandanın kendi MAC'i var (sürücü aynısını reddeder). `/dev/uhid` için udev kuralı: Ayarlar → Telefon → "Kumandanın ışık çubuğu" (pkexec) ya da .deb. Kural yoksa uinput kumandası. Testler (`cargo test -p airlink-vinput uhid -- --ignored`) geçti; ışık rengi oyunla denenmedi.
+- Telefonda dokunmatik alanın çevresinde ışık çerçevesi: oyunun rengi, yoksa beyaz nefes. PS düğmesi ev simgesi; tuşlarda türüne göre hafif dokunsal titreşim.
+- Kuralın ikinci sürümü dokunmatik yüzeye çözünürlük verir (imleç hızı); kurulu eski kural "Güncelle" ile yenilenir.

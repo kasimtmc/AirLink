@@ -12,6 +12,8 @@
 #[cfg(target_os = "linux")]
 mod linux;
 #[cfg(target_os = "linux")]
+mod uhid;
+#[cfg(target_os = "linux")]
 use linux as imp;
 
 #[cfg(windows)]
@@ -146,6 +148,14 @@ pub struct Rumble {
     pub weak: u8,
 }
 
+/// The light bar's colour a game set.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Light {
+    pub r: u8,
+    pub g: u8,
+    pub b: u8,
+}
+
 /// A virtual DualSense-like controller.
 pub struct Gamepad(imp::Gamepad);
 
@@ -167,6 +177,24 @@ impl Gamepad {
     pub fn rumble(&mut self) -> Option<Rumble> {
         self.0.rumble()
     }
+    /// The light bar's colour a game set since the last call, if it changed (only a controller the
+    /// kernel's DualSense driver runs gets one: Linux with /dev/uhid).
+    pub fn light(&mut self) -> Option<Light> {
+        self.0.light()
+    }
+    /// Whether games can talk to it as to a real DualSense (light bar, motors through its driver).
+    pub fn full(&self) -> bool {
+        self.0.full()
+    }
+}
+
+/// Linux: whether /dev/uhid is writable, so the gamepad is a full DualSense (its light bar comes
+/// back); false elsewhere.
+pub fn full_gamepad_available() -> bool {
+    #[cfg(target_os = "linux")]
+    return uhid::available();
+    #[cfg(not(target_os = "linux"))]
+    false
 }
 
 /// Whether a gamepad can be made here, and why not (Linux: /dev/uinput not writable; Windows:

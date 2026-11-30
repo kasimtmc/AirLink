@@ -28,6 +28,12 @@ impl Gamepad {
     pub fn rumble(&mut self) -> Option<Rumble> {
         None
     }
+    pub fn light(&mut self) -> Option<crate::Light> {
+        None
+    }
+    pub fn full(&self) -> bool {
+        false
+    }
 }
 
 pub fn gamepad_available() -> std::result::Result<(), String> {

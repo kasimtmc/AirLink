@@ -102,6 +102,11 @@ void showDesktopNotification(const std::string& title, const std::string& body);
 void lockScreen();
 // Moves a file or folder to the desktop's trash (Linux: gio's; Windows: the Recycle Bin). False: it stayed.
 bool moveToTrash(const std::string& path);
+// Linux: installs the udev rule that lets this user make a full DualSense (/dev/uhid), asking for
+// the administrator's password (pkexec); `done` hears whether it went (on another thread).
+void installGamepadRule(std::function<void(bool)> done);
+// Whether the rule installed is this AirLink's (false: none, or an older one to update).
+bool gamepadRuleCurrent();
 
 // ---- SMS (a phone's, used from a paired computer) ------------------------------------------
 
@@ -115,6 +120,9 @@ void setLandscape(bool on);
 void startMotion(const std::string& peerId);
 void stopMotion();
 void vibrate(int strong, int weak);
+// A press felt under the finger: 0 a tick (the d-pad), 1 a click (buttons), 2 a heavy click (the
+// triggers), 3 a double click (a stick pressed). A phone only.
+void haptic(int kind);
 bool canShareSms();
 bool smsAccessGranted();
 void requestSmsAccess();

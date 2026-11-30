@@ -789,6 +789,7 @@ void setLandscape(bool) {}
 void startMotion(const std::string&) {}
 void stopMotion() {}
 void vibrate(int, int) {}
+void haptic(int) {}
 
 bool canShareSms() { return false; }
 bool smsAccessGranted() { return false; }
@@ -987,6 +988,55 @@ bool moveToTrash(const std::string& path) {
 #else
     (void)path;
     return false;
+#endif
+}
+
+// The gamepad's udev rule (app/packaging/linux/udev/70-airlink-gamepad.rules says the same, with
+// more words): /dev/uhid and the controller's hidraw for the user, its touchpad's resolution.
+static const char* const gamepadRule[] = {
+        "# AirLink: the phone as a full DualSense (light bar, motors). v2",
+        "KERNEL==\"uhid\", TAG+=\"uaccess\"",
+        "KERNEL==\"hidraw*\", KERNELS==\"*054C:0CE6*\", TAG+=\"uaccess\"",
+        "# Its touchpad as a pad about 16 cm wide, so a finger on the phone moves the pointer well (AirLink's controllers' addresses start 02:a1:71).",
+        "SUBSYSTEM==\"input\", KERNEL==\"event*\", ATTRS{name}==\"*DualSense Wireless Controller Touchpad\", ATTRS{uniq}==\"02:a1:71:*\", ENV{EVDEV_ABS_00}=\"::12\", ENV{EVDEV_ABS_01}=\"::12\", ENV{EVDEV_ABS_35}=\"::12\", ENV{EVDEV_ABS_36}=\"::12\"",
+};
+static const char* const gamepadRulePath = "/etc/udev/rules.d/70-airlink-gamepad.rules";
+
+bool gamepadRuleCurrent() {
+#if defined(__linux__)
+    std::ifstream in(gamepadRulePath);
+    std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    for (const char* line : gamepadRule)
+        if (text.find(line) == std::string::npos) return false;
+    return true;
+#else
+    return true;
+#endif
+}
+
+void installGamepadRule(std::function<void(bool)> done) {
+#if defined(__linux__)
+    std::thread([done] {
+        // printf '%s\n' 'line' 'line' … > the file, each line single-quoted for the shell.
+        std::string script = "printf '%s\\n'";
+        for (const char* line : gamepadRule) {
+            std::string quoted = "'";
+            for (const char* c = line; *c; ++c) quoted += *c == '\'' ? std::string("'\\''") : std::string(1, *c);
+            script += " " + quoted + "'";
+        }
+        script += std::string(" > ") + gamepadRulePath +
+                  " && udevadm control --reload-rules && udevadm trigger --action=change --name-match=uhid"
+                  " && udevadm trigger --action=change --subsystem-match=input";
+        const char* args[] = {"pkexec", "/bin/sh", "-c", script.c_str(), nullptr};
+        pid_t pid = 0;
+        int status = -1;
+        bool ok = posix_spawnp(&pid, "pkexec", nullptr, nullptr, const_cast<char* const*>(args), environ) == 0 &&
+                  waitpid(pid, &status, 0) > 0 && WIFEXITED(status) && WEXITSTATUS(status) == 0;
+        if (ok) std::this_thread::sleep_for(std::chrono::milliseconds(500));  // (the access list set)
+        done(ok);
+    }).detach();
+#else
+    done(false);
 #endif
 }
 
