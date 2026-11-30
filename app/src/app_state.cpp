@@ -706,6 +706,7 @@ struct App::Impl {
     // ---- A phone driving this computer ----
     void allowRemote(const std::string& peerId) {
         remoteAllowed.insert(peerId);
+        airlink_remote_allow(peerId.c_str(), true);  // (its input then plays as it arrives)
         gameNow.clear();  // (told again, to this one too)
         remoteFailed.erase(peerId);
         auto available = json::Value::parse(takeString(airlink_remote_available()));
@@ -722,6 +723,7 @@ struct App::Impl {
                 continue;
             }
             airlink_remote_message(it->c_str(), "remote.stop", "{}");
+            airlink_remote_allow(it->c_str(), false);
             it = remoteAllowed.erase(it);
         }
     }
@@ -1553,7 +1555,10 @@ struct App::Impl {
                    kind.starts_with("gamepad.") && kind != "gamepad.rumble" && kind != "gamepad.light" && kind != "gamepad.mute_light" && kind != "gamepad.theme") {
 #if !defined(__ANDROID__)
             if (!remoteAllowed.count(peerId)) return;
-            if (kind == "remote.stop") remoteAllowed.erase(peerId);
+            if (kind == "remote.stop") {
+                remoteAllowed.erase(peerId);
+                airlink_remote_allow(peerId.c_str(), false);
+            }
             if (char* err = airlink_remote_message(peerId.c_str(), kind.c_str(), body.dump().c_str())) {
                 std::string error = takeString(err);
                 if (remoteFailed.insert(peerId).second)

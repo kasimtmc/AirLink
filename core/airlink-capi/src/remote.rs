@@ -1,11 +1,36 @@
 //! A paired phone as this computer's touchpad, presenter or gamepad: its `remote.*` and
 //! `gamepad.*` messages played on airlink-vinput's virtual devices (one set a phone), and the
-//! gamepad's rumble back to it (`gamepad.rumble`). The app decides which phones may (it passes
-//! their messages on only then).
+//! gamepad's rumble back to it (`gamepad.rumble`). The app decides which phones may
+//! (`allow`); their input is then played as it arrives ([`play_now`]), not when the app's event
+//! loop next comes round (every 50 ms or so), and anything else goes to the app as before.
+
+use serde_json::Value;
+
+/// Input played on a virtual device the moment it arrives: every kind the app passes on but
+/// `remote.stop`, which the app hears to forget the phone.
+fn plays_here(kind: &str) -> bool {
+    matches!(kind, "remote.move" | "remote.button" | "remote.click" | "remote.scroll" | "remote.key")
+        || kind.starts_with("gamepad.") && !matches!(kind, "gamepad.rumble" | "gamepad.light" | "gamepad.mute_light" | "gamepad.theme")
+}
+
+/// An event from the node, played here if it is an allowed phone's input: true when it was, and
+/// the app need not hear it. A failure (no gamepad could be made) goes to the app, which plays
+/// it again and tells the phone why.
+pub fn play_now(ev: &Value) -> bool {
+    if ev["event"] != "app_message" {
+        return false;
+    }
+    let (Some(peer), Some(kind)) = (ev["peer"]["id"].as_str(), ev["kind"].as_str()) else { return false };
+    if kind == "remote.stop" {
+        allow(peer, false);
+        return false;
+    }
+    plays_here(kind) && allowed(peer) && play(peer, kind, &ev["body"]).is_ok()
+}
 
 #[cfg(not(target_os = "android"))]
 mod imp {
-    use std::collections::HashMap;
+    use std::collections::{HashMap, HashSet};
     use std::sync::Mutex;
 
     use airlink_vinput::{Button, Gamepad, Motion, PadState, Pointer, Touch};
@@ -18,6 +43,22 @@ mod imp {
     }
 
     static PEERS: Mutex<Option<HashMap<String, Devices>>> = Mutex::new(None);
+    /// The phones the app lets drive this computer.
+    static ALLOWED: Mutex<Option<HashSet<String>>> = Mutex::new(None);
+
+    pub fn allow(peer: &str, on: bool) {
+        let mut a = ALLOWED.lock().unwrap();
+        let set = a.get_or_insert_with(HashSet::new);
+        if on {
+            set.insert(peer.to_owned());
+        } else {
+            set.remove(peer);
+        }
+    }
+
+    pub fn allowed(peer: &str) -> bool {
+        ALLOWED.lock().unwrap().as_ref().is_some_and(|s| s.contains(peer))
+    }
     /// The newest number seen of each phone's numbered message kinds: app messages travel side by
     /// side and may come out of order, and a touchpad or stick position older than the one played
     /// would make the pointer jump back.
@@ -50,8 +91,11 @@ mod imp {
 
     /// Plays one message; an error is said back to the app (a device that couldn't be made).
     pub fn message(peer: &str, kind: &str, body: &str) -> Result<(), String> {
-        let v: Value = serde_json::from_str(body).unwrap_or(Value::Null);
-        if stale(peer, kind, &v) {
+        play(peer, kind, &serde_json::from_str(body).unwrap_or(Value::Null))
+    }
+
+    pub fn play(peer: &str, kind: &str, v: &Value) -> Result<(), String> {
+        if stale(peer, kind, v) {
             return Ok(());
         }
         let mut peers = PEERS.lock().unwrap();
@@ -68,12 +112,12 @@ mod imp {
             match kind {
                 "gamepad.state" => pad.state(&PadState {
                     buttons: v["b"].as_u64().unwrap_or(0) as u32,
-                    lx: u8_of(&v, "lx", 128),
-                    ly: u8_of(&v, "ly", 128),
-                    rx: u8_of(&v, "rx", 128),
-                    ry: u8_of(&v, "ry", 128),
-                    l2: u8_of(&v, "l2", 0),
-                    r2: u8_of(&v, "r2", 0),
+                    lx: u8_of(v, "lx", 128),
+                    ly: u8_of(v, "ly", 128),
+                    rx: u8_of(v, "rx", 128),
+                    ry: u8_of(v, "ry", 128),
+                    l2: u8_of(v, "l2", 0),
+                    r2: u8_of(v, "r2", 0),
                 }),
                 "gamepad.motion" => pad.motion(&Motion { accel: f32s(&v["a"]), gyro: f32s(&v["g"]) }),
                 "gamepad.touch" => {
@@ -161,6 +205,7 @@ mod imp {
 
     pub fn stop_all() {
         *PEERS.lock().unwrap() = None;
+        *ALLOWED.lock().unwrap() = None;
     }
 
     pub fn available() -> Value {
@@ -175,6 +220,13 @@ mod imp {
     pub fn message(_: &str, _: &str, _: &str) -> Result<(), String> {
         Err("unsupported".into())
     }
+    pub fn play(_: &str, _: &str, _: &Value) -> Result<(), String> {
+        Err("unsupported".into())
+    }
+    pub fn allow(_: &str, _: bool) {}
+    pub fn allowed(_: &str) -> bool {
+        false
+    }
     pub fn poll() -> Value {
         Value::Array(vec![])
     }
@@ -185,3 +237,38 @@ mod imp {
 }
 
 pub use imp::*;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn msg(peer: &str, kind: &str) -> Value {
+        json!({ "event": "app_message", "peer": { "id": peer, "name": "phone" }, "kind": kind, "body": { "s": 1 } })
+    }
+
+    #[test]
+    fn plays_input_kinds_only() {
+        for k in ["gamepad.state", "gamepad.motion", "gamepad.touch", "gamepad.close", "remote.move", "remote.key"] {
+            assert!(plays_here(k), "{k}");
+        }
+        for k in ["gamepad.rumble", "gamepad.light", "gamepad.mute_light", "gamepad.theme", "remote.start", "remote.stop", "remote.started", "media.state"] {
+            assert!(!plays_here(k), "{k}");
+        }
+    }
+
+    #[test]
+    fn leaves_to_the_app_what_it_must_hear() {
+        // a phone not allowed: the app hears it (and drops it, as before)
+        assert!(!play_now(&msg("stranger", "gamepad.state")));
+        // other events and kinds always go to the app
+        assert!(!play_now(&json!({ "event": "peer_online", "peer": { "id": "p" } })));
+        allow("p-allowed", true);
+        assert!(allowed("p-allowed"));
+        assert!(!play_now(&msg("p-allowed", "remote.start")));
+        assert!(!play_now(&msg("p-allowed", "gamepad.theme")));
+        // remote.stop: the app hears it, and the phone is no longer allowed
+        assert!(!play_now(&msg("p-allowed", "remote.stop")));
+        assert!(!allowed("p-allowed"));
+    }
+}

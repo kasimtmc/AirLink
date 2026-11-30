@@ -172,7 +172,11 @@ fn start(cfg: StartConfig) -> anyhow::Result<AirlinkNode> {
             match rx.recv().await {
                 Ok(ev) => {
                     if let Ok(v) = serde_json::to_value(&ev) {
-                        pump.push(v);
+                        // (an allowed phone's gamepad or touchpad input goes to its virtual
+                        // device now, not when the app next polls)
+                        if !guard(false, || remote::play_now(&v)) {
+                            pump.push(v);
+                        }
                     }
                 }
                 Err(RecvError::Lagged(_)) => continue,
@@ -683,6 +687,18 @@ pub unsafe extern "C" fn airlink_remote_message(peer_id: *const c_char, kind: *c
     match guard(Err("panic".into()), || remote::message(&peer, &kind, &body)) {
         Ok(()) => std::ptr::null_mut(),
         Err(e) => to_c(e),
+    }
+}
+
+/// Whether a phone may drive this computer: its `remote.*` / `gamepad.*` input is then played as
+/// it arrives, and the app no longer hears it (but for `remote.stop`, or input that failed).
+///
+/// # Safety
+/// A valid C string.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn airlink_remote_allow(peer_id: *const c_char, allowed: bool) {
+    if let Some(peer) = unsafe { read_str(peer_id) } {
+        guard((), || remote::allow(&peer, allowed))
     }
 }
 

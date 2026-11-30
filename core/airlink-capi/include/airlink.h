@@ -222,6 +222,9 @@ uint64_t airlink_update_download(AirlinkNode* node, const char* url, const char*
  * messages, passed on by the app for the phones it allows): NULL when played, else an error to
  * free (a gamepad couldn't be made: no /dev/uinput access, no ViGEmBus). */
 char* airlink_remote_message(const char* peer_id, const char* kind, const char* body_json);
+/* Whether a phone may drive this computer: its input is then played as it arrives, and the app
+ * hears only its remote.stop and any input that failed (to be passed on as before). */
+void airlink_remote_allow(const char* peer_id, bool allowed);
 /* [{"peer","kind","body"}]: messages for the phones (a gamepad's rumble). */
 char* airlink_remote_poll(void);
 void airlink_remote_stop_all(void);
