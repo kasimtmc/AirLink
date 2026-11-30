@@ -1,7 +1,7 @@
 # AirLink's "fling to send" animation, drawn as the reference sketch: navy ink, white fills, light
 # blue and lavender shading, faint construction lines. The computer stands back in perspective;
 # the phone, in front, is pushed toward it: one photo, then three files chosen together.
-# python3 scripts/anim/fling.py (writes AirLink_Assets/anim/ and site/img/)
+# python3 scripts/anim/fling.py (writes AirLink_assets/anim/ and site/img/)
 import os
 from PIL import ImageFont
 from common import floor, laptop, phone
@@ -143,5 +143,5 @@ def svg(lang, titled):
 if __name__ == "__main__":
   for lang in ("en", "tr"):
     suffix = "" if lang == "en" else ".tr"
-    open(f"{out}/AirLink_Assets/anim/fling{suffix}.svg", "w").write(svg(lang, True))
+    open(f"{out}/AirLink_assets/anim/fling{suffix}.svg", "w").write(svg(lang, True))
     open(f"{out}/site/img/fling{suffix}.svg", "w").write(svg(lang, False))

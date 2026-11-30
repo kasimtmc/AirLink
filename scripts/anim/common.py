@@ -228,9 +228,9 @@ def frame(t, body, css, dur, titled=True, captions=()):
 
 
 def write(name, make):
-    """Writes AirLink_Assets/anim/<name>(.tr).svg (with its title) and site/img/<name>(.tr).svg
+    """Writes AirLink_assets/anim/<name>(.tr).svg (with its title) and site/img/<name>(.tr).svg
     (without: the site has its own) from make(lang, titled)."""
     for lang in ("en", "tr"):
         sfx = "" if lang == "en" else ".tr"
-        open(f"{ROOT}/AirLink_Assets/anim/{name}{sfx}.svg", "w").write(make(lang, True))
+        open(f"{ROOT}/AirLink_assets/anim/{name}{sfx}.svg", "w").write(make(lang, True))
         open(f"{ROOT}/site/img/{name}{sfx}.svg", "w").write(make(lang, False))

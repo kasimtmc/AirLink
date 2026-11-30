@@ -274,7 +274,7 @@ Açık işler: (1) Faz 4C Windows görüşme ve oynatıcı sesinin fiziksel bilg
 - **Kumanda:** yeni `airlink-vinput` crate'i. Linux'ta uinput ile sanal fare/klavye ve DualSense (gamepad, Motion Sensors, Touchpad; Sony kimlikleri, titreşim geri bildirimi) — cihazların oluştuğu testle doğrulandı. Windows'ta SendInput ve ViGEmBus'un DualShock 4'ü (hareket, dokunmatik yüzey ve titreşim yok: istemci kütüphanesi desteklemiyor). Telefonda "Kumanda" ekranı: dokunmatik yüzey, sunum, oyun kumandası (yatay, hareket sensörü, titreşim). Güvenilir telefon onaysız, diğerleri bilgisayarda onayla. Telefonda denenmedi.
 - Android derlemesi `-PkompozDir=…/app/build/kompoz-ref` ile yapılıyor (yan klasördeki Kompoz şu an derlenmiyor).
 - Kullanıcı doğruladı: dosyalar, galeri, MMS, klasör eşitleme, dokunmatik yüzey ve sunum çalışıyor; oyun kumandası Steam Big Picture'da DualSense olarak çalıştı. Kumanda düzeni DualSense'in oranlarıyla yeniden yapıldı, tam ekran (çentik dahil).
-- README ekran görüntüleri yenilendi (`AirLink_Assets/ss/*.png`, adlarıyla); mesaj, arama ve hesap adları uydurma olanlarla değiştirildi.
+- README ekran görüntüleri yenilendi (`AirLink_assets/ss/*.png`, adlarıyla); mesaj, arama ve hesap adları uydurma olanlarla değiştirildi.
 - Okundu eşitleme: bilgisayarda açılan konuşmanın rozeti kalkar, telefona `sms.mark_read` gider; telefon gelişmiş modla kendine bir kez `WRITE_SMS` app-op'u verip konuşmayı okundu yapar ve SMS uygulamasının bildirimini kaldırır.
 - **0.4.0** olarak çıkarıldı (`docs/releases/v0.4.0.md`).
 

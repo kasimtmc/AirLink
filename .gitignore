@@ -9,3 +9,6 @@ app/build-windows/
 app/android/.kotlin/
 app/build-*/
 /dist/
+
+# Promo drafts and media, kept local
+/docs/promo/

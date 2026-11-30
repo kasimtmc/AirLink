@@ -1,6 +1,6 @@
 # The same animations in a cartoon style: a warm beige ground, thick dark outlines, flat bright
 # colours. Written apart from the sketches:
-#   AirLink_Assets/anim-toon/<name>(.tr).svg and site/img/toon/<name>(.tr).svg
+#   AirLink_assets/anim-toon/<name>(.tr).svg and site/img/toon/<name>(.tr).svg
 # python3 scripts/anim/toon.py [name ...]
 import importlib, os, re, sys
 import common
@@ -39,7 +39,7 @@ def main(names):
     common.write = lambda name, make: made.__setitem__(name, make)  # (collect, don't write the sketches)
     here = os.path.dirname(os.path.abspath(__file__))
     sys.path.insert(0, here)
-    os.makedirs(f"{common.ROOT}/AirLink_Assets/anim-toon", exist_ok=True)
+    os.makedirs(f"{common.ROOT}/AirLink_assets/anim-toon", exist_ok=True)
     os.makedirs(f"{common.ROOT}/site/img/toon", exist_ok=True)
     for name in names:
         module = importlib.import_module(name)
@@ -48,7 +48,7 @@ def main(names):
     for name in names:
         for lang in ("en", "tr"):
             sfx = "" if lang == "en" else ".tr"
-            open(f"{common.ROOT}/AirLink_Assets/anim-toon/{name}{sfx}.svg", "w").write(make_toon(name, lang, True, made[name]))
+            open(f"{common.ROOT}/AirLink_assets/anim-toon/{name}{sfx}.svg", "w").write(make_toon(name, lang, True, made[name]))
             open(f"{common.ROOT}/site/img/toon/{name}{sfx}.svg", "w").write(make_toon(name, lang, False, made[name]))
     print("made", ", ".join(names))
 

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="AirLink_Assets/icons/Square150x150Logo.png" width="96" alt="">
+  <img src="AirLink_assets/icons/Square150x150Logo.png" width="96" alt="">
 </p>
 <h1 align="center">AirLink</h1>
 <p align="center">
@@ -14,7 +14,7 @@
 </p>
 <p align="center"><b>English</b> · <a href="README.tr.md">Türkçe</a></p>
 
-<p align="center"><img src="AirLink_Assets/ss/devices.png" width="760" alt="AirLink's Devices tab"></p>
+<p align="center"><img src="AirLink_assets/ss/devices.png" width="760" alt="AirLink's Devices tab"></p>
 
 **Contents:** [Features](#features) · [Status](#status) · [Download](#download) · [Building](#building) · [Command-line tool](#command-line-tool) · [License](#license)
 
@@ -25,7 +25,7 @@ Click a feature to see more. Everything works between your own devices on your n
 <details open>
 <summary><b>Fling to send</b>: push the phone toward the computer, and what's on its screen goes there</summary>
 <br>
-<p align="center"><img src="AirLink_Assets/anim-toon/fling.svg" width="760" alt="Pushing the phone toward the computer sends the photo on its screen"></p>
+<p align="center"><img src="AirLink_assets/anim-toon/fling.svg" width="760" alt="Pushing the phone toward the computer sends the photo on its screen"></p>
 
 A quick push of the phone, away from you and toward the computer, sends what you are looking at: the photo or video open in the gallery, the files you shared to AirLink, or the clipboard's text. It goes to the computer you used last, and the phone gives a short buzz. Turn it on in **Settings → Features**.
 </details>
@@ -33,7 +33,7 @@ A quick push of the phone, away from you and toward the computer, sends what you
 <details open>
 <summary><b>Files and transfers</b>: send files and folders between any two devices</summary>
 <br>
-<p align="center"><img src="AirLink_Assets/anim-toon/transfers.svg" width="760" alt="Dragging a file onto the phone's card sends it to the phone"></p>
+<p align="center"><img src="AirLink_assets/anim-toon/transfers.svg" width="760" alt="Dragging a file onto the phone's card sends it to the phone"></p>
 
 - Drag files onto a device, use the phone's share sheet, or **Send with AirLink** in Explorer's, Dolphin's or GNOME Files' right-click menu.
 - In the tray panel, **Ctrl+V** sends what you copied (files, or else text) to the chosen device; files can be dropped onto it too.
@@ -41,27 +41,27 @@ A quick push of the phone, away from you and toward the computer, sends what you
 - A **trusted** device's files are saved without asking.
 - **Transfers** keeps the history: search, open, show in the folder, send on, delete; as a list or a grid with thumbnails.
 
-<img src="AirLink_Assets/ss/transfers.png" width="760" alt="Transfers">
+<img src="AirLink_assets/ss/transfers.png" width="760" alt="Transfers">
 </details>
 
 <details>
 <summary><b>Phone files and gallery</b>: the phone's storage on the computer, as in a file manager</summary>
 <br>
-<p align="center"><img src="AirLink_Assets/anim-toon/phonefiles.svg" width="760" alt="Downloading the phone's photos and uploading a file to it"></p>
+<p align="center"><img src="AirLink_assets/anim-toon/phonefiles.svg" width="760" alt="Downloading the phone's photos and uploading a file to it"></p>
 
 - **Files** browses the phone's storage: folders, thumbnails of photos and videos, a list or a grid, hidden files on request.
 - Click a file to open it on the computer (it is fetched first). Download, upload (a button or drag and drop), rename, delete and make folders; select several at once.
 - **Gallery** shows the phone's photos and videos, newest first, with video lengths; open one or download a selection.
 - The phone asks once for **All files access**.
 
-<img src="AirLink_Assets/ss/files.png" width="760" alt="Phone files">
-<img src="AirLink_Assets/ss/gallery.png" width="760" alt="Gallery">
+<img src="AirLink_assets/ss/files.png" width="760" alt="Phone files">
+<img src="AirLink_assets/ss/gallery.png" width="760" alt="Gallery">
 </details>
 
 <details>
 <summary><b>Folder sync</b>: a computer folder and a phone folder kept the same, both ways</summary>
 <br>
-<p align="center"><img src="AirLink_Assets/anim-toon/sync.svg" width="760" alt="A folder kept the same on the phone and the computer"></p>
+<p align="center"><img src="AirLink_assets/anim-toon/sync.svg" width="760" alt="A folder kept the same on the phone and the computer"></p>
 
 Open a folder in **Files** and press its sync button, then choose a folder on the computer. While the phone is connected, new, changed and deleted files go across every minute.
 
@@ -74,8 +74,8 @@ Open a folder in **Files** and press its sync button, then choose a folder on th
 <details>
 <summary><b>Remote: touchpad, presenter and gamepad</b>: the phone drives the computer</summary>
 <br>
-<p align="center"><img src="AirLink_Assets/anim-toon/remote.svg" width="760" alt="The phone as a touchpad and a presenter"></p>
-<p align="center"><img src="AirLink_Assets/anim-toon/gamepad.svg" width="760" alt="The phone as a gamepad"></p>
+<p align="center"><img src="AirLink_assets/anim-toon/remote.svg" width="760" alt="The phone as a touchpad and a presenter"></p>
+<p align="center"><img src="AirLink_assets/anim-toon/gamepad.svg" width="760" alt="The phone as a gamepad"></p>
 
 **Remote** on a computer's card turns the phone into its:
 
@@ -91,42 +91,42 @@ Open a folder in **Files** and press its sync button, then choose a folder on th
 A trusted phone connects right away; another one asks on the computer first.
 
 <table><tr>
-<td><img src="AirLink_Assets/ss/remote-touchpad.jpg" width="220" alt="Touchpad"></td>
-<td><img src="AirLink_Assets/ss/remote-presenter.jpg" width="220" alt="Presenter"></td>
+<td><img src="AirLink_assets/ss/remote-touchpad.jpg" width="220" alt="Touchpad"></td>
+<td><img src="AirLink_assets/ss/remote-presenter.jpg" width="220" alt="Presenter"></td>
 </tr></table>
-<img src="AirLink_Assets/ss/remote-gamepad.jpg" width="760" alt="Gamepad">
+<img src="AirLink_assets/ss/remote-gamepad.jpg" width="760" alt="Gamepad">
 </details>
 
 <details>
 <summary><b>Messages</b>: SMS and photo messages on the computer</summary>
 <br>
-<p align="center"><img src="AirLink_Assets/anim-toon/messages.svg" width="760" alt="Reading and answering a message on the computer"></p>
+<p align="center"><img src="AirLink_assets/anim-toon/messages.svg" width="760" alt="Reading and answering a message on the computer"></p>
 
 - Read conversations, write new messages and pick recipients from your contacts.
 - MMS pictures show in the conversation; click one to open it full size.
 - Opening a conversation on the computer marks it read on the phone too and clears its notification there (with advanced mode, AirLink may write the read state).
 
-<img src="AirLink_Assets/ss/messages.png" width="760" alt="Messages">
+<img src="AirLink_assets/ss/messages.png" width="760" alt="Messages">
 </details>
 
 <details>
 <summary><b>Calls</b>: answer and handle calls from the computer</summary>
 <br>
-<p align="center"><img src="AirLink_Assets/anim-toon/calls.svg" width="760" alt="Answering a call on the computer"></p>
+<p align="center"><img src="AirLink_assets/anim-toon/calls.svg" width="760" alt="Answering a call on the computer"></p>
 
 - A ringing call shows on the computer: answer, decline, or decline with a message.
 - During a call: hang up, hold, mute, the keypad, speaker, Bluetooth or earpiece, and the volume. The tray panel's calls tab turns into a small call screen.
 - Talk from the computer: call audio goes over Bluetooth (HFP) to a paired Linux PC. See [phone audio](docs/hfp-audio.md).
 - The call log, contacts and a dialer.
 
-<img src="AirLink_Assets/ss/phone.png" width="760" alt="Calls">
+<img src="AirLink_assets/ss/phone.png" width="760" alt="Calls">
 </details>
 
 <details>
 <summary><b>Notifications, battery and find my phone</b></summary>
 <br>
-<p align="center"><img src="AirLink_Assets/anim-toon/alerts.svg" width="760" alt="A notification answered on the computer, a battery alert and find my phone"></p>
-<p align="center"><img src="AirLink_Assets/anim-toon/lock.svg" width="760" alt="The computer locks when the phone leaves"></p>
+<p align="center"><img src="AirLink_assets/anim-toon/alerts.svg" width="760" alt="A notification answered on the computer, a battery alert and find my phone"></p>
+<p align="center"><img src="AirLink_assets/anim-toon/lock.svg" width="760" alt="The computer locks when the phone leaves"></p>
 
 - The phone's notifications appear on the computer; dismiss or reply to them from there.
 - The phone's battery and charging state show on its card. The computer says when the battery drops below 20% and 10%, or is full on the charger.
@@ -134,46 +134,46 @@ A trusted phone connects right away; another one asks on the computer first.
 - **Lock when the phone leaves**: the computer locks itself once the phone has been off its network for the time you choose.
 - What's playing on the phone shows in the tray panel, with play, pause, next and previous.
 
-<img src="AirLink_Assets/ss/settings.png" width="760" alt="Settings: battery alerts, lock when the phone leaves, folder sync">
+<img src="AirLink_assets/ss/settings.png" width="760" alt="Settings: battery alerts, lock when the phone leaves, folder sync">
 </details>
 
 <details>
 <summary><b>Phone screen and apps</b>: the phone on the computer, and the computer on the phone</summary>
 <br>
-<p align="center"><img src="AirLink_Assets/anim-toon/screen.svg" width="760" alt="The phone's screen and an app in its own window on the computer"></p>
+<p align="center"><img src="AirLink_assets/anim-toon/screen.svg" width="760" alt="The phone's screen and an app in its own window on the computer"></p>
 
 - The phone's screen in a window on the computer, with touch and swipe, Back, Home and Recents, and its sound.
 - **Phone apps on the computer** (advanced mode): open any app from the phone's list in a window of its own, with mouse, keyboard and wheel, while the phone's own screen does something else. Right-click an app to add it to the computer's menu or desktop.
 - **Control the computer from the phone**: the computer's screen on the phone, with touch as the mouse, keys and typing; the computer asks first.
 - Streams use H.264, with JPEG as a fallback.
 
-<img src="AirLink_Assets/ss/apps.png" width="760" alt="Phone apps">
+<img src="AirLink_assets/ss/apps.png" width="760" alt="Phone apps">
 </details>
 
 <details>
 <summary><b>Cloud drives</b> (Linux and Windows): OneDrive, Dropbox and Google Drive</summary>
 <br>
-<p align="center"><img src="AirLink_Assets/anim-toon/cloud.svg" width="760" alt="A cloud drive mounted and a file opened from it"></p>
+<p align="center"><img src="AirLink_assets/anim-toon/cloud.svg" width="760" alt="A cloud drive mounted and a file opened from it"></p>
 
 - Each account in a tab of its own, with its provider's mark: browse, search, download, upload (files and folders, in parts), make folders, rename, delete, and send a file straight to a paired device.
 - **Mount** shows a drive in Dolphin, GNOME Files or Explorer. Files are fetched only when opened, and the drive's own previews are used.
 - Sign-in is in your browser and kept in the system keyring; files go between your computer and the provider directly. See [cloud drives](docs/cloud-drives.md).
 
-<img src="AirLink_Assets/ss/cloud.png" width="760" alt="Google Drive">
+<img src="AirLink_assets/ss/cloud.png" width="760" alt="Google Drive">
 </details>
 
 <details>
 <summary><b>Tray panel, clipboard and more</b></summary>
 <br>
-<p align="center"><img src="AirLink_Assets/anim-toon/tray.svg" width="760" alt="The tray panel"></p>
-<p align="center"><img src="AirLink_Assets/anim-toon/clipboard.svg" width="760" alt="The shared clipboard"></p>
+<p align="center"><img src="AirLink_assets/anim-toon/tray.svg" width="760" alt="The tray panel"></p>
+<p align="center"><img src="AirLink_assets/anim-toon/clipboard.svg" width="760" alt="The shared clipboard"></p>
 
 - **Tray panel**: your devices and their actions, the phone's media, and tabs for notifications, messages, calls, contacts and each cloud drive. It stays open while you drag files onto it.
 - **Clipboard**: what you copy goes to trusted devices (or only with the button); a history of it; copied passwords ask first and are hidden.
 - **Updates**: AirLink finds a new version and updates itself.
 - **Your names for devices**, trusted devices, starting at login, and English or Turkish, following the system.
 
-<img src="AirLink_Assets/ss/tray.png" width="760" alt="Tray panel">
+<img src="AirLink_assets/ss/tray.png" width="760" alt="Tray panel">
 </details>
 
 Devices find each other with mDNS. You pair two devices once by comparing a 6-digit code shown on both screens; after that, all traffic goes over QUIC with mutual TLS.

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="AirLink_Assets/icons/Square150x150Logo.png" width="96" alt="">
+  <img src="AirLink_assets/icons/Square150x150Logo.png" width="96" alt="">
 </p>
 <h1 align="center">AirLink</h1>
 <p align="center">
@@ -14,7 +14,7 @@
 </p>
 <p align="center"><a href="README.md">English</a> · <b>Türkçe</b></p>
 
-<p align="center"><img src="AirLink_Assets/ss/devices.png" width="760" alt="AirLink'in Cihazlar sekmesi"></p>
+<p align="center"><img src="AirLink_assets/ss/devices.png" width="760" alt="AirLink'in Cihazlar sekmesi"></p>
 
 **İçindekiler:** [Özellikler](#özellikler) · [Durum](#durum) · [İndirme](#indirme) · [Derleme](#derleme) · [Komut satırı aracı](#komut-satırı-aracı) · [Lisans](#lisans)
 
@@ -25,7 +25,7 @@ Ayrıntılar için bir özelliğe tıklayın. Her şey kendi ağınızdaki kendi
 <details open>
 <summary><b>Fırlatarak gönder</b>: telefonu bilgisayara doğru itin, ekranındaki oraya gitsin</summary>
 <br>
-<p align="center"><img src="AirLink_Assets/anim-toon/fling.tr.svg" width="760" alt="Telefonu bilgisayara doğru itmek ekranındaki fotoğrafı gönderir"></p>
+<p align="center"><img src="AirLink_assets/anim-toon/fling.tr.svg" width="760" alt="Telefonu bilgisayara doğru itmek ekranındaki fotoğrafı gönderir"></p>
 
 Telefonu sizden uzağa, bilgisayara doğru hızlıca itmek o an baktığınız şeyi gönderir: galeride açık fotoğraf ya da video, AirLink'e paylaştığınız dosyalar ya da panodaki metin. En son kullandığınız bilgisayara gider, telefon kısa bir titreşim verir. **Ayarlar → Özellikler**'den açılır.
 </details>
@@ -33,7 +33,7 @@ Telefonu sizden uzağa, bilgisayara doğru hızlıca itmek o an baktığınız �
 <details open>
 <summary><b>Dosyalar ve aktarımlar</b>: iki cihaz arasında dosya ve klasör gönderin</summary>
 <br>
-<p align="center"><img src="AirLink_Assets/anim-toon/transfers.tr.svg" width="760" alt="Telefonun kartına sürüklenen dosya telefona gider"></p>
+<p align="center"><img src="AirLink_assets/anim-toon/transfers.tr.svg" width="760" alt="Telefonun kartına sürüklenen dosya telefona gider"></p>
 
 - Dosyaları bir cihazın üzerine sürükleyin, telefonun paylaşım menüsünü ya da Explorer, Dolphin veya GNOME Dosyalar'daki **AirLink ile gönder** sağ tık seçeneğini kullanın.
 - Tepsi panelinde **Ctrl+V** kopyaladığınızı (dosyaları, yoksa metni) seçili cihaza gönderir; dosyalar panelin üzerine de bırakılabilir.
@@ -41,27 +41,27 @@ Telefonu sizden uzağa, bilgisayara doğru hızlıca itmek o an baktığınız �
 - **Güvenilir** bir cihazın dosyaları sorulmadan kaydedilir.
 - **Aktarımlar** geçmişi tutar: arama, açma, klasörde gösterme, başka cihaza gönderme, silme; liste ya da küçük resimli ızgara.
 
-<img src="AirLink_Assets/ss/transfers.png" width="760" alt="Aktarımlar">
+<img src="AirLink_assets/ss/transfers.png" width="760" alt="Aktarımlar">
 </details>
 
 <details>
 <summary><b>Telefon dosyaları ve galeri</b>: telefonun depolaması bilgisayarda, bir dosya yöneticisindeki gibi</summary>
 <br>
-<p align="center"><img src="AirLink_Assets/anim-toon/phonefiles.tr.svg" width="760" alt="Telefonun fotoğrafları indirilir, telefona dosya yüklenir"></p>
+<p align="center"><img src="AirLink_assets/anim-toon/phonefiles.tr.svg" width="760" alt="Telefonun fotoğrafları indirilir, telefona dosya yüklenir"></p>
 
 - **Dosyalar** telefonun depolamasında gezinir: klasörler, fotoğraf ve videoların küçük resimleri, liste ya da ızgara, istenirse gizli dosyalar.
 - Bir dosyaya tıklayınca bilgisayarda açılır (önce indirilir). İndirme, yükleme (düğmeyle ya da sürükle bırakla), yeniden adlandırma, silme ve yeni klasör; birden çok öğe birlikte seçilebilir.
 - **Galeri** telefonun fotoğraf ve videolarını en yeniden başlayarak, videoların süresiyle gösterir; biri açılabilir ya da seçilenler indirilebilir.
 - Telefon bir kez **Tüm dosyalara erişim** izni ister.
 
-<img src="AirLink_Assets/ss/files.png" width="760" alt="Telefon dosyaları">
-<img src="AirLink_Assets/ss/gallery.png" width="760" alt="Galeri">
+<img src="AirLink_assets/ss/files.png" width="760" alt="Telefon dosyaları">
+<img src="AirLink_assets/ss/gallery.png" width="760" alt="Galeri">
 </details>
 
 <details>
 <summary><b>Klasör eşitleme</b>: bir bilgisayar klasörü ile bir telefon klasörü, iki yönde aynı</summary>
 <br>
-<p align="center"><img src="AirLink_Assets/anim-toon/sync.tr.svg" width="760" alt="Telefonda ve bilgisayarda aynı tutulan bir klasör"></p>
+<p align="center"><img src="AirLink_assets/anim-toon/sync.tr.svg" width="760" alt="Telefonda ve bilgisayarda aynı tutulan bir klasör"></p>
 
 **Dosyalar**'da bir klasörü açıp eşitle düğmesine basın, sonra bilgisayarda bir klasör seçin. Telefon bağlıyken yeni, değişen ve silinen dosyalar dakikada bir karşıya geçer.
 
@@ -74,8 +74,8 @@ Telefonu sizden uzağa, bilgisayara doğru hızlıca itmek o an baktığınız �
 <details>
 <summary><b>Kumanda: dokunmatik yüzey, sunum ve oyun kumandası</b>: telefon bilgisayarı yönetir</summary>
 <br>
-<p align="center"><img src="AirLink_Assets/anim-toon/remote.tr.svg" width="760" alt="Dokunmatik yüzey ve sunum kumandası olarak telefon"></p>
-<p align="center"><img src="AirLink_Assets/anim-toon/gamepad.tr.svg" width="760" alt="Oyun kumandası olarak telefon"></p>
+<p align="center"><img src="AirLink_assets/anim-toon/remote.tr.svg" width="760" alt="Dokunmatik yüzey ve sunum kumandası olarak telefon"></p>
+<p align="center"><img src="AirLink_assets/anim-toon/gamepad.tr.svg" width="760" alt="Oyun kumandası olarak telefon"></p>
 
 Bir bilgisayarın kartındaki **Kumanda** telefonu onun şunu yapar:
 
@@ -91,42 +91,42 @@ Bir bilgisayarın kartındaki **Kumanda** telefonu onun şunu yapar:
 Güvenilir telefon hemen bağlanır; diğerleri için önce bilgisayarda onay istenir.
 
 <table><tr>
-<td><img src="AirLink_Assets/ss/remote-touchpad.jpg" width="220" alt="Dokunmatik yüzey"></td>
-<td><img src="AirLink_Assets/ss/remote-presenter.jpg" width="220" alt="Sunum"></td>
+<td><img src="AirLink_assets/ss/remote-touchpad.jpg" width="220" alt="Dokunmatik yüzey"></td>
+<td><img src="AirLink_assets/ss/remote-presenter.jpg" width="220" alt="Sunum"></td>
 </tr></table>
-<img src="AirLink_Assets/ss/remote-gamepad.jpg" width="760" alt="Oyun kumandası">
+<img src="AirLink_assets/ss/remote-gamepad.jpg" width="760" alt="Oyun kumandası">
 </details>
 
 <details>
 <summary><b>Mesajlar</b>: SMS ve fotoğraflı mesajlar bilgisayarda</summary>
 <br>
-<p align="center"><img src="AirLink_Assets/anim-toon/messages.tr.svg" width="760" alt="Bir mesaj bilgisayarda okunur ve yanıtlanır"></p>
+<p align="center"><img src="AirLink_assets/anim-toon/messages.tr.svg" width="760" alt="Bir mesaj bilgisayarda okunur ve yanıtlanır"></p>
 
 - Konuşmaları okuyun, yeni mesaj yazın ve alıcıyı kişilerinizden seçin.
 - MMS resimleri konuşmada görünür; tıklayınca büyük hali açılır.
 - Bilgisayarda açılan konuşma telefonda da okundu olur ve oradaki bildirimi kalkar (gelişmiş modla AirLink okundu bilgisini yazabilir).
 
-<img src="AirLink_Assets/ss/messages.png" width="760" alt="Mesajlar">
+<img src="AirLink_assets/ss/messages.png" width="760" alt="Mesajlar">
 </details>
 
 <details>
 <summary><b>Aramalar</b>: aramaları bilgisayardan yanıtlayın ve yönetin</summary>
 <br>
-<p align="center"><img src="AirLink_Assets/anim-toon/calls.tr.svg" width="760" alt="Bir arama bilgisayardan yanıtlanır"></p>
+<p align="center"><img src="AirLink_assets/anim-toon/calls.tr.svg" width="760" alt="Bir arama bilgisayardan yanıtlanır"></p>
 
 - Çalan arama bilgisayarda görünür: yanıtlayın, reddedin ya da mesajla reddedin.
 - Görüşmede: kapatma, bekletme, sessize alma, tuş takımı, hoparlör, Bluetooth ya da ahize ve ses düzeyi. Tepsi panelinin çağrılar sekmesi küçük bir arama ekranına dönüşür.
 - Bilgisayardan konuşun: görüşme sesi Bluetooth (HFP) ile eşleşmiş Linux bilgisayara gelir. Bkz. [telefon sesi](docs/hfp-audio.md).
 - Arama kaydı, rehber ve tuş takımı.
 
-<img src="AirLink_Assets/ss/phone.png" width="760" alt="Aramalar">
+<img src="AirLink_assets/ss/phone.png" width="760" alt="Aramalar">
 </details>
 
 <details>
 <summary><b>Bildirimler, pil ve telefonu bul</b></summary>
 <br>
-<p align="center"><img src="AirLink_Assets/anim-toon/alerts.tr.svg" width="760" alt="Bilgisayarda yanıtlanan bildirim, pil uyarısı ve telefonu bul"></p>
-<p align="center"><img src="AirLink_Assets/anim-toon/lock.tr.svg" width="760" alt="Telefon uzaklaşınca bilgisayar kilitlenir"></p>
+<p align="center"><img src="AirLink_assets/anim-toon/alerts.tr.svg" width="760" alt="Bilgisayarda yanıtlanan bildirim, pil uyarısı ve telefonu bul"></p>
+<p align="center"><img src="AirLink_assets/anim-toon/lock.tr.svg" width="760" alt="Telefon uzaklaşınca bilgisayar kilitlenir"></p>
 
 - Telefonun bildirimleri bilgisayarda görünür; oradan kapatılabilir ya da yanıtlanabilir.
 - Telefonun pili ve şarj durumu kartında görünür. Pil %20'nin ve %10'un altına inince ya da şarjda dolunca bilgisayar haber verir.
@@ -134,46 +134,46 @@ Güvenilir telefon hemen bağlanır; diğerleri için önce bilgisayarda onay is
 - **Telefon uzaklaşınca kilitle**: telefon seçtiğiniz süre boyunca ağdan ayrı kalınca bilgisayar kendini kilitler.
 - Telefonda çalan medya tepsi panelinde görünür; çal, duraklat, sonraki ve önceki.
 
-<img src="AirLink_Assets/ss/settings.png" width="760" alt="Ayarlar: pil uyarıları, telefon uzaklaşınca kilitle, klasör eşitleme">
+<img src="AirLink_assets/ss/settings.png" width="760" alt="Ayarlar: pil uyarıları, telefon uzaklaşınca kilitle, klasör eşitleme">
 </details>
 
 <details>
 <summary><b>Telefon ekranı ve uygulamaları</b>: telefon bilgisayarda, bilgisayar telefonda</summary>
 <br>
-<p align="center"><img src="AirLink_Assets/anim-toon/screen.tr.svg" width="760" alt="Telefonun ekranı ve kendi penceresinde bir uygulama bilgisayarda"></p>
+<p align="center"><img src="AirLink_assets/anim-toon/screen.tr.svg" width="760" alt="Telefonun ekranı ve kendi penceresinde bir uygulama bilgisayarda"></p>
 
 - Telefonun ekranı bilgisayarda bir pencerede; dokunma ve kaydırma, Geri, Ana ekran, Son uygulamalar ve sesiyle.
 - **Telefon uygulamaları bilgisayarda** (gelişmiş mod): telefonun listesinden herhangi bir uygulamayı kendi penceresinde açın; fare, klavye ve tekerlekle, telefonun kendi ekranı başka bir şey gösterirken. Bir uygulamaya sağ tıklayıp bilgisayarın menüsüne ya da masaüstüne ekleyin.
 - **Bilgisayarı telefondan kontrol**: bilgisayarın ekranı telefonda; dokunma fare olur, tuşlar ve yazı; bilgisayar önce sorar.
 - Akışlar H.264 kullanır, gerekirse JPEG'e döner.
 
-<img src="AirLink_Assets/ss/apps.png" width="760" alt="Telefon uygulamaları">
+<img src="AirLink_assets/ss/apps.png" width="760" alt="Telefon uygulamaları">
 </details>
 
 <details>
 <summary><b>Bulut sürücüleri</b> (Linux ve Windows): OneDrive, Dropbox ve Google Drive</summary>
 <br>
-<p align="center"><img src="AirLink_Assets/anim-toon/cloud.tr.svg" width="760" alt="Bağlanan bulut sürücüsü ve ondan açılan dosya"></p>
+<p align="center"><img src="AirLink_assets/anim-toon/cloud.tr.svg" width="760" alt="Bağlanan bulut sürücüsü ve ondan açılan dosya"></p>
 
 - Her hesap sağlayıcısının simgesiyle kendi sekmesinde: gezinme, arama, indirme, yükleme (dosya ve klasör, parçalar hâlinde), klasör oluşturma, yeniden adlandırma, silme ve bir dosyayı doğrudan eşleşmiş bir cihaza gönderme.
 - **Bağla** sürücüyü Dolphin'de, GNOME Dosyalar'da ya da Explorer'da gösterir. Dosyalar yalnızca açılınca indirilir, önizlemeler sürücünün kendisinden gelir.
 - Giriş tarayıcıda yapılır ve sistemin anahtar zincirinde saklanır; dosyalar bilgisayarınızla sağlayıcı arasında doğrudan gider. Bkz. [bulut sürücüleri](docs/cloud-drives.md).
 
-<img src="AirLink_Assets/ss/cloud.png" width="760" alt="Google Drive">
+<img src="AirLink_assets/ss/cloud.png" width="760" alt="Google Drive">
 </details>
 
 <details>
 <summary><b>Tepsi paneli, pano ve diğerleri</b></summary>
 <br>
-<p align="center"><img src="AirLink_Assets/anim-toon/tray.tr.svg" width="760" alt="Tepsi paneli"></p>
-<p align="center"><img src="AirLink_Assets/anim-toon/clipboard.tr.svg" width="760" alt="Ortak pano"></p>
+<p align="center"><img src="AirLink_assets/anim-toon/tray.tr.svg" width="760" alt="Tepsi paneli"></p>
+<p align="center"><img src="AirLink_assets/anim-toon/clipboard.tr.svg" width="760" alt="Ortak pano"></p>
 
 - **Tepsi paneli**: cihazlarınız ve eylemleri, telefonun medyası; bildirimler, mesajlar, aramalar, rehber ve her bulut sürücüsü için sekmeler. Dosya sürüklerken açık kalır.
 - **Pano**: kopyaladığınız güvenilir cihazlara gider (ya da yalnızca düğmeyle); geçmişi tutulur; kopyalanan şifreler önce sorar ve gizli görünür.
 - **Güncellemeler**: AirLink yeni sürümü bulur ve kendini günceller.
 - Cihazlara **kendi verdiğiniz adlar**, güvenilir cihazlar, oturum açılınca başlama, sistemi izleyen Türkçe ya da İngilizce.
 
-<img src="AirLink_Assets/ss/tray.png" width="760" alt="Tepsi paneli">
+<img src="AirLink_assets/ss/tray.png" width="760" alt="Tepsi paneli">
 </details>
 
 Cihazlar birbirini mDNS ile bulur. İki cihazı, iki ekranda da görünen 6 haneli kodu karşılaştırarak bir kez eşleştirirsiniz; sonrasında tüm trafik karşılıklı TLS ile QUIC üzerinden gider.
