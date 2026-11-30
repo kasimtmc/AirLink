@@ -161,23 +161,23 @@ def window(x, y, w, h, title="", sw=2.2):
 
 
 # The phone held in front (as in "fling to send"); its screen's inside is PHONE_SCREEN.
-PHONE_SCREEN = (158, 232, 114, 238)  # x, y, w, h (runs out of the frame at the bottom)
+PHONE_SCREEN = (158, 232, 114, 232)  # x, y, w, h (its bottom below the frame while held)
 
 
 def phone(content="", hand=True):
     """The phone in front, upright, held: its screen shows `content` (drawn in PHONE_SCREEN)."""
     fingers = "".join(f'<rect x="122" y="{y}" width="34" height="28" rx="14" fill="#fff" stroke="{INK}" stroke-width="3"/><path d="M131 {y+8} Q128 {y+14} 131 {y+20}" stroke="{LILAC}" stroke-width="5" fill="none" stroke-linecap="round"/>' for y in (286, 320, 354, 388))
     h = f'''{fingers}
-  <path d="M282 268 Q290 246 306 250 Q318 256 316 286 Q312 330 314 370 Q318 420 336 600 L284 600 Z" fill="#fff" stroke="{INK}" stroke-width="3" stroke-linejoin="round"/>
-  <path d="M312 300 Q309 340 312 380 Q316 420 332 600" stroke="{BLUE}" stroke-width="7" fill="none" stroke-linecap="round" opacity="0.9"/>
+  <path d="M282 268 Q290 246 306 250 Q318 256 316 286 Q312 330 313 366 Q314 398 292 410 L284 410 Z" fill="#fff" stroke="{INK}" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M312 300 Q309 340 311 372 Q311 390 302 400" stroke="{BLUE}" stroke-width="7" fill="none" stroke-linecap="round" opacity="0.9"/>
   <path d="M291 262 Q298 254 306 258" stroke="{LILAC}" stroke-width="5" fill="none" stroke-linecap="round"/>''' if hand else ""
     return f'''<g>
-  <defs><clipPath id="pscr"><path d="M158 246 Q158 232 172 232 L258 232 Q272 232 272 246 L272 600 L158 600 Z"/></clipPath></defs>
-  <path d="M146 236 Q146 214 168 214 L262 214 Q284 214 284 236 L284 600 L146 600 Z" fill="#fff" stroke="{INK}" stroke-width="3.5" stroke-linejoin="round"/>
-  <path d="M158 246 Q158 232 172 232 L258 232 Q272 232 272 246 L272 600 L158 600 Z" fill="{LILAC}" stroke="{INK}" stroke-width="2.4"/>
+  <defs><clipPath id="pscr"><path d="M158 246 Q158 232 172 232 L258 232 Q272 232 272 246 L272 450 Q272 464 258 464 L172 464 Q158 464 158 450 Z"/></clipPath></defs>
+  <path d="M146 236 Q146 214 168 214 L262 214 Q284 214 284 236 L284 454 Q284 476 262 476 L168 476 Q146 476 146 454 Z" fill="#fff" stroke="{INK}" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M158 246 Q158 232 172 232 L258 232 Q272 232 272 246 L272 450 Q272 464 258 464 L172 464 Q158 464 158 450 Z" fill="{LILAC}" stroke="{INK}" stroke-width="2.4"/>
   <g clip-path="url(#pscr)">{content}</g>
   <path d="M190 222 L240 222" fill="none" stroke="{INK}" stroke-width="3" stroke-linecap="round"/>
-  <path d="M272 250 L272 600" stroke="{BLUE}" stroke-width="7" opacity="0.8"/>
+  <path d="M272 250 L272 448" stroke="{BLUE}" stroke-width="7" opacity="0.8"/>
   {h}
 </g>'''
 

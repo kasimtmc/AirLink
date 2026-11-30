@@ -88,9 +88,9 @@
   
 </g>
 <g>
-  <defs><clipPath id="pscr"><path d="M158 246 Q158 232 172 232 L258 232 Q272 232 272 246 L272 600 L158 600 Z"/></clipPath></defs>
-  <path d="M146 236 Q146 214 168 214 L262 214 Q284 214 284 236 L284 600 L146 600 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="4.55" stroke-linejoin="round"/>
-  <path d="M158 246 Q158 232 172 232 L258 232 Q272 232 272 246 L272 600 L158 600 Z" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="3.12"/>
+  <defs><clipPath id="pscr"><path d="M158 246 Q158 232 172 232 L258 232 Q272 232 272 246 L272 450 Q272 464 258 464 L172 464 Q158 464 158 450 Z"/></clipPath></defs>
+  <path d="M146 236 Q146 214 168 214 L262 214 Q284 214 284 236 L284 454 Q284 476 262 476 L168 476 Q146 476 146 454 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="4.55" stroke-linejoin="round"/>
+  <path d="M158 246 Q158 232 172 232 L258 232 Q272 232 272 246 L272 450 Q272 464 258 464 L172 464 Q158 464 158 450 Z" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="3.12"/>
   <g clip-path="url(#pscr)"><g class="s0">
     <rect x="170.0" y="300.0" width="90.0" height="10.0" rx="5.0" fill="#8fdcd5" stroke="#2a1f3d" stroke-width="2.60"/><rect x="170.0" y="318.0" width="60.0" height="10.0" rx="5.0" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.60"/><rect x="170.0" y="336.0" width="76.0" height="10.0" rx="5.0" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.60"/>
     <g class="pNote">
@@ -107,10 +107,10 @@
     <g class="pSent"><g><rect x="213.9" y="296.0" width="52.1" height="17.9" rx="8.9" fill="#8fdcd5" stroke="#2a1f3d" stroke-width="2.21"/><text class="t" x="220.7" y="308.5" font-size="8.5" fill="#2a1f3d">Yoldayım!</text></g></g>
   </g></g>
   <path d="M190 222 L240 222" fill="none" stroke="#2a1f3d" stroke-width="3.90" stroke-linecap="round"/>
-  <path d="M272 250 L272 600" stroke="#8fdcd5" stroke-width="9.10" opacity="0.8"/>
+  <path d="M272 250 L272 448" stroke="#8fdcd5" stroke-width="9.10" opacity="0.8"/>
   <rect x="122" y="286" width="34" height="28" rx="14" fill="#fffaf0" stroke="#2a1f3d" stroke-width="3.90"/><path d="M131 294 Q128 300 131 306" stroke="#ffd6a5" stroke-width="6.50" fill="none" stroke-linecap="round"/><rect x="122" y="320" width="34" height="28" rx="14" fill="#fffaf0" stroke="#2a1f3d" stroke-width="3.90"/><path d="M131 328 Q128 334 131 340" stroke="#ffd6a5" stroke-width="6.50" fill="none" stroke-linecap="round"/><rect x="122" y="354" width="34" height="28" rx="14" fill="#fffaf0" stroke="#2a1f3d" stroke-width="3.90"/><path d="M131 362 Q128 368 131 374" stroke="#ffd6a5" stroke-width="6.50" fill="none" stroke-linecap="round"/><rect x="122" y="388" width="34" height="28" rx="14" fill="#fffaf0" stroke="#2a1f3d" stroke-width="3.90"/><path d="M131 396 Q128 402 131 408" stroke="#ffd6a5" stroke-width="6.50" fill="none" stroke-linecap="round"/>
-  <path d="M282 268 Q290 246 306 250 Q318 256 316 286 Q312 330 314 370 Q318 420 336 600 L284 600 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="3.90" stroke-linejoin="round"/>
-  <path d="M312 300 Q309 340 312 380 Q316 420 332 600" stroke="#8fdcd5" stroke-width="9.10" fill="none" stroke-linecap="round" opacity="0.9"/>
+  <path d="M282 268 Q290 246 306 250 Q318 256 316 286 Q312 330 313 366 Q314 398 292 410 L284 410 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="3.90" stroke-linejoin="round"/>
+  <path d="M312 300 Q309 340 311 372 Q311 390 302 400" stroke="#8fdcd5" stroke-width="9.10" fill="none" stroke-linecap="round" opacity="0.9"/>
   <path d="M291 262 Q298 254 306 258" stroke="#ffd6a5" stroke-width="6.50" fill="none" stroke-linecap="round"/>
 </g>
 </svg>

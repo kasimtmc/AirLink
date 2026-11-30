@@ -135,10 +135,10 @@ def svg(lang, titled):
 
 <!-- the phone in front, held, pushed toward the computer -->
 <g class="phone">
-  <path d="M146 236 Q146 214 168 214 L262 214 Q284 214 284 236 L284 600 L146 600 Z" fill="#fff" class="ink"/>
-  <path d="M158 246 Q158 232 172 232 L258 232 Q272 232 272 246 L272 600 L158 600 Z" fill="{LILAC}" stroke="{INK}" stroke-width="2.4"/>
+  <path d="M146 236 Q146 214 168 214 L262 214 Q284 214 284 236 L284 454 Q284 476 262 476 L168 476 Q146 476 146 454 Z" fill="#fff" class="ink"/>
+  <path d="M158 246 Q158 232 172 232 L258 232 Q272 232 272 246 L272 450 Q272 464 258 464 L172 464 Q158 464 158 450 Z" fill="{LILAC}" stroke="{INK}" stroke-width="2.4"/>
   <path d="M190 222 L240 222" class="ink" stroke-width="3"/>
-  <path d="M272 250 L272 600" stroke="{BLUE}" stroke-width="7" opacity="0.8"/>
+  <path d="M272 250 L272 448" stroke="{BLUE}" stroke-width="7" opacity="0.8"/>
   <g class="contentA">{photo(168, 256, 94, 84, 2.6)}
     <rect x="168" y="352" width="94" height="10" rx="5" fill="{BLUE}" stroke="{INK}" stroke-width="2"/>
     <rect x="168" y="370" width="60" height="10" rx="5" fill="#fff" stroke="{INK}" stroke-width="2"/></g>
@@ -151,8 +151,8 @@ def svg(lang, titled):
   </g>
   <!-- the hand behind it: four fingertips round its left edge, the thumb up its right (as a phone is held) -->
   <rect x="122" y="286" width="34" height="28" rx="14" fill="#fff" class="ink" stroke-width="3"/><path d="M131 294 Q128 300 131 306" stroke="{LILAC}" stroke-width="5" fill="none" stroke-linecap="round"/><rect x="122" y="320" width="34" height="28" rx="14" fill="#fff" class="ink" stroke-width="3"/><path d="M131 328 Q128 334 131 340" stroke="{LILAC}" stroke-width="5" fill="none" stroke-linecap="round"/><rect x="122" y="354" width="34" height="28" rx="14" fill="#fff" class="ink" stroke-width="3"/><path d="M131 362 Q128 368 131 374" stroke="{LILAC}" stroke-width="5" fill="none" stroke-linecap="round"/><rect x="122" y="388" width="34" height="28" rx="14" fill="#fff" class="ink" stroke-width="3"/><path d="M131 396 Q128 402 131 408" stroke="{LILAC}" stroke-width="5" fill="none" stroke-linecap="round"/>
-  <path d="M282 268 Q290 246 306 250 Q318 256 316 286 Q312 330 314 370 Q318 420 336 600 L284 600 Z" fill="#fff" class="ink" stroke-width="3"/>
-  <path d="M312 300 Q309 340 312 380 Q316 420 332 600" stroke="{BLUE}" stroke-width="7" fill="none" stroke-linecap="round" opacity="0.9"/>
+  <path d="M282 268 Q290 246 306 250 Q318 256 316 286 Q312 330 313 366 Q314 398 292 410 L284 410 Z" fill="#fff" class="ink" stroke-width="3"/>
+  <path d="M312 300 Q309 340 311 372 Q311 390 302 400" stroke="{BLUE}" stroke-width="7" fill="none" stroke-linecap="round" opacity="0.9"/>
   <path d="M291 262 Q298 254 306 258" stroke="{LILAC}" stroke-width="5" fill="none" stroke-linecap="round"/>
 </g>
 
