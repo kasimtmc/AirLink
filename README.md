@@ -25,7 +25,7 @@ Click a feature to see more. Everything works between your own devices on your n
 <details open>
 <summary><b>Fling to send</b>: push the phone toward the computer, and what's on its screen goes there</summary>
 <br>
-<p align="center"><img src="AirLink_Assets/anim/fling.svg" width="760" alt="Pushing the phone toward the computer sends the photo on its screen"></p>
+<p align="center"><img src="AirLink_Assets/anim-toon/fling.svg" width="760" alt="Pushing the phone toward the computer sends the photo on its screen"></p>
 
 A quick push of the phone, away from you and toward the computer, sends what you are looking at: the photo or video open in the gallery, the files you shared to AirLink, or the clipboard's text. It goes to the computer you used last, and the phone gives a short buzz. Turn it on in **Settings → Features**.
 </details>
@@ -33,6 +33,7 @@ A quick push of the phone, away from you and toward the computer, sends what you
 <details open>
 <summary><b>Files and transfers</b>: send files and folders between any two devices</summary>
 <br>
+<p align="center"><img src="AirLink_Assets/anim-toon/transfers.svg" width="760" alt="Dragging a file onto the phone's card sends it to the phone"></p>
 
 - Drag files onto a device, use the phone's share sheet, or **Send with AirLink** in Explorer's, Dolphin's or GNOME Files' right-click menu.
 - In the tray panel, **Ctrl+V** sends what you copied (files, or else text) to the chosen device; files can be dropped onto it too.
@@ -46,6 +47,7 @@ A quick push of the phone, away from you and toward the computer, sends what you
 <details>
 <summary><b>Phone files and gallery</b>: the phone's storage on the computer, as in a file manager</summary>
 <br>
+<p align="center"><img src="AirLink_Assets/anim-toon/phonefiles.svg" width="760" alt="Downloading the phone's photos and uploading a file to it"></p>
 
 - **Files** browses the phone's storage: folders, thumbnails of photos and videos, a list or a grid, hidden files on request.
 - Click a file to open it on the computer (it is fetched first). Download, upload (a button or drag and drop), rename, delete and make folders; select several at once.
@@ -59,6 +61,7 @@ A quick push of the phone, away from you and toward the computer, sends what you
 <details>
 <summary><b>Folder sync</b>: a computer folder and a phone folder kept the same, both ways</summary>
 <br>
+<p align="center"><img src="AirLink_Assets/anim-toon/sync.svg" width="760" alt="A folder kept the same on the phone and the computer"></p>
 
 Open a folder in **Files** and press its sync button, then choose a folder on the computer. While the phone is connected, new, changed and deleted files go across every minute.
 
@@ -71,6 +74,8 @@ Open a folder in **Files** and press its sync button, then choose a folder on th
 <details>
 <summary><b>Remote: touchpad, presenter and gamepad</b>: the phone drives the computer</summary>
 <br>
+<p align="center"><img src="AirLink_Assets/anim-toon/remote.svg" width="760" alt="The phone as a touchpad and a presenter"></p>
+<p align="center"><img src="AirLink_Assets/anim-toon/gamepad.svg" width="760" alt="The phone as a gamepad"></p>
 
 **Remote** on a computer's card turns the phone into its:
 
@@ -95,6 +100,7 @@ A trusted phone connects right away; another one asks on the computer first.
 <details>
 <summary><b>Messages</b>: SMS and photo messages on the computer</summary>
 <br>
+<p align="center"><img src="AirLink_Assets/anim-toon/messages.svg" width="760" alt="Reading and answering a message on the computer"></p>
 
 - Read conversations, write new messages and pick recipients from your contacts.
 - MMS pictures show in the conversation; click one to open it full size.
@@ -106,6 +112,7 @@ A trusted phone connects right away; another one asks on the computer first.
 <details>
 <summary><b>Calls</b>: answer and handle calls from the computer</summary>
 <br>
+<p align="center"><img src="AirLink_Assets/anim-toon/calls.svg" width="760" alt="Answering a call on the computer"></p>
 
 - A ringing call shows on the computer: answer, decline, or decline with a message.
 - During a call: hang up, hold, mute, the keypad, speaker, Bluetooth or earpiece, and the volume. The tray panel's calls tab turns into a small call screen.
@@ -118,6 +125,8 @@ A trusted phone connects right away; another one asks on the computer first.
 <details>
 <summary><b>Notifications, battery and find my phone</b></summary>
 <br>
+<p align="center"><img src="AirLink_Assets/anim-toon/alerts.svg" width="760" alt="A notification answered on the computer, a battery alert and find my phone"></p>
+<p align="center"><img src="AirLink_Assets/anim-toon/lock.svg" width="760" alt="The computer locks when the phone leaves"></p>
 
 - The phone's notifications appear on the computer; dismiss or reply to them from there.
 - The phone's battery and charging state show on its card. The computer says when the battery drops below 20% and 10%, or is full on the charger.
@@ -131,6 +140,7 @@ A trusted phone connects right away; another one asks on the computer first.
 <details>
 <summary><b>Phone screen and apps</b>: the phone on the computer, and the computer on the phone</summary>
 <br>
+<p align="center"><img src="AirLink_Assets/anim-toon/screen.svg" width="760" alt="The phone's screen and an app in its own window on the computer"></p>
 
 - The phone's screen in a window on the computer, with touch and swipe, Back, Home and Recents, and its sound.
 - **Phone apps on the computer** (advanced mode): open any app from the phone's list in a window of its own, with mouse, keyboard and wheel, while the phone's own screen does something else. Right-click an app to add it to the computer's menu or desktop.
@@ -143,6 +153,7 @@ A trusted phone connects right away; another one asks on the computer first.
 <details>
 <summary><b>Cloud drives</b> (Linux and Windows): OneDrive, Dropbox and Google Drive</summary>
 <br>
+<p align="center"><img src="AirLink_Assets/anim-toon/cloud.svg" width="760" alt="A cloud drive mounted and a file opened from it"></p>
 
 - Each account in a tab of its own, with its provider's mark: browse, search, download, upload (files and folders, in parts), make folders, rename, delete, and send a file straight to a paired device.
 - **Mount** shows a drive in Dolphin, GNOME Files or Explorer. Files are fetched only when opened, and the drive's own previews are used.
@@ -154,6 +165,8 @@ A trusted phone connects right away; another one asks on the computer first.
 <details>
 <summary><b>Tray panel, clipboard and more</b></summary>
 <br>
+<p align="center"><img src="AirLink_Assets/anim-toon/tray.svg" width="760" alt="The tray panel"></p>
+<p align="center"><img src="AirLink_Assets/anim-toon/clipboard.svg" width="760" alt="The shared clipboard"></p>
 
 - **Tray panel**: your devices and their actions, the phone's media, and tabs for notifications, messages, calls, contacts and each cloud drive. It stays open while you drag files onto it.
 - **Clipboard**: what you copy goes to trusted devices (or only with the button); a history of it; copied passwords ask first and are hidden.

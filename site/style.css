@@ -68,3 +68,5 @@ section > h2 { font-size: 1.6rem; margin-bottom: 4px; }
   .explorer.js .tabs [role=tab] span { display: none; }
   .dl-grid { grid-template-columns: 1fr; }
 }
+.anims { display: flex; flex-direction: column; gap: 12px; margin-bottom: 12px; }
+.anims img { width: 100%; height: auto; border-radius: 16px; display: block; }

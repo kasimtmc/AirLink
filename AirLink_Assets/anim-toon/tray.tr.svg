@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 420" width="760" height="420" role="img" aria-label="AirLink'in tepsi simgesine tıklamak telefonu ve pilini, çalan müziği, bildirim, mesaj, arama, kişi ve sürücü sekmelerini gösteren paneli açar">
+<style>
+  .t { font-family: "Noto Sans", "Segoe UI", system-ui, sans-serif; }
+  .ink { fill: none; stroke: #2a1f3d; stroke-width: 4.55; stroke-linecap: round; stroke-linejoin: round; }
+  * { transform-box: view-box; }
+  @keyframes scene0 { 0%, 46.500% { opacity: 1; } 50.000%, 100% { opacity: 0; } }
+  .s0, .c0 { animation: scene0 10.0s linear infinite; }
+  @keyframes scene1 { 0%, 50.000% { opacity: 0; } 53.500%, 96.500% { opacity: 1; } 100.000%, 100% { opacity: 0; } }
+  .s1, .c1 { animation: scene1 10.0s linear infinite; }
+  @keyframes ptrA { 0%, 3.000% { transform: translate(0px, 0px); } 12.000% { transform: translate(27px, 47.3px); } 19.000% { transform: translate(27px, 47.3px); } 28.000%, 100% { transform: translate(52px, -17.5px); } }
+  @keyframes prA { 0%, 12.500% { transform: scale(1); } 13.200% { transform: scale(0.82); } 14.500% { transform: scale(1); } 29.500% { transform: scale(1); } 30.200% { transform: scale(0.82); } 31.500%, 100% { transform: scale(1); } }
+  @keyframes ring { 0%, 13.000% { opacity: 0; transform: scale(0.5); } 14.000% { opacity: 1; transform: scale(0.7); } 19.000%, 100% { opacity: 0; transform: scale(1.8); } }
+  @keyframes slide { 0%, 14.000% { transform: translate(0px, 104px); } 20.000%, 100% { transform: translate(0px, 0px); } }
+  @keyframes playA { 0%, 30.000% { opacity: 1; } 30.500%, 100% { opacity: 0; } }
+  @keyframes playB { 0%, 30.000% { opacity: 0; } 30.500%, 100% { opacity: 1; } }
+  @keyframes playP { 0%, 30.000% { transform: scaleX(0.32); } 50.000%, 100% { transform: scaleX(0.5); } }
+  @keyframes hl1 { 0%, 50.000% { transform: translate(0px, 0px); } 62.000% { transform: translate(0px, 0px); } 63.500% { transform: translate(24px, 0px); } 71.000% { transform: translate(24px, 0px); } 72.500% { transform: translate(48px, 0px); } 80.000% { transform: translate(48px, 0px); } 81.500% { transform: translate(72px, 0px); } 89.000% { transform: translate(72px, 0px); } 90.500%, 100% { transform: translate(96px, 0px); } }
+  @keyframes ptrB { 0%, 50.000% { transform: translate(0px, 0px); } 53.000% { transform: translate(-86.0px, 28.5px); } 58.500% { transform: translate(-62.0px, 28.5px); } 62.000% { transform: translate(-62.0px, 28.5px); } 67.500% { transform: translate(-38.0px, 28.5px); } 71.000% { transform: translate(-38.0px, 28.5px); } 76.500% { transform: translate(-14.0px, 28.5px); } 80.000% { transform: translate(-14.0px, 28.5px); } 85.500% { transform: translate(10.0px, 28.5px); } 89.000%, 100% { transform: translate(10.0px, 28.5px); } }
+  @keyframes playP1 { 0%, 50.000% { transform: scaleX(0.5); } 100.000%, 100% { transform: scaleX(0.68); } }
+  @keyframes tab1_0 { 0%, 50.000% { opacity: 1; } 63.000% { opacity: 1; } 63.500%, 100% { opacity: 0; } }
+  .tab1_0 { animation: tab1_0 10.0s linear infinite; }
+  @keyframes tab1_1 { 0%, 63.000% { opacity: 0; } 64.200% { opacity: 1; } 72.000% { opacity: 1; } 72.500%, 100% { opacity: 0; } }
+  .tab1_1 { animation: tab1_1 10.0s linear infinite; }
+  @keyframes tab1_2 { 0%, 72.000% { opacity: 0; } 73.200% { opacity: 1; } 81.000% { opacity: 1; } 81.500%, 100% { opacity: 0; } }
+  .tab1_2 { animation: tab1_2 10.0s linear infinite; }
+  @keyframes tab1_3 { 0%, 81.000% { opacity: 0; } 82.200% { opacity: 1; } 90.000% { opacity: 1; } 90.500%, 100% { opacity: 0; } }
+  .tab1_3 { animation: tab1_3 10.0s linear infinite; }
+  @keyframes tab1_4 { 0%, 90.000% { opacity: 0; } 91.200%, 100% { opacity: 1; } }
+  .tab1_4 { animation: tab1_4 10.0s linear infinite; }
+  .ptrA { animation: ptrA 10.0s cubic-bezier(.45,0,.3,1) infinite; }
+  .prA { animation: prA 10.0s linear infinite; transform-origin: 540px 160px; }
+  .ring { animation: ring 10.0s ease-out infinite; transform-origin: 570px 206.3px; }
+  .slide { animation: slide 10.0s cubic-bezier(.3,.7,.3,1) infinite; }
+  .play0A { animation: playA 10.0s linear infinite; }
+  .play0B { animation: playB 10.0s linear infinite; }
+  .play0P { animation: playP 10.0s linear infinite; transform-origin: 494px 0px; }
+  .play1A { opacity: 0; }
+  .play1P { animation: playP1 10.0s linear infinite; transform-origin: 494px 0px; }
+  .tab0_1, .tab0_2, .tab0_3, .tab0_4 { opacity: 0; }
+  .hl1 { animation: hl1 10.0s cubic-bezier(.4,0,.3,1) infinite; }
+  .ptrB { animation: ptrB 10.0s cubic-bezier(.45,0,.3,1) infinite; }
+  .prB { animation: prB 10.0s linear infinite; transform-origin: 592px 142.5px; }
+  @keyframes prB { 0%, 52.400% { transform: scale(1); } 53.000% { transform: scale(0.82); } 54.200% { transform: scale(1); } 61.400% { transform: scale(1); } 62.000% { transform: scale(0.82); } 63.200% { transform: scale(1); } 70.400% { transform: scale(1); } 71.000% { transform: scale(0.82); } 72.200% { transform: scale(1); } 79.400% { transform: scale(1); } 80.000% { transform: scale(0.82); } 81.200% { transform: scale(1); } 88.400% { transform: scale(1); } 89.000% { transform: scale(0.82); } 90.200%, 100% { transform: scale(1); } }
+</style>
+<rect x="0" y="0" width="760" height="420" rx="24" fill="#efe6da"/>
+<text class="t" x="34.0" y="48.0" font-size="24" font-weight="700" fill="#2a1f3d">Tepsi paneli</text>
+<g class="c0"><text class="t" x="34.0" y="76.0" font-size="15" fill="#7a4e6e">Tepsi simgesine tek tık</text></g><g class="c1"><text class="t" x="34.0" y="76.0" font-size="15" fill="#7a4e6e">Telefondaki her şey, her biri bir sekmede</text></g>
+<g stroke="#d8c3a5" stroke-width="1.82" fill="none" opacity="0.7">
+  <path d="M60 410 L430 250"/><path d="M700 410 L520 250"/><path d="M250 410 L455 250"/>
+</g>
+<g transform="translate(-275 -11.3) scale(1.45)">
+  <g>
+  <defs><clipPath id="scr"><path d="M376 100 L624 91 L630 214 L374 224 Z"/></clipPath></defs>
+  <path d="M352 238 L650 226 L700 266 L300 282 Z" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="4.55" stroke-linejoin="round"/>
+  <path d="M470 262 L560 258 L566 268 L466 272 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.86" stroke-linejoin="round"/>
+  <path d="M362 92 Q362 84 370 84 L630 74 Q638 74 638 82 L646 222 Q646 230 638 230 L366 240 Q358 240 358 232 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="4.55" stroke-linejoin="round"/>
+  <path d="M376 100 L624 91 L630 214 L374 224 Z" fill="#8fdcd5" stroke="#2a1f3d" stroke-width="3.12" stroke-linejoin="round"/>
+  <g clip-path="url(#scr)">
+    <path d="M378 196 L629 186 L630 214 L374 224 Z" fill="#5cc9c0" opacity="0.6"/>
+    
+  </g>
+  <path d="M376 100 L624 91 L630 214 L374 224 Z" fill="none" stroke="#2a1f3d" stroke-width="3.12" stroke-linejoin="round"/>
+  
+</g>
+  <g class="s0">
+    <g clip-path="url(#scr)">
+      <g class="slide"><g transform="translate(-6 0)">
+    <rect x="492" y="100" width="128" height="98" rx="6" fill="#fffaf0" stroke="#2a1f3d" stroke-width="1.82"/>
+    <rect x="496" y="104" width="120" height="21" rx="5" fill="#8fdcd5" stroke="#2a1f3d" stroke-width="1.43"/>
+    <rect x="501" y="107.5" width="8" height="14" rx="2" fill="#fffaf0" stroke="#2a1f3d" stroke-width="1.30"/>
+    <text class="t" x="514.0" y="114.5" font-size="7" font-weight="700" fill="#2a1f3d">Telefon</text>
+    <circle cx="516" cy="119.8" r="1.6" fill="#4dbb5f"/><text class="t" x="520.0" y="121.8" font-size="5.5" fill="#7a4e6e">Bağlı</text>
+    <rect x="577" y="111" width="13" height="7" rx="1.5" fill="#fffaf0" stroke="#2a1f3d" stroke-width="1.30"/>
+      <rect x="578.3" y="112.3" width="8.6" height="4.4" rx="0.8" fill="#4dbb5f"/><rect x="590" y="113" width="1.6" height="3" fill="#2a1f3d"/><text class="t" x="593.5" y="117.5" font-size="5.8" font-weight="700" fill="#2a1f3d">%82</text>
+    <rect x="496" y="128" width="120" height="28" rx="5" fill="#fffaf0" stroke="#2a1f3d" stroke-width="1.43"/>
+    <rect x="500" y="131.5" width="15" height="15" rx="3" fill="#f6ae5b" stroke="#2a1f3d" stroke-width="1.30"/>
+    <circle cx="507.5" cy="139" r="3" fill="#fffaf0" stroke="#2a1f3d" stroke-width="1.17"/>
+    <text class="t" x="519.0" y="138.0" font-size="6.5" font-weight="700" fill="#2a1f3d">Sabah Işığı</text>
+    <text class="t" x="519.0" y="145.5" font-size="5.3" fill="#7a4e6e">Kâğıt Kayıklar</text>
+    <path d="M581 136 L581 142 M587 136 L582 139 L587 142 Z" stroke="#2a1f3d" stroke-width="1.30" fill="#2a1f3d" stroke-linejoin="round"/>
+    <path d="M609 136 L609 142 M603 136 L608 139 L603 142 Z" stroke="#2a1f3d" stroke-width="1.30" fill="#2a1f3d" stroke-linejoin="round"/>
+    <circle cx="595" cy="139" r="5.5" fill="#8fdcd5" stroke="#2a1f3d" stroke-width="1.43"/>
+    <g class="play0A"><path d="M593.4 136.4 L593.4 141.6 L597.8 139 Z" fill="#2a1f3d" stroke="#2a1f3d" stroke-width="1.04" stroke-linejoin="round"/></g>
+    <g class="play0B"><rect x="592.6" y="136.4" width="1.7" height="5.2" fill="#2a1f3d"/><rect x="595.7" y="136.4" width="1.7" height="5.2" fill="#2a1f3d"/></g>
+    <rect x="500" y="150" width="112" height="2.6" rx="1.3" fill="#ffd6a5"/>
+    <rect class="play0P" x="500" y="150" width="112" height="2.6" rx="1.3" fill="#2a1f3d"/>
+    <rect x="496" y="160" width="120" height="14" rx="4" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.30"/>
+    <rect class="hl0" x="497" y="161" width="22" height="12" rx="3.5" fill="#fffaf0" stroke="#2a1f3d" stroke-width="1.43"/>
+    <g transform="translate(508.0 167)"><path d="M-3.5 2 L-3.5 -1 Q-3.5 -4.5 0 -4.5 Q3.5 -4.5 3.5 -1 L3.5 2 L4.5 3 L-4.5 3 Z M-1.2 3.6 Q0 5.2 1.2 3.6" fill="#ffd86b" stroke="#2a1f3d" stroke-width="1.30" stroke-linejoin="round"/></g><g transform="translate(532.0 167)"><path d="M-4.5 -3.5 L4.5 -3.5 L4.5 2.5 L-1 2.5 L-3.5 4.8 L-3.5 2.5 L-4.5 2.5 Z" fill="#8fdcd5" stroke="#2a1f3d" stroke-width="1.30" stroke-linejoin="round"/></g><g transform="translate(556.0 167)"><path d="M-4 -4 L-1.6 -4 L-0.6 -1.4 L-2 -0.4 Q-0.8 1.8 0.8 2.6 L1.8 1.2 L4.2 2.2 L4.2 4.4 Q-4.6 4.6 -4 -4 Z" fill="#4dbb5f" stroke="#2a1f3d" stroke-width="1.30" stroke-linejoin="round"/></g><g transform="translate(580.0 167)"><circle cx="0" cy="-2" r="2.2" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.30"/><path d="M-4 4.5 Q-4 0.6 0 0.6 Q4 0.6 4 4.5 Z" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.30"/></g><g transform="translate(604.0 167)"><rect x="-4.5" y="-3" width="9" height="6.5" rx="1.5" fill="#f6ae5b" stroke="#2a1f3d" stroke-width="1.30"/><circle cx="2.2" cy="1.3" r="0.9" fill="#2a1f3d"/></g>
+    <g><circle cx="538.0" cy="162.5" r="3.4" fill="#ef5b4c" stroke="#2a1f3d" stroke-width="2.08"/><text class="t" x="538.0" y="164.0" font-size="4.42" font-weight="700" text-anchor="middle" fill="#fffaf0">2</text></g>
+    <g class="tab0_0"><text class="t" x="498.0" y="186.0" font-size="6.5" font-weight="700" fill="#2a1f3d">Bildirimler</text>
+      <rect x="498.0" y="189.5" width="52.0" height="4.0" rx="2.0" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.04"/></g><g class="tab0_1"><text class="t" x="498.0" y="186.0" font-size="6.5" font-weight="700" fill="#2a1f3d">Mesajlar</text>
+      <rect x="498.0" y="189.5" width="70.0" height="4.0" rx="2.0" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.04"/></g><g class="tab0_2"><text class="t" x="498.0" y="186.0" font-size="6.5" font-weight="700" fill="#2a1f3d">Aramalar</text>
+      <rect x="498.0" y="189.5" width="44.0" height="4.0" rx="2.0" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.04"/></g><g class="tab0_3"><text class="t" x="498.0" y="186.0" font-size="6.5" font-weight="700" fill="#2a1f3d">Kişiler</text>
+      <rect x="498.0" y="189.5" width="60.0" height="4.0" rx="2.0" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.04"/></g><g class="tab0_4"><text class="t" x="498.0" y="186.0" font-size="6.5" font-weight="700" fill="#2a1f3d">Sürücüler</text>
+      <rect x="498.0" y="189.5" width="36.0" height="4.0" rx="2.0" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.04"/></g>
+  </g></g>
+      <path d="M372 206.0 L632 196.0 L632 230 L372 230 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="1.82"/>
+  <rect x="386" y="209.1" width="9" height="9" rx="2" fill="#2a1f3d" stroke="#2a1f3d" stroke-width="1.43"/><rect x="400" y="208.6" width="9" height="9" rx="2" fill="#8fdcd5" stroke="#2a1f3d" stroke-width="1.43"/><rect x="413" y="208.1" width="9" height="9" rx="2" fill="#ffd86b" stroke="#2a1f3d" stroke-width="1.43"/><rect x="426" y="207.6" width="9" height="9" rx="2" fill="#4dbb5f" stroke="#2a1f3d" stroke-width="1.43"/><g><circle cx="570" cy="206.3" r="5.2" fill="#8fdcd5" stroke="#2a1f3d" stroke-width="1.56"/>
+  <circle cx="568.4" cy="206.3" r="2.2" fill="none" stroke="#2a1f3d" stroke-width="1.30"/><circle cx="571.6" cy="206.3" r="2.2" fill="none" stroke="#2a1f3d" stroke-width="1.30"/></g><path d="M580 204.8 Q584 200.8 588 204.8 M582 206.8 Q584 205.3 586 206.8" stroke="#2a1f3d" stroke-width="1.43" fill="none" stroke-linecap="round"/>
+  <text class="t" x="608.0" y="207.3" font-size="6" font-weight="700" text-anchor="middle" fill="#2a1f3d">10:42</text>
+    </g>
+    <circle class="ring" cx="570" cy="206.3" r="8" fill="none" stroke="#2a1f3d" stroke-width="1.82"/>
+    <g class="ptrA"><g class="prA"><path transform="translate(540.0 160.0) scale(0.62)" d="M0 0 L0 20 L5 15.5 L8.5 23 L12 21.5 L8.6 14 L15 14 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.34" stroke-linejoin="round"/></g></g>
+  </g><g class="s1">
+    <g clip-path="url(#scr)">
+      <g class=""><g transform="translate(-6 0)">
+    <rect x="492" y="100" width="128" height="98" rx="6" fill="#fffaf0" stroke="#2a1f3d" stroke-width="1.82"/>
+    <rect x="496" y="104" width="120" height="21" rx="5" fill="#8fdcd5" stroke="#2a1f3d" stroke-width="1.43"/>
+    <rect x="501" y="107.5" width="8" height="14" rx="2" fill="#fffaf0" stroke="#2a1f3d" stroke-width="1.30"/>
+    <text class="t" x="514.0" y="114.5" font-size="7" font-weight="700" fill="#2a1f3d">Telefon</text>
+    <circle cx="516" cy="119.8" r="1.6" fill="#4dbb5f"/><text class="t" x="520.0" y="121.8" font-size="5.5" fill="#7a4e6e">Bağlı</text>
+    <rect x="577" y="111" width="13" height="7" rx="1.5" fill="#fffaf0" stroke="#2a1f3d" stroke-width="1.30"/>
+      <rect x="578.3" y="112.3" width="8.6" height="4.4" rx="0.8" fill="#4dbb5f"/><rect x="590" y="113" width="1.6" height="3" fill="#2a1f3d"/><text class="t" x="593.5" y="117.5" font-size="5.8" font-weight="700" fill="#2a1f3d">%82</text>
+    <rect x="496" y="128" width="120" height="28" rx="5" fill="#fffaf0" stroke="#2a1f3d" stroke-width="1.43"/>
+    <rect x="500" y="131.5" width="15" height="15" rx="3" fill="#f6ae5b" stroke="#2a1f3d" stroke-width="1.30"/>
+    <circle cx="507.5" cy="139" r="3" fill="#fffaf0" stroke="#2a1f3d" stroke-width="1.17"/>
+    <text class="t" x="519.0" y="138.0" font-size="6.5" font-weight="700" fill="#2a1f3d">Sabah Işığı</text>
+    <text class="t" x="519.0" y="145.5" font-size="5.3" fill="#7a4e6e">Kâğıt Kayıklar</text>
+    <path d="M581 136 L581 142 M587 136 L582 139 L587 142 Z" stroke="#2a1f3d" stroke-width="1.30" fill="#2a1f3d" stroke-linejoin="round"/>
+    <path d="M609 136 L609 142 M603 136 L608 139 L603 142 Z" stroke="#2a1f3d" stroke-width="1.30" fill="#2a1f3d" stroke-linejoin="round"/>
+    <circle cx="595" cy="139" r="5.5" fill="#8fdcd5" stroke="#2a1f3d" stroke-width="1.43"/>
+    <g class="play1A"><path d="M593.4 136.4 L593.4 141.6 L597.8 139 Z" fill="#2a1f3d" stroke="#2a1f3d" stroke-width="1.04" stroke-linejoin="round"/></g>
+    <g class="play1B"><rect x="592.6" y="136.4" width="1.7" height="5.2" fill="#2a1f3d"/><rect x="595.7" y="136.4" width="1.7" height="5.2" fill="#2a1f3d"/></g>
+    <rect x="500" y="150" width="112" height="2.6" rx="1.3" fill="#ffd6a5"/>
+    <rect class="play1P" x="500" y="150" width="112" height="2.6" rx="1.3" fill="#2a1f3d"/>
+    <rect x="496" y="160" width="120" height="14" rx="4" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.30"/>
+    <rect class="hl1" x="497" y="161" width="22" height="12" rx="3.5" fill="#fffaf0" stroke="#2a1f3d" stroke-width="1.43"/>
+    <g transform="translate(508.0 167)"><path d="M-3.5 2 L-3.5 -1 Q-3.5 -4.5 0 -4.5 Q3.5 -4.5 3.5 -1 L3.5 2 L4.5 3 L-4.5 3 Z M-1.2 3.6 Q0 5.2 1.2 3.6" fill="#ffd86b" stroke="#2a1f3d" stroke-width="1.30" stroke-linejoin="round"/></g><g transform="translate(532.0 167)"><path d="M-4.5 -3.5 L4.5 -3.5 L4.5 2.5 L-1 2.5 L-3.5 4.8 L-3.5 2.5 L-4.5 2.5 Z" fill="#8fdcd5" stroke="#2a1f3d" stroke-width="1.30" stroke-linejoin="round"/></g><g transform="translate(556.0 167)"><path d="M-4 -4 L-1.6 -4 L-0.6 -1.4 L-2 -0.4 Q-0.8 1.8 0.8 2.6 L1.8 1.2 L4.2 2.2 L4.2 4.4 Q-4.6 4.6 -4 -4 Z" fill="#4dbb5f" stroke="#2a1f3d" stroke-width="1.30" stroke-linejoin="round"/></g><g transform="translate(580.0 167)"><circle cx="0" cy="-2" r="2.2" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.30"/><path d="M-4 4.5 Q-4 0.6 0 0.6 Q4 0.6 4 4.5 Z" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.30"/></g><g transform="translate(604.0 167)"><rect x="-4.5" y="-3" width="9" height="6.5" rx="1.5" fill="#f6ae5b" stroke="#2a1f3d" stroke-width="1.30"/><circle cx="2.2" cy="1.3" r="0.9" fill="#2a1f3d"/></g>
+    <g><circle cx="538.0" cy="162.5" r="3.4" fill="#ef5b4c" stroke="#2a1f3d" stroke-width="2.08"/><text class="t" x="538.0" y="164.0" font-size="4.42" font-weight="700" text-anchor="middle" fill="#fffaf0">2</text></g>
+    <g class="tab1_0"><text class="t" x="498.0" y="186.0" font-size="6.5" font-weight="700" fill="#2a1f3d">Bildirimler</text>
+      <rect x="498.0" y="189.5" width="52.0" height="4.0" rx="2.0" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.04"/></g><g class="tab1_1"><text class="t" x="498.0" y="186.0" font-size="6.5" font-weight="700" fill="#2a1f3d">Mesajlar</text>
+      <rect x="498.0" y="189.5" width="70.0" height="4.0" rx="2.0" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.04"/></g><g class="tab1_2"><text class="t" x="498.0" y="186.0" font-size="6.5" font-weight="700" fill="#2a1f3d">Aramalar</text>
+      <rect x="498.0" y="189.5" width="44.0" height="4.0" rx="2.0" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.04"/></g><g class="tab1_3"><text class="t" x="498.0" y="186.0" font-size="6.5" font-weight="700" fill="#2a1f3d">Kişiler</text>
+      <rect x="498.0" y="189.5" width="60.0" height="4.0" rx="2.0" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.04"/></g><g class="tab1_4"><text class="t" x="498.0" y="186.0" font-size="6.5" font-weight="700" fill="#2a1f3d">Sürücüler</text>
+      <rect x="498.0" y="189.5" width="36.0" height="4.0" rx="2.0" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.04"/></g>
+  </g></g>
+      <path d="M372 206.0 L632 196.0 L632 230 L372 230 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="1.82"/>
+  <rect x="386" y="209.1" width="9" height="9" rx="2" fill="#2a1f3d" stroke="#2a1f3d" stroke-width="1.43"/><rect x="400" y="208.6" width="9" height="9" rx="2" fill="#8fdcd5" stroke="#2a1f3d" stroke-width="1.43"/><rect x="413" y="208.1" width="9" height="9" rx="2" fill="#ffd86b" stroke="#2a1f3d" stroke-width="1.43"/><rect x="426" y="207.6" width="9" height="9" rx="2" fill="#4dbb5f" stroke="#2a1f3d" stroke-width="1.43"/><circle cx="570" cy="206.3" r="7.5" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.04"/><g><circle cx="570" cy="206.3" r="5.2" fill="#8fdcd5" stroke="#2a1f3d" stroke-width="1.56"/>
+  <circle cx="568.4" cy="206.3" r="2.2" fill="none" stroke="#2a1f3d" stroke-width="1.30"/><circle cx="571.6" cy="206.3" r="2.2" fill="none" stroke="#2a1f3d" stroke-width="1.30"/></g><path d="M580 204.8 Q584 200.8 588 204.8 M582 206.8 Q584 205.3 586 206.8" stroke="#2a1f3d" stroke-width="1.43" fill="none" stroke-linecap="round"/>
+  <text class="t" x="608.0" y="207.3" font-size="6" font-weight="700" text-anchor="middle" fill="#2a1f3d">10:42</text>
+    </g>
+    
+    <g class="ptrB"><g class="prB"><path transform="translate(592.0 142.5) scale(0.62)" d="M0 0 L0 20 L5 15.5 L8.5 23 L12 21.5 L8.6 14 L15 14 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.34" stroke-linejoin="round"/></g></g>
+  </g>
+  <path d="M376 100 L624 91 L630 214 L374 224 Z" fill="none" stroke="#2a1f3d" stroke-width="3.12" stroke-linejoin="round"/>
+</g>
+</svg>

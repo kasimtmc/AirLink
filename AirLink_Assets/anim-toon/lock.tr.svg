@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 420" width="760" height="420" role="img" aria-label="Telefon uzaklaşınca bilgisayar geri sayar ve kilitlenir; telefon dönünce kilit açılır">
+<style>
+  .t { font-family: "Noto Sans", "Segoe UI", system-ui, sans-serif; }
+  .ink { fill: none; stroke: #2a1f3d; stroke-width: 4.55; stroke-linecap: round; stroke-linejoin: round; }
+  * { transform-box: view-box; }
+  @keyframes scene0 { 0%, 46.500% { opacity: 1; } 50.000%, 100% { opacity: 0; } }
+  .s0, .c0 { animation: scene0 10.0s linear infinite; }
+  @keyframes scene1 { 0%, 50.000% { opacity: 0; } 53.500%, 96.500% { opacity: 1; } 100.000%, 100% { opacity: 0; } }
+  .s1, .c1 { animation: scene1 10.0s linear infinite; }
+  @keyframes carry { 0%, 6.000% { transform: translate(0px, 0px) rotate(0deg); } 19.000%, 53.000% { transform: translate(70px, 250px) rotate(8deg); } 64.000%, 100% { transform: translate(0px, 0px) rotate(0deg); } }
+  @keyframes pulse { 0% { opacity: 0.25; } 100% { opacity: 1; } }
+  @keyframes dim { 0%, 35.000% { opacity: 0; } 39.000%, 73.000% { opacity: 1; } 77.000%, 100% { opacity: 0; } }
+  @keyframes lockIn { 0%, 37.000% { opacity: 0; transform: scale(0.5); } 39.500% { opacity: 1; transform: scale(1.15); } 41.000%, 73.000% { opacity: 1; transform: scale(1); } 76.000%, 100% { opacity: 0; transform: scale(1); } }
+  @keyframes lift { 0%, 67.000% { transform: translate(0px, 0px); } 69.500%, 76.000% { transform: translate(0px, -7px); } 76.500%, 100% { transform: translate(0px, 0px); } }
+  .carry { animation: carry 10.0s cubic-bezier(.5,0,.3,1) infinite; }
+  .linkW { animation: pulse 0.7s ease-in-out infinite alternate; }
+  .dim { animation: dim 10.0s linear infinite; }
+  .lock { animation: lockIn 10.0s ease-out infinite; transform-origin: 502px 150px; }
+  .shackle { animation: lift 10.0s ease-out infinite; transform-box: fill-box; }
+  @keyframes wavesOn { 0%, 8.000% { opacity: 1; } 11.000%, 63.000% { opacity: 0; } 66.000%, 100% { opacity: 1; } }
+  .wavesOn { animation: wavesOn 10.0s linear infinite; }
+  @keyframes chipNear { 0%, 13.000% { opacity: 1; } 16.000%, 64.000% { opacity: 0; } 67.000%, 100% { opacity: 1; } }
+  .chipNear { animation: chipNear 10.0s linear infinite; }
+  @keyframes chipAway { 0%, 13.000% { opacity: 0; } 16.000% { opacity: 1; } 64.000% { opacity: 1; } 67.000%, 100% { opacity: 0; } }
+  .chipAway { animation: chipAway 10.0s linear infinite; }
+  @keyframes count { 0%, 20.000% { opacity: 0; } 22.000% { opacity: 1; } 33.000% { opacity: 1; } 35.000%, 100% { opacity: 0; } }
+  .count { animation: count 10.0s linear infinite; }
+  @keyframes n3 { 0%, 20.000% { opacity: 0; } 20.200% { opacity: 1; } 24.800% { opacity: 1; } 25.000%, 100% { opacity: 0; } }
+  .n3 { animation: n3 10.0s linear infinite; }
+  @keyframes n2 { 0%, 25.000% { opacity: 0; } 25.200% { opacity: 1; } 29.800% { opacity: 1; } 30.000%, 100% { opacity: 0; } }
+  .n2 { animation: n2 10.0s linear infinite; }
+  @keyframes n1 { 0%, 30.000% { opacity: 0; } 30.200% { opacity: 1; } 34.800% { opacity: 1; } 35.000%, 100% { opacity: 0; } }
+  .n1 { animation: n1 10.0s linear infinite; }
+</style>
+<rect x="0" y="0" width="760" height="420" rx="24" fill="#efe6da"/>
+<text class="t" x="34.0" y="48.0" font-size="24" font-weight="700" fill="#2a1f3d">Telefon uzaklaşınca kilitle</text>
+<g class="c0"><text class="t" x="34.0" y="76.0" font-size="15" fill="#7a4e6e">Uzaklaşınca kilitlenir</text></g><g class="c1"><text class="t" x="34.0" y="76.0" font-size="15" fill="#7a4e6e">Dönünce kilit açılır</text></g>
+<g stroke="#d8c3a5" stroke-width="1.82" fill="none" opacity="0.7">
+  <path d="M60 410 L430 250"/><path d="M700 410 L520 250"/><path d="M250 410 L455 250"/>
+</g>
+<g>
+  <defs><clipPath id="scr"><path d="M376 100 L624 91 L630 214 L374 224 Z"/></clipPath></defs>
+  <path d="M352 238 L650 226 L700 266 L300 282 Z" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="4.55" stroke-linejoin="round"/>
+  <path d="M470 262 L560 258 L566 268 L466 272 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.86" stroke-linejoin="round"/>
+  <path d="M362 92 Q362 84 370 84 L630 74 Q638 74 638 82 L646 222 Q646 230 638 230 L366 240 Q358 240 358 232 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="4.55" stroke-linejoin="round"/>
+  <path d="M376 100 L624 91 L630 214 L374 224 Z" fill="#8fdcd5" stroke="#2a1f3d" stroke-width="3.12" stroke-linejoin="round"/>
+  <g clip-path="url(#scr)">
+    <path d="M378 196 L629 186 L630 214 L374 224 Z" fill="#5cc9c0" opacity="0.6"/>
+    <g>
+  <rect x="400.0" y="126.0" width="160.0" height="74.0" rx="5" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.86"/>
+  <path d="M400.0 140.0 L560.0 140.0" stroke="#2a1f3d" stroke-width="1.95"/>
+  <circle cx="551.0" cy="133.0" r="2.4" fill="#ef5b4c"/><circle cx="543.0" cy="133.0" r="2.4" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.04"/>
+  <text class="t" x="408.0" y="136.5" font-size="7.5" font-weight="700" fill="#2a1f3d">Ruminote</text>
+</g>
+    <rect x="410.0" y="148.0" width="110.0" height="6.0" rx="3.0" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.30"/><rect x="410.0" y="160.0" width="86.0" height="6.0" rx="3.0" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.30"/><rect x="410.0" y="172.0" width="100.0" height="6.0" rx="3.0" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.30"/><rect x="410.0" y="184.0" width="60.0" height="6.0" rx="3.0" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.30"/>
+    <g class="chipNear">
+    <rect x="388" y="104" width="85.2" height="16" rx="8" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.08"/>
+    <circle cx="397" cy="112" r="3.5" fill="#4dbb5f" stroke="#2a1f3d" stroke-width="1.30"/><text class="t" x="404.0" y="115.0" font-size="7.5" font-weight="700" fill="#2a1f3d">Telefon · yakında</text>
+  </g><g class="chipAway">
+    <rect x="388" y="104" width="80.9" height="16" rx="8" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.08"/>
+    <circle cx="397" cy="112" r="3.5" fill="#ef5b4c" stroke="#2a1f3d" stroke-width="1.30"/><text class="t" x="404.0" y="115.0" font-size="7.5" font-weight="700" fill="#2a1f3d">Telefon · uzakta</text>
+  </g>
+    <g class="count">
+      <rect x="466.7" y="134" width="70.6" height="58" rx="9" fill="#fffaf0" stroke="#2a1f3d" stroke-width="3.12"/>
+      <text class="t" x="502.0" y="150.0" font-size="8.5" font-weight="700" text-anchor="middle" fill="#7a4e6e">Kilitleniyor</text>
+      <g class="n3"><text class="t" x="502.0" y="182.0" font-size="26" font-weight="700" text-anchor="middle" fill="#2a1f3d">3</text></g><g class="n2"><text class="t" x="502.0" y="182.0" font-size="26" font-weight="700" text-anchor="middle" fill="#2a1f3d">2</text></g><g class="n1"><text class="t" x="502.0" y="182.0" font-size="26" font-weight="700" text-anchor="middle" fill="#2a1f3d">1</text></g>
+    </g>
+        <g class="dim"><rect x="360" y="80" width="290" height="160" fill="#2a1f3d" opacity="0.6"/></g>
+    <g class="lock"><g transform="translate(502 150) scale(1.25)">
+  <path class="shackle" d="M-7 -2 L-7 -9 Q-7 -16 0 -16 Q7 -16 7 -9 L7 -2" fill="none" stroke="#2a1f3d" stroke-width="4.16" stroke-linecap="round"/>
+  <rect x="-11" y="-3" width="22" height="17" rx="3.5" fill="#ffd86b" stroke="#2a1f3d" stroke-width="3.12"/>
+  <circle cx="0" cy="4" r="2.2" fill="#2a1f3d"/><path d="M0 5 L0 9" stroke="#2a1f3d" stroke-width="2.60" stroke-linecap="round"/>
+</g><text class="t" x="502.0" y="190.0" font-size="9" font-weight="700" text-anchor="middle" fill="#fffaf0">Kilitli</text></g>
+  </g>
+  <path d="M376 100 L624 91 L630 214 L374 224 Z" fill="none" stroke="#2a1f3d" stroke-width="3.12" stroke-linejoin="round"/>
+  
+</g>
+<g class="carry">
+  <g class="wavesOn"><g class="linkW"><g class="" stroke="#2a1f3d" stroke-width="3.38" fill="none" stroke-linecap="round"><path d="M206.0 201.3 Q215.0 193.2 224.0 201.3"/><path d="M198.8 199.1 Q215.0 184.6 231.2 199.1"/><path d="M191.6 197.0 Q215.0 175.9 238.4 197.0"/></g></g></g>
+  <g>
+  <defs><clipPath id="pscr"><path d="M158 246 Q158 232 172 232 L258 232 Q272 232 272 246 L272 600 L158 600 Z"/></clipPath></defs>
+  <path d="M146 236 Q146 214 168 214 L262 214 Q284 214 284 236 L284 600 L146 600 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="4.55" stroke-linejoin="round"/>
+  <path d="M158 246 Q158 232 172 232 L258 232 Q272 232 272 246 L272 600 L158 600 Z" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="3.12"/>
+  <g clip-path="url(#pscr)"><rect x="170.0" y="260.0" width="90.0" height="10.0" rx="5.0" fill="#8fdcd5" stroke="#2a1f3d" stroke-width="2.60"/><rect x="170.0" y="278.0" width="60.0" height="10.0" rx="5.0" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.60"/><rect x="170.0" y="296.0" width="76.0" height="10.0" rx="5.0" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.60"/></g>
+  <path d="M190 222 L240 222" fill="none" stroke="#2a1f3d" stroke-width="3.90" stroke-linecap="round"/>
+  <path d="M272 250 L272 600" stroke="#8fdcd5" stroke-width="9.10" opacity="0.8"/>
+  <rect x="122" y="286" width="34" height="28" rx="14" fill="#fffaf0" stroke="#2a1f3d" stroke-width="3.90"/><path d="M131 294 Q128 300 131 306" stroke="#ffd6a5" stroke-width="6.50" fill="none" stroke-linecap="round"/><rect x="122" y="320" width="34" height="28" rx="14" fill="#fffaf0" stroke="#2a1f3d" stroke-width="3.90"/><path d="M131 328 Q128 334 131 340" stroke="#ffd6a5" stroke-width="6.50" fill="none" stroke-linecap="round"/><rect x="122" y="354" width="34" height="28" rx="14" fill="#fffaf0" stroke="#2a1f3d" stroke-width="3.90"/><path d="M131 362 Q128 368 131 374" stroke="#ffd6a5" stroke-width="6.50" fill="none" stroke-linecap="round"/><rect x="122" y="388" width="34" height="28" rx="14" fill="#fffaf0" stroke="#2a1f3d" stroke-width="3.90"/><path d="M131 396 Q128 402 131 408" stroke="#ffd6a5" stroke-width="6.50" fill="none" stroke-linecap="round"/>
+  <path d="M282 268 Q290 246 306 250 Q318 256 316 286 Q312 330 314 370 Q318 420 336 600 L284 600 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="3.90" stroke-linejoin="round"/>
+  <path d="M312 300 Q309 340 312 380 Q316 420 332 600" stroke="#8fdcd5" stroke-width="9.10" fill="none" stroke-linecap="round" opacity="0.9"/>
+  <path d="M291 262 Q298 254 306 258" stroke="#ffd6a5" stroke-width="6.50" fill="none" stroke-linecap="round"/>
+</g>
+</g>
+</svg>

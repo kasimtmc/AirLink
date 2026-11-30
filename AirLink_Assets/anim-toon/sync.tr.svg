@@ -1,0 +1,198 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 420" width="760" height="420" role="img" aria-label="Telefondaki bir klasör ile bilgisayardaki bir klasör aynı tutulur: telefondaki yeni fotoğraf bilgisayarda belirir, bilgisayarda silinen dosya telefondan da silinir">
+<style>
+  .t { font-family: "Noto Sans", "Segoe UI", system-ui, sans-serif; }
+  .ink { fill: none; stroke: #2a1f3d; stroke-width: 4.55; stroke-linecap: round; stroke-linejoin: round; }
+  * { transform-box: view-box; }
+  @keyframes scene0 { 0%, 46.500% { opacity: 1; } 50.000%, 100% { opacity: 0; } }
+  .s0, .c0 { animation: scene0 10.0s linear infinite; }
+  @keyframes scene1 { 0%, 50.000% { opacity: 0; } 53.500%, 96.500% { opacity: 1; } 100.000%, 100% { opacity: 0; } }
+  .s1, .c1 { animation: scene1 10.0s linear infinite; }
+  @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  .spin { animation: spin 2.5s linear infinite; transform-origin: 322px 152px; }
+  @keyframes pNew { 0%, 6.000% { opacity: 0; transform: translate(0px, -6px); } 8.500%, 100% { opacity: 1; transform: translate(0px, 0px); } }
+  .pNew { animation: pNew 10.0s ease-out infinite; }
+  @keyframes pLit { 0%, 6.000% { fill: #8fdcd5; } 42.000% { fill: #8fdcd5; } 45.000%, 100% { fill: rgba(255,255,255,0); } }
+  .pLit { animation: pLit 10.0s linear infinite; }
+  @keyframes fly { 0%, 13.000% { opacity: 0;transform: translate(0px, 0px) scale(1); } 14.000% { opacity: 1;transform: translate(0px, 0px) scale(1); } 21.000% { opacity: 1;transform: translate(146px, -215px) scale(0.9); } 28.000% { opacity: 1;transform: translate(262px, -171px) scale(0.7); } 29.000%, 100% { opacity: 0;transform: translate(262px, -171px) scale(0.7); } }
+  .fly { animation: fly 10.0s ease-in-out infinite; transform-origin: 166px 360px; }
+  @keyframes cNew { 0%, 28.000% { opacity: 0; } 30.500%, 100% { opacity: 1; } }
+  .cNew { animation: cNew 10.0s ease-out infinite; }
+  @keyframes cLit { 0%, 28.000% { fill: #8fdcd5; } 42.000% { fill: #8fdcd5; } 45.000%, 100% { fill: rgba(255,255,255,0); } }
+  .cLit { animation: cLit 10.0s linear infinite; }
+  @keyframes okA { 0%, 30.000% { opacity: 0; } 32.500%, 100% { opacity: 1; } }
+  .okA { animation: okA 10.0s ease-out infinite; }
+  @keyframes ptr { 0%, 53.000% { transform: translate(0px, 0px) scale(1); } 56.000% { transform: translate(0px, 0px) scale(0.85); } 66.000% { transform: translate(-40px, 18px) scale(0.85); } 67.500% { transform: translate(-40px, 18px) scale(1); } 74.000%, 100% { transform: translate(150px, 0px) scale(1); } }
+  .ptr { animation: ptr 10.0s cubic-bezier(.45,0,.3,1) infinite; transform-origin: 432px 178px; }
+  @keyframes drag { 0%, 56.000% { opacity: 1;transform: translate(0px, 0px) scale(1); } 66.000% { opacity: 1;transform: translate(-33px, 16px) scale(0.8); } 68.000%, 100% { opacity: 0;transform: translate(-33px, 26px) scale(0.4); } }
+  .drag { animation: drag 10.0s cubic-bezier(.45,0,.3,1) infinite; transform-origin: 428px 170px; }
+  @keyframes lid { 0%, 66.000% { transform: translate(0px, 0px) scale(1); } 67.000% { transform: translate(-2px, -5px) rotate(-14deg); } 69.500%, 100% { transform: translate(0px, 0px) scale(1); } }
+  .lid { animation: lid 10.0s ease-out infinite; transform-origin: 380px 180px; }
+  @keyframes cGone { 0%, 56.000% { opacity: 1; } 58.000% { opacity: 0.35; } 66.000% { opacity: 0.35; } 68.000%, 100% { opacity: 0; } }
+  .cGone { animation: cGone 10.0s linear infinite; }
+  @keyframes cUp { 0%, 68.000% { transform: translate(0px, 0px) scale(1); } 71.000%, 100% { transform: translate(0px, -17px) scale(1); } }
+  .cUp { animation: cUp 10.0s ease-in-out infinite; }
+  @keyframes pStrike { 0%, 79.000% { opacity: 0; transform: scaleX(0); } 82.000%, 100% { opacity: 1; transform: scaleX(1); } }
+  .pStrike { animation: pStrike 10.0s ease-out infinite; transform-origin: 164px 337px; }
+  @keyframes pRed { 0%, 78.000% { opacity: 0; } 80.500%, 100% { opacity: 1; } }
+  .pRed { animation: pRed 10.0s ease-out infinite; }
+  @keyframes pGone { 0%, 84.000% { opacity: 1; } 87.000%, 100% { opacity: 0; } }
+  .pGone { animation: pGone 10.0s linear infinite; }
+  @keyframes pUp { 0%, 87.000% { transform: translate(0px, 0px) scale(1); } 90.000%, 100% { transform: translate(0px, -30px) scale(1); } }
+  .pUp { animation: pUp 10.0s ease-in-out infinite; }
+  @keyframes fast { 0%, 69.000% { opacity: 0; } 71.000% { opacity: 1; } 79.000% { opacity: 1; } 81.000%, 100% { opacity: 0; } }
+  .fast { animation: fast 10.0s linear infinite; }
+</style>
+<rect x="0" y="0" width="760" height="420" rx="24" fill="#efe6da"/>
+<text class="t" x="34.0" y="48.0" font-size="24" font-weight="700" fill="#2a1f3d">Klasör eşitleme</text>
+<g class="c0"><text class="t" x="34.0" y="76.0" font-size="15" fill="#7a4e6e">Telefondaki yeni dosya bilgisayara ulaşır</text></g><g class="c1"><text class="t" x="34.0" y="76.0" font-size="15" fill="#7a4e6e">Bilgisayarda silinen, telefondan da silinir</text></g>
+<g stroke="#d8c3a5" stroke-width="1.82" fill="none" opacity="0.7">
+  <path d="M60 410 L430 250"/><path d="M700 410 L520 250"/><path d="M250 410 L455 250"/>
+</g>
+<g>
+  <defs><clipPath id="scr"><path d="M376 100 L624 91 L630 214 L374 224 Z"/></clipPath></defs>
+  <path d="M352 238 L650 226 L700 266 L300 282 Z" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="4.55" stroke-linejoin="round"/>
+  <path d="M470 262 L560 258 L566 268 L466 272 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.86" stroke-linejoin="round"/>
+  <path d="M362 92 Q362 84 370 84 L630 74 Q638 74 638 82 L646 222 Q646 230 638 230 L366 240 Q358 240 358 232 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="4.55" stroke-linejoin="round"/>
+  <path d="M376 100 L624 91 L630 214 L374 224 Z" fill="#8fdcd5" stroke="#2a1f3d" stroke-width="3.12" stroke-linejoin="round"/>
+  <g clip-path="url(#scr)">
+    <path d="M378 196 L629 186 L630 214 L374 224 Z" fill="#5cc9c0" opacity="0.6"/>
+    <g class="s0"><g>
+  <rect x="420.0" y="104.0" width="194.0" height="106.0" rx="5" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.86"/>
+  <path d="M420.0 118.0 L614.0 118.0" stroke="#2a1f3d" stroke-width="1.95"/>
+  <circle cx="605.0" cy="111.0" r="2.4" fill="#ef5b4c"/><circle cx="597.0" cy="111.0" r="2.4" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.04"/>
+  <text class="t" x="428.0" y="114.5" font-size="7.5" font-weight="700" fill="#2a1f3d">Projeler</text>
+</g>
+    <g><circle cx="431.0" cy="125.5" r="4.5" fill="#4dbb5f" stroke="#2a1f3d" stroke-width="2.60"/><path d="M429.0 125.5 l1.6 1.6 l2.7 -2.9" stroke="#fff" stroke-width="3.12" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g><text class="t" x="441.0" y="129.0" font-size="7" font-weight="700" fill="#7a4e6e">Telefonla eşitli</text><g>
+  <path d="M429.0 137.3 Q429.0 136.0 430.0 136.0 L436.0 136.0 L439.0 139.0 L439.0 147.7 Q439.0 149.0 438.0 149.0 L430.0 149.0 Q429.0 149.0 429.0 147.7 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="1.82" stroke-linejoin="round"/>
+  <path d="M436.0 136.0 L436.0 139.0 L439.0 139.0" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.82" stroke-linejoin="round"/>
+  <line x1="430.8" y1="141.8" x2="437.2" y2="141.8" stroke="#d8c3a5" stroke-width="1.43" stroke-linecap="round"/><line x1="430.8" y1="143.8" x2="437.2" y2="143.8" stroke="#d8c3a5" stroke-width="1.43" stroke-linecap="round"/><line x1="430.8" y1="145.8" x2="437.2" y2="145.8" stroke="#d8c3a5" stroke-width="1.43" stroke-linecap="round"/>
+  <rect x="430.8" y="138.3" width="3.0" height="1.8" rx="2" fill="#ef5b4c" stroke="#2a1f3d" stroke-width="1.04"/>
+</g><text class="t" x="447.0" y="146.0" font-size="7.5" fill="#2a1f3d">plan.pdf</text><line x1="426" y1="151.5" x2="606" y2="151.5" stroke="#ffd6a5" stroke-width="1.30"/><g>
+  <rect x="428.0" y="155.0" width="14.0" height="10.0" rx="1.2" fill="#8fdcd5" stroke="#2a1f3d" stroke-width="1.82"/>
+  <path d="M428.0 162.8 L432.5 159.2 L435.7 161.6 L438.1 160.0 L442.0 163.0 L442.0 163.8 Q442.0 165.0 440.3 165.0 L429.7 165.0 Q428.0 165.0 428.0 163.8 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="1.82" stroke-linejoin="round"/>
+  <circle cx="438.9" cy="157.6" r="1.1" fill="#fffaf0" stroke="#2a1f3d" stroke-width="1.43"/>
+</g><text class="t" x="447.0" y="163.0" font-size="7.5" fill="#2a1f3d">sahil.jpg</text><line x1="426" y1="168.5" x2="606" y2="168.5" stroke="#ffd6a5" stroke-width="1.30"/><g>
+  <path d="M429.0 171.3 Q429.0 170.0 430.0 170.0 L436.0 170.0 L439.0 173.0 L439.0 181.7 Q439.0 183.0 438.0 183.0 L430.0 183.0 Q429.0 183.0 429.0 181.7 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="1.82" stroke-linejoin="round"/>
+  <path d="M436.0 170.0 L436.0 173.0 L439.0 173.0" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.82" stroke-linejoin="round"/>
+  <line x1="430.8" y1="175.8" x2="437.2" y2="175.8" stroke="#d8c3a5" stroke-width="1.43" stroke-linecap="round"/><line x1="430.8" y1="177.8" x2="437.2" y2="177.8" stroke="#d8c3a5" stroke-width="1.43" stroke-linecap="round"/><line x1="430.8" y1="179.8" x2="437.2" y2="179.8" stroke="#d8c3a5" stroke-width="1.43" stroke-linecap="round"/>
+  <rect x="430.8" y="172.3" width="3.0" height="1.8" rx="2" fill="#4dbb5f" stroke="#2a1f3d" stroke-width="1.04"/>
+</g><text class="t" x="447.0" y="180.0" font-size="7.5" fill="#2a1f3d">notlar.txt</text><line x1="426" y1="185.5" x2="606" y2="185.5" stroke="#ffd6a5" stroke-width="1.30"/>
+    <g class="cNew"><rect class="cLit" x="423" y="186" width="186" height="17" rx="4" fill="#8fdcd5"/><g>
+  <rect x="428.0" y="189.0" width="14.0" height="10.0" rx="1.2" fill="#8fdcd5" stroke="#2a1f3d" stroke-width="1.82"/>
+  <path d="M428.0 196.8 L432.5 193.2 L435.7 195.6 L438.1 194.0 L442.0 197.0 L442.0 197.8 Q442.0 199.0 440.3 199.0 L429.7 199.0 Q428.0 199.0 428.0 197.8 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="1.82" stroke-linejoin="round"/>
+  <circle cx="438.9" cy="191.6" r="1.1" fill="#fffaf0" stroke="#2a1f3d" stroke-width="1.43"/>
+</g><text class="t" x="447.0" y="197.0" font-size="7.5" font-weight="700" fill="#2a1f3d">günbatımı.jpg</text><line x1="426" y1="202.5" x2="606" y2="202.5" stroke="#ffd6a5" stroke-width="1.30"/><g class="okA"><g><circle cx="600.0" cy="194.5" r="5" fill="#4dbb5f" stroke="#2a1f3d" stroke-width="2.60"/><path d="M597.8 194.5 l1.8 1.8 l3.0 -3.2" stroke="#fff" stroke-width="3.12" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g></g></g>
+  </g><g class="s1"><g>
+  <rect x="420.0" y="104.0" width="194.0" height="106.0" rx="5" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.86"/>
+  <path d="M420.0 118.0 L614.0 118.0" stroke="#2a1f3d" stroke-width="1.95"/>
+  <circle cx="605.0" cy="111.0" r="2.4" fill="#ef5b4c"/><circle cx="597.0" cy="111.0" r="2.4" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.04"/>
+  <text class="t" x="428.0" y="114.5" font-size="7.5" font-weight="700" fill="#2a1f3d">Projeler</text>
+</g>
+    <g><circle cx="431.0" cy="125.5" r="4.5" fill="#4dbb5f" stroke="#2a1f3d" stroke-width="2.60"/><path d="M429.0 125.5 l1.6 1.6 l2.7 -2.9" stroke="#fff" stroke-width="3.12" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g><text class="t" x="441.0" y="129.0" font-size="7" font-weight="700" fill="#7a4e6e">Telefonla eşitli</text><g>
+  <path d="M429.0 137.3 Q429.0 136.0 430.0 136.0 L436.0 136.0 L439.0 139.0 L439.0 147.7 Q439.0 149.0 438.0 149.0 L430.0 149.0 Q429.0 149.0 429.0 147.7 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="1.82" stroke-linejoin="round"/>
+  <path d="M436.0 136.0 L436.0 139.0 L439.0 139.0" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.82" stroke-linejoin="round"/>
+  <line x1="430.8" y1="141.8" x2="437.2" y2="141.8" stroke="#d8c3a5" stroke-width="1.43" stroke-linecap="round"/><line x1="430.8" y1="143.8" x2="437.2" y2="143.8" stroke="#d8c3a5" stroke-width="1.43" stroke-linecap="round"/><line x1="430.8" y1="145.8" x2="437.2" y2="145.8" stroke="#d8c3a5" stroke-width="1.43" stroke-linecap="round"/>
+  <rect x="430.8" y="138.3" width="3.0" height="1.8" rx="2" fill="#ef5b4c" stroke="#2a1f3d" stroke-width="1.04"/>
+</g><text class="t" x="447.0" y="146.0" font-size="7.5" fill="#2a1f3d">plan.pdf</text><line x1="426" y1="151.5" x2="606" y2="151.5" stroke="#ffd6a5" stroke-width="1.30"/><g>
+  <rect x="428.0" y="155.0" width="14.0" height="10.0" rx="1.2" fill="#8fdcd5" stroke="#2a1f3d" stroke-width="1.82"/>
+  <path d="M428.0 162.8 L432.5 159.2 L435.7 161.6 L438.1 160.0 L442.0 163.0 L442.0 163.8 Q442.0 165.0 440.3 165.0 L429.7 165.0 Q428.0 165.0 428.0 163.8 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="1.82" stroke-linejoin="round"/>
+  <circle cx="438.9" cy="157.6" r="1.1" fill="#fffaf0" stroke="#2a1f3d" stroke-width="1.43"/>
+</g><text class="t" x="447.0" y="163.0" font-size="7.5" fill="#2a1f3d">sahil.jpg</text><line x1="426" y1="168.5" x2="606" y2="168.5" stroke="#ffd6a5" stroke-width="1.30"/>
+    <g class="cGone"><g>
+  <path d="M429.0 171.3 Q429.0 170.0 430.0 170.0 L436.0 170.0 L439.0 173.0 L439.0 181.7 Q439.0 183.0 438.0 183.0 L430.0 183.0 Q429.0 183.0 429.0 181.7 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="1.82" stroke-linejoin="round"/>
+  <path d="M436.0 170.0 L436.0 173.0 L439.0 173.0" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.82" stroke-linejoin="round"/>
+  <line x1="430.8" y1="175.8" x2="437.2" y2="175.8" stroke="#d8c3a5" stroke-width="1.43" stroke-linecap="round"/><line x1="430.8" y1="177.8" x2="437.2" y2="177.8" stroke="#d8c3a5" stroke-width="1.43" stroke-linecap="round"/><line x1="430.8" y1="179.8" x2="437.2" y2="179.8" stroke="#d8c3a5" stroke-width="1.43" stroke-linecap="round"/>
+  <rect x="430.8" y="172.3" width="3.0" height="1.8" rx="2" fill="#4dbb5f" stroke="#2a1f3d" stroke-width="1.04"/>
+</g><text class="t" x="447.0" y="180.0" font-size="7.5" fill="#2a1f3d">notlar.txt</text><line x1="426" y1="185.5" x2="606" y2="185.5" stroke="#ffd6a5" stroke-width="1.30"/></g>
+    <g class="cUp"><g>
+  <rect x="428.0" y="189.0" width="14.0" height="10.0" rx="1.2" fill="#8fdcd5" stroke="#2a1f3d" stroke-width="1.82"/>
+  <path d="M428.0 196.8 L432.5 193.2 L435.7 195.6 L438.1 194.0 L442.0 197.0 L442.0 197.8 Q442.0 199.0 440.3 199.0 L429.7 199.0 Q428.0 199.0 428.0 197.8 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="1.82" stroke-linejoin="round"/>
+  <circle cx="438.9" cy="191.6" r="1.1" fill="#fffaf0" stroke="#2a1f3d" stroke-width="1.43"/>
+</g><text class="t" x="447.0" y="197.0" font-size="7.5" fill="#2a1f3d">günbatımı.jpg</text><line x1="426" y1="202.5" x2="606" y2="202.5" stroke="#ffd6a5" stroke-width="1.30"/></g>
+    <g>
+  <path d="M384 178 L406 178 L403 204 Q403 206 401 206 L389 206 Q387 206 387 204 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.34" stroke-linejoin="round"/>
+  <path d="M392 184 L392.5 200 M398 184 L397.5 200" stroke="#d8c3a5" stroke-width="2.08" stroke-linecap="round"/>
+  <g class="lid"><rect x="381" y="173" width="28" height="4" rx="2" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="2.08"/>
+    <path d="M392 173 L392 170 L398 170 L398 173" fill="none" stroke="#2a1f3d" stroke-width="2.08"/></g>
+</g>
+    <g class="drag"><g>
+  <path d="M429.0 171.3 Q429.0 170.0 430.0 170.0 L436.0 170.0 L439.0 173.0 L439.0 181.7 Q439.0 183.0 438.0 183.0 L430.0 183.0 Q429.0 183.0 429.0 181.7 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="1.82" stroke-linejoin="round"/>
+  <path d="M436.0 170.0 L436.0 173.0 L439.0 173.0" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.82" stroke-linejoin="round"/>
+  <line x1="430.8" y1="175.8" x2="437.2" y2="175.8" stroke="#d8c3a5" stroke-width="1.43" stroke-linecap="round"/><line x1="430.8" y1="177.8" x2="437.2" y2="177.8" stroke="#d8c3a5" stroke-width="1.43" stroke-linecap="round"/><line x1="430.8" y1="179.8" x2="437.2" y2="179.8" stroke="#d8c3a5" stroke-width="1.43" stroke-linecap="round"/>
+  <rect x="430.8" y="172.3" width="3.0" height="1.8" rx="2" fill="#4dbb5f" stroke="#2a1f3d" stroke-width="1.04"/>
+</g></g>
+    <g class="ptr"><path transform="translate(432.0 178.0) scale(0.8)" d="M0 0 L0 20 L5 15.5 L8.5 23 L12 21.5 L8.6 14 L15 14 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.34" stroke-linejoin="round"/></g>
+  </g>
+  </g>
+  <path d="M376 100 L624 91 L630 214 L374 224 Z" fill="none" stroke="#2a1f3d" stroke-width="3.12" stroke-linejoin="round"/>
+  
+</g>
+<g>
+  <defs><clipPath id="pscr"><path d="M158 246 Q158 232 172 232 L258 232 Q272 232 272 246 L272 600 L158 600 Z"/></clipPath></defs>
+  <path d="M146 236 Q146 214 168 214 L262 214 Q284 214 284 236 L284 600 L146 600 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="4.55" stroke-linejoin="round"/>
+  <path d="M158 246 Q158 232 172 232 L258 232 Q272 232 272 246 L272 600 L158 600 Z" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="3.12"/>
+  <g clip-path="url(#pscr)"><g class="s0"><g>
+  <path d="M166.0 243.3 Q166.0 242.0 167.1 242.0 L171.3 242.0 L172.7 243.8 L178.9 243.8 Q180.0 243.8 180.0 244.9 L180.0 251.9 Q180.0 253.0 178.6 253.0 L167.4 253.0 Q166.0 253.0 166.0 251.9 Z" fill="#8fdcd5" stroke="#2a1f3d" stroke-width="1.82" stroke-linejoin="round"/>
+  <path d="M166.0 245.3 L180.0 245.3" stroke="#2a1f3d" stroke-width="1.30" opacity="0.5"/>
+</g><text class="t" x="185.0" y="252.0" font-size="9" font-weight="700" fill="#2a1f3d">Projeler</text><g>
+  <path d="M167.4 268.9 Q167.4 267.0 168.9 267.0 L177.6 267.0 L181.9 271.4 L181.9 284.0 Q181.9 285.9 180.5 285.9 L168.9 285.9 Q167.4 285.9 167.4 284.0 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.52" stroke-linejoin="round"/>
+  <path d="M177.6 267.0 L177.6 271.4 L181.9 271.4" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="2.52" stroke-linejoin="round"/>
+  <line x1="170.1" y1="275.5" x2="179.3" y2="275.5" stroke="#d8c3a5" stroke-width="2.08" stroke-linecap="round"/><line x1="170.1" y1="278.3" x2="179.3" y2="278.3" stroke="#d8c3a5" stroke-width="2.08" stroke-linecap="round"/><line x1="170.1" y1="281.1" x2="179.3" y2="281.1" stroke="#d8c3a5" stroke-width="2.08" stroke-linecap="round"/>
+  <rect x="170.1" y="270.4" width="4.3" height="2.6" rx="2" fill="#ef5b4c" stroke="#2a1f3d" stroke-width="1.56"/>
+</g><text class="t" x="189.0" y="280.0" font-size="8" fill="#2a1f3d">plan.pdf</text><line x1="164" y1="291" x2="266" y2="291" stroke="#d8c3a5" stroke-width="1.30"/><g>
+  <rect x="166.0" y="299.9" width="20.3" height="14.5" rx="1.7" fill="#8fdcd5" stroke="#2a1f3d" stroke-width="2.52"/>
+  <path d="M166.0 311.2 L172.5 306.0 L177.2 309.5 L180.6 307.1 L186.3 311.5 L186.3 312.7 Q186.3 314.4 183.9 314.4 L168.4 314.4 Q166.0 314.4 166.0 312.7 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.52" stroke-linejoin="round"/>
+  <circle cx="181.8" cy="303.7" r="1.6" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.08"/>
+</g><text class="t" x="189.0" y="310.0" font-size="8" fill="#2a1f3d">sahil.jpg</text><line x1="164" y1="321" x2="266" y2="321" stroke="#d8c3a5" stroke-width="1.30"/><g>
+  <path d="M167.4 328.9 Q167.4 327.0 168.9 327.0 L177.6 327.0 L181.9 331.4 L181.9 344.0 Q181.9 345.9 180.5 345.9 L168.9 345.9 Q167.4 345.9 167.4 344.0 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.52" stroke-linejoin="round"/>
+  <path d="M177.6 327.0 L177.6 331.4 L181.9 331.4" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="2.52" stroke-linejoin="round"/>
+  <line x1="170.1" y1="335.5" x2="179.3" y2="335.5" stroke="#d8c3a5" stroke-width="2.08" stroke-linecap="round"/><line x1="170.1" y1="338.3" x2="179.3" y2="338.3" stroke="#d8c3a5" stroke-width="2.08" stroke-linecap="round"/><line x1="170.1" y1="341.1" x2="179.3" y2="341.1" stroke="#d8c3a5" stroke-width="2.08" stroke-linecap="round"/>
+  <rect x="170.1" y="330.4" width="4.3" height="2.6" rx="2" fill="#4dbb5f" stroke="#2a1f3d" stroke-width="1.56"/>
+</g><text class="t" x="189.0" y="340.0" font-size="8" fill="#2a1f3d">notlar.txt</text><line x1="164" y1="351" x2="266" y2="351" stroke="#d8c3a5" stroke-width="1.30"/>
+    <g class="pNew"><rect class="pLit" x="161" y="355" width="108" height="25" rx="6" fill="#8fdcd5"/><g>
+  <rect x="166.0" y="360.0" width="20.0" height="14.5" rx="1.7" fill="#8fdcd5" stroke="#2a1f3d" stroke-width="2.08"/>
+  <path d="M166.0 371.3 L172.4 366.1 L177.0 369.6 L180.4 367.2 L186.0 371.6 L186.0 372.8 Q186.0 374.5 183.6 374.5 L168.4 374.5 Q166.0 374.5 166.0 372.8 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.08" stroke-linejoin="round"/>
+  <circle cx="181.6" cy="363.8" r="1.6" fill="#fffaf0" stroke="#2a1f3d" stroke-width="1.69"/>
+</g><text class="t" x="189.0" y="370.0" font-size="8" fill="#2a1f3d">günbatımı.jpg</text><line x1="164" y1="381" x2="266" y2="381" stroke="#d8c3a5" stroke-width="1.30"/><g class="okA"><g><circle cx="258.0" cy="367.0" r="6" fill="#4dbb5f" stroke="#2a1f3d" stroke-width="2.60"/><path d="M255.3 367.0 l2.1 2.1 l3.6 -3.9" stroke="#fff" stroke-width="3.12" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g></g></g></g><g class="s1"><g>
+  <path d="M166.0 243.3 Q166.0 242.0 167.1 242.0 L171.3 242.0 L172.7 243.8 L178.9 243.8 Q180.0 243.8 180.0 244.9 L180.0 251.9 Q180.0 253.0 178.6 253.0 L167.4 253.0 Q166.0 253.0 166.0 251.9 Z" fill="#8fdcd5" stroke="#2a1f3d" stroke-width="1.82" stroke-linejoin="round"/>
+  <path d="M166.0 245.3 L180.0 245.3" stroke="#2a1f3d" stroke-width="1.30" opacity="0.5"/>
+</g><text class="t" x="185.0" y="252.0" font-size="9" font-weight="700" fill="#2a1f3d">Projeler</text><g>
+  <path d="M167.4 268.9 Q167.4 267.0 168.9 267.0 L177.6 267.0 L181.9 271.4 L181.9 284.0 Q181.9 285.9 180.5 285.9 L168.9 285.9 Q167.4 285.9 167.4 284.0 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.52" stroke-linejoin="round"/>
+  <path d="M177.6 267.0 L177.6 271.4 L181.9 271.4" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="2.52" stroke-linejoin="round"/>
+  <line x1="170.1" y1="275.5" x2="179.3" y2="275.5" stroke="#d8c3a5" stroke-width="2.08" stroke-linecap="round"/><line x1="170.1" y1="278.3" x2="179.3" y2="278.3" stroke="#d8c3a5" stroke-width="2.08" stroke-linecap="round"/><line x1="170.1" y1="281.1" x2="179.3" y2="281.1" stroke="#d8c3a5" stroke-width="2.08" stroke-linecap="round"/>
+  <rect x="170.1" y="270.4" width="4.3" height="2.6" rx="2" fill="#ef5b4c" stroke="#2a1f3d" stroke-width="1.56"/>
+</g><text class="t" x="189.0" y="280.0" font-size="8" fill="#2a1f3d">plan.pdf</text><line x1="164" y1="291" x2="266" y2="291" stroke="#d8c3a5" stroke-width="1.30"/><g>
+  <rect x="166.0" y="299.9" width="20.3" height="14.5" rx="1.7" fill="#8fdcd5" stroke="#2a1f3d" stroke-width="2.52"/>
+  <path d="M166.0 311.2 L172.5 306.0 L177.2 309.5 L180.6 307.1 L186.3 311.5 L186.3 312.7 Q186.3 314.4 183.9 314.4 L168.4 314.4 Q166.0 314.4 166.0 312.7 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.52" stroke-linejoin="round"/>
+  <circle cx="181.8" cy="303.7" r="1.6" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.08"/>
+</g><text class="t" x="189.0" y="310.0" font-size="8" fill="#2a1f3d">sahil.jpg</text><line x1="164" y1="321" x2="266" y2="321" stroke="#d8c3a5" stroke-width="1.30"/>
+    <g class="pGone"><rect class="pRed" x="161" y="325" width="108" height="25" rx="6" fill="#fde2df"/><g>
+  <path d="M167.4 328.9 Q167.4 327.0 168.9 327.0 L177.6 327.0 L181.9 331.4 L181.9 344.0 Q181.9 345.9 180.5 345.9 L168.9 345.9 Q167.4 345.9 167.4 344.0 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.52" stroke-linejoin="round"/>
+  <path d="M177.6 327.0 L177.6 331.4 L181.9 331.4" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="2.52" stroke-linejoin="round"/>
+  <line x1="170.1" y1="335.5" x2="179.3" y2="335.5" stroke="#d8c3a5" stroke-width="2.08" stroke-linecap="round"/><line x1="170.1" y1="338.3" x2="179.3" y2="338.3" stroke="#d8c3a5" stroke-width="2.08" stroke-linecap="round"/><line x1="170.1" y1="341.1" x2="179.3" y2="341.1" stroke="#d8c3a5" stroke-width="2.08" stroke-linecap="round"/>
+  <rect x="170.1" y="330.4" width="4.3" height="2.6" rx="2" fill="#4dbb5f" stroke="#2a1f3d" stroke-width="1.56"/>
+</g><text class="t" x="189.0" y="340.0" font-size="8" fill="#2a1f3d">notlar.txt</text><line x1="164" y1="351" x2="266" y2="351" stroke="#d8c3a5" stroke-width="1.30"/>
+      <path class="pStrike" d="M164 337 L266 337" stroke="#ef5b4c" stroke-width="3.12" stroke-linecap="round"/></g>
+    <g class="pUp"><g>
+  <rect x="166.0" y="360.0" width="20.0" height="14.5" rx="1.7" fill="#8fdcd5" stroke="#2a1f3d" stroke-width="2.08"/>
+  <path d="M166.0 371.3 L172.4 366.1 L177.0 369.6 L180.4 367.2 L186.0 371.6 L186.0 372.8 Q186.0 374.5 183.6 374.5 L168.4 374.5 Q166.0 374.5 166.0 372.8 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.08" stroke-linejoin="round"/>
+  <circle cx="181.6" cy="363.8" r="1.6" fill="#fffaf0" stroke="#2a1f3d" stroke-width="1.69"/>
+</g><text class="t" x="189.0" y="370.0" font-size="8" fill="#2a1f3d">günbatımı.jpg</text><line x1="164" y1="381" x2="266" y2="381" stroke="#d8c3a5" stroke-width="1.30"/></g></g></g>
+  <path d="M190 222 L240 222" fill="none" stroke="#2a1f3d" stroke-width="3.90" stroke-linecap="round"/>
+  <path d="M272 250 L272 600" stroke="#8fdcd5" stroke-width="9.10" opacity="0.8"/>
+  <rect x="122" y="286" width="34" height="28" rx="14" fill="#fffaf0" stroke="#2a1f3d" stroke-width="3.90"/><path d="M131 294 Q128 300 131 306" stroke="#ffd6a5" stroke-width="6.50" fill="none" stroke-linecap="round"/><rect x="122" y="320" width="34" height="28" rx="14" fill="#fffaf0" stroke="#2a1f3d" stroke-width="3.90"/><path d="M131 328 Q128 334 131 340" stroke="#ffd6a5" stroke-width="6.50" fill="none" stroke-linecap="round"/><rect x="122" y="354" width="34" height="28" rx="14" fill="#fffaf0" stroke="#2a1f3d" stroke-width="3.90"/><path d="M131 362 Q128 368 131 374" stroke="#ffd6a5" stroke-width="6.50" fill="none" stroke-linecap="round"/><rect x="122" y="388" width="34" height="28" rx="14" fill="#fffaf0" stroke="#2a1f3d" stroke-width="3.90"/><path d="M131 396 Q128 402 131 408" stroke="#ffd6a5" stroke-width="6.50" fill="none" stroke-linecap="round"/>
+  <path d="M282 268 Q290 246 306 250 Q318 256 316 286 Q312 330 314 370 Q318 420 336 600 L284 600 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="3.90" stroke-linejoin="round"/>
+  <path d="M312 300 Q309 340 312 380 Q316 420 332 600" stroke="#8fdcd5" stroke-width="9.10" fill="none" stroke-linecap="round" opacity="0.9"/>
+  <path d="M291 262 Q298 254 306 258" stroke="#ffd6a5" stroke-width="6.50" fill="none" stroke-linecap="round"/>
+</g>
+<g stroke="#d8c3a5" stroke-width="2.60" stroke-dasharray="3 5" fill="none" stroke-linecap="round">
+    <path d="M262 208 Q290 180 300 162"/><path d="M344 144 Q345 140 370 140"/></g>
+  <circle cx="322" cy="152" r="24" fill="#fffaf0" stroke="#2a1f3d" stroke-width="3.12"/>
+  <g class="spin"><path d="M309.8 147.6 A13 13 0 0 1 332.6 144.5" fill="none" stroke="#2a1f3d" stroke-width="4.16" stroke-linecap="round"/><path d="M336.1 149.5 L328.6 147.4 L336.7 141.7 Z" fill="#2a1f3d" stroke="#2a1f3d" stroke-width="1.95" stroke-linejoin="round"/><path d="M334.2 156.4 A13 13 0 0 1 311.4 159.5" fill="none" stroke="#2a1f3d" stroke-width="4.16" stroke-linecap="round"/><path d="M307.9 154.5 L315.4 156.6 L307.3 162.3 Z" fill="#2a1f3d" stroke="#2a1f3d" stroke-width="1.95" stroke-linejoin="round"/></g>
+  <g class="s1"><g class="fast"><circle cx="322" cy="152" r="29" fill="none" stroke="#ef5b4c" stroke-width="2.86" stroke-dasharray="4 5"/></g></g>
+<g class="s0"><g class="fly"><g>
+  <rect x="166.0" y="360.0" width="20.0" height="14.5" rx="1.7" fill="#8fdcd5" stroke="#2a1f3d" stroke-width="2.08"/>
+  <path d="M166.0 371.3 L172.4 366.1 L177.0 369.6 L180.4 367.2 L186.0 371.6 L186.0 372.8 Q186.0 374.5 183.6 374.5 L168.4 374.5 Q166.0 374.5 166.0 372.8 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.08" stroke-linejoin="round"/>
+  <circle cx="181.6" cy="363.8" r="1.6" fill="#fffaf0" stroke="#2a1f3d" stroke-width="1.69"/>
+</g></g></g>
+</svg>

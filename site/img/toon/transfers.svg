@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 64 760 356" width="760" height="356" role="img" aria-label="A file dragged onto the phone's card goes to the phone; Ctrl+V in the tray panel sends what was copied">
+<style>
+  .t { font-family: "Noto Sans", "Segoe UI", system-ui, sans-serif; }
+  .ink { fill: none; stroke: #2a1f3d; stroke-width: 4.55; stroke-linecap: round; stroke-linejoin: round; }
+  * { transform-box: view-box; }
+  @keyframes scene0 { 0%, 46.500% { opacity: 1; } 50.000%, 100% { opacity: 0; } }
+  .s0, .c0 { animation: scene0 10.0s linear infinite; }
+  @keyframes scene1 { 0%, 50.000% { opacity: 0; } 53.500%, 96.500% { opacity: 1; } 100.000%, 100% { opacity: 0; } }
+  .s1, .c1 { animation: scene1 10.0s linear infinite; }
+  @keyframes drag { 0%, 6.000% { transform: translate(0px, 0px); } 20.000%, 100% { transform: translate(118px, -6px); } }
+  @keyframes dropped { 0%, 20.000% { opacity: 1; } 23.000%, 100% { opacity: 0; } }
+  @keyframes cardLit { 0%, 17.000% { fill: #fffaf0; } 19.000%, 36.000% { fill: #8fdcd5; } 39.000%, 100% { fill: #fffaf0; } }
+  @keyframes progress { 0%, 22.000% { transform: scaleX(0); } 36.000%, 100% { transform: scaleX(1); } }
+  @keyframes progressBox { 0%, 21.000% { opacity: 0; } 23.000%, 37.000% { opacity: 1; } 39.000%, 100% { opacity: 0; } }
+  @keyframes noteA { 0%, 36.000% { opacity: 0; transform: translate(0px, -12px); } 39.000%, 47.000% { opacity: 1; transform: translate(0px, 0px); } 49.500%, 100% { opacity: 0; } }
+  @keyframes keys { 0%, 55.000% { opacity: 0; transform: translate(0px, 6px); } 58.000%, 69.000% { opacity: 1; transform: translate(0px, 0px); } 72.000%, 100% { opacity: 0; } }
+  @keyframes keyV { 0%, 61.000% { transform: translate(0px, 0px); } 62.000%, 64.000% { transform: translate(0px, 3px); } 65.000%, 100% { transform: translate(0px, 0px); } }
+  @keyframes clip { 0%, 64.000% { opacity: 0; transform: translate(0px, 0px) scale(1); } 65.000% { opacity: 1; transform: translate(0px, 0px) scale(1); }
+                    76.000% { opacity: 1; transform: translate(-383px, 168px) scale(1.6); } 78.000%, 100% { opacity: 0; transform: translate(-383px, 168px) scale(1.6); } }
+  @keyframes noteB { 0%, 77.000% { opacity: 0; transform: translate(0px, -12px); } 80.000%, 97.000% { opacity: 1; transform: translate(0px, 0px); } 99.500%, 100% { opacity: 0; } }
+  .drag { animation: drag 10.0s cubic-bezier(.45,0,.3,1) infinite; }
+  .dropped { animation: dropped 10.0s linear infinite; }
+  .card { animation: cardLit 10.0s linear infinite; }
+  .bar { animation: progress 10.0s ease-in-out infinite; transform-origin: 484px 189px; }
+  .barBox { animation: progressBox 10.0s linear infinite; }
+  .noteA { animation: noteA 10.0s ease-out infinite; }
+  .keys { animation: keys 10.0s ease-out infinite; }
+  .keyV { animation: keyV 10.0s linear infinite; }
+  .clip { animation: clip 10.0s cubic-bezier(.4,0,.3,1) infinite; transform-origin: 598px 140px; }
+  .noteB { animation: noteB 10.0s ease-out infinite; }
+</style>
+<rect x="0" y="64" width="760" height="356" rx="24" fill="#efe6da"/>
+
+<g stroke="#d8c3a5" stroke-width="1.82" fill="none" opacity="0.7">
+  <path d="M60 410 L430 250"/><path d="M700 410 L520 250"/><path d="M250 410 L455 250"/>
+</g>
+<g>
+  <defs><clipPath id="scr"><path d="M376 100 L624 91 L630 214 L374 224 Z"/></clipPath></defs>
+  <path d="M352 238 L650 226 L700 266 L300 282 Z" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="4.55" stroke-linejoin="round"/>
+  <path d="M470 262 L560 258 L566 268 L466 272 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.86" stroke-linejoin="round"/>
+  <path d="M362 92 Q362 84 370 84 L630 74 Q638 74 638 82 L646 222 Q646 230 638 230 L366 240 Q358 240 358 232 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="4.55" stroke-linejoin="round"/>
+  <path d="M376 100 L624 91 L630 214 L374 224 Z" fill="#8fdcd5" stroke="#2a1f3d" stroke-width="3.12" stroke-linejoin="round"/>
+  <g clip-path="url(#scr)">
+    <path d="M378 196 L629 186 L630 214 L374 224 Z" fill="#5cc9c0" opacity="0.6"/>
+    <g class="s0">
+    <g>
+  <rect x="470.0" y="108.0" width="140.0" height="92.0" rx="5" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.86"/>
+  <path d="M470.0 122.0 L610.0 122.0" stroke="#2a1f3d" stroke-width="1.95"/>
+  <circle cx="601.0" cy="115.0" r="2.4" fill="#ef5b4c"/><circle cx="593.0" cy="115.0" r="2.4" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.04"/>
+  <text class="t" x="478.0" y="118.5" font-size="7.5" font-weight="700" fill="#2a1f3d">AirLink</text>
+</g>
+    <rect class="card" x="480" y="130" width="120" height="40" rx="7" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.60"/>
+    <rect x="489" y="138" width="14" height="24" rx="3" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.34"/>
+    <text class="t" x="510.0" y="149.0" font-size="8.5" font-weight="700" fill="#2a1f3d">Phone</text>
+    <rect x="510.0" y="154.0" width="50.0" height="5.0" rx="2.5" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.30"/>
+    <g class="barBox"><text class="t" x="484.0" y="183.0" font-size="7" fill="#7a4e6e">Sending… 62%</text>
+      <rect x="484" y="186" width="112" height="6" rx="3" fill="#fffaf0" stroke="#2a1f3d" stroke-width="1.56"/>
+      <rect class="bar" x="484" y="186" width="112" height="6" rx="3" fill="#4dbb5f"/></g>
+    <g class="dropped"><g class="drag"><g>
+  <path d="M392.0 131.8 Q392.0 128.0 395.0 128.0 L413.0 128.0 L422.0 137.0 L422.0 162.2 Q422.0 166.0 419.0 166.0 L395.0 166.0 Q392.0 166.0 392.0 162.2 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.34" stroke-linejoin="round"/>
+  <path d="M413.0 128.0 L413.0 137.0 L422.0 137.0" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="2.34" stroke-linejoin="round"/>
+  <line x1="397.4" y1="145.1" x2="416.6" y2="145.1" stroke="#d8c3a5" stroke-width="1.82" stroke-linecap="round"/><line x1="397.4" y1="150.8" x2="416.6" y2="150.8" stroke="#d8c3a5" stroke-width="1.82" stroke-linecap="round"/><line x1="397.4" y1="156.5" x2="416.6" y2="156.5" stroke="#d8c3a5" stroke-width="1.82" stroke-linecap="round"/>
+  <rect x="397.4" y="134.8" width="9.0" height="5.3" rx="2" fill="#ef5b4c" stroke="#2a1f3d" stroke-width="1.43"/>
+</g><path transform="translate(414.0 152.0) scale(0.8)" d="M0 0 L0 20 L5 15.5 L8.5 23 L12 21.5 L8.6 14 L15 14 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.34" stroke-linejoin="round"/></g></g>
+  </g><g class="s1">
+    <rect x="530" y="104" width="86" height="96" rx="7" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.60"/>
+    <text class="t" x="538.0" y="117.0" font-size="7.5" font-weight="700" fill="#2a1f3d">Devices</text>
+    <rect x="537" y="123" width="72" height="22" rx="5" fill="#8fdcd5" stroke="#2a1f3d" stroke-width="2.08"/>
+    <rect x="542" y="127" width="8" height="14" rx="2" fill="#fffaf0" stroke="#2a1f3d" stroke-width="1.56"/>
+    <text class="t" x="555.0" y="137.0" font-size="7" font-weight="700" fill="#2a1f3d">Phone</text>
+    <rect x="537.0" y="152.0" width="60.0" height="7.0" rx="3.5" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.56"/><rect x="537.0" y="164.0" width="46.0" height="7.0" rx="3.5" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.56"/>
+    <g class="keys" transform="translate(0 0)"><g transform="translate(410 150)"><rect x="0" y="0" width="34" height="18" rx="4" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.34"/><text class="t" x="17.0" y="12.5" font-size="8" font-weight="700" text-anchor="middle" fill="#2a1f3d">Ctrl</text><text class="t" x="40.0" y="13.0" font-size="10" font-weight="700" fill="#2a1f3d">+</text><g class="keyV"><rect x="50" y="0" width="22" height="18" rx="4" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.34"/><text class="t" x="61.0" y="12.5" font-size="8" font-weight="700" text-anchor="middle" fill="#2a1f3d">V</text></g></g></g>
+  </g>
+  </g>
+  <path d="M376 100 L624 91 L630 214 L374 224 Z" fill="none" stroke="#2a1f3d" stroke-width="3.12" stroke-linejoin="round"/>
+  
+</g>
+<g>
+  <defs><clipPath id="pscr"><path d="M158 246 Q158 232 172 232 L258 232 Q272 232 272 246 L272 600 L158 600 Z"/></clipPath></defs>
+  <path d="M146 236 Q146 214 168 214 L262 214 Q284 214 284 236 L284 600 L146 600 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="4.55" stroke-linejoin="round"/>
+  <path d="M158 246 Q158 232 172 232 L258 232 Q272 232 272 246 L272 600 L158 600 Z" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="3.12"/>
+  <g clip-path="url(#pscr)"><g class="noteA">
+  <rect x="163" y="250" width="104" height="34" rx="7" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.60"/>
+  <g><circle cx="176.0" cy="267.0" r="7" fill="#4dbb5f" stroke="#2a1f3d" stroke-width="2.60"/><path d="M172.8 267.0 l2.4 2.4 l4.2 -4.5" stroke="#fff" stroke-width="3.12" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text class="t" x="187.0" y="264.0" font-size="7.6" font-weight="700" fill="#2a1f3d">From your computer</text>
+  <text class="t" x="187.0" y="276.0" font-size="6.8" fill="#7a4e6e">report.pdf · 2.1 MB</text>
+</g><g class="noteB">
+  <rect x="163" y="250" width="104" height="34" rx="7" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.60"/>
+  <g><circle cx="176.0" cy="267.0" r="7" fill="#4dbb5f" stroke="#2a1f3d" stroke-width="2.60"/><path d="M172.8 267.0 l2.4 2.4 l4.2 -4.5" stroke="#fff" stroke-width="3.12" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text class="t" x="187.0" y="264.0" font-size="7.6" font-weight="700" fill="#2a1f3d">From your computer</text>
+  <text class="t" x="187.0" y="276.0" font-size="6.8" fill="#7a4e6e">screenshot.png · 640 KB</text>
+</g><rect x="170.0" y="300.0" width="90.0" height="10.0" rx="5.0" fill="#8fdcd5" stroke="#2a1f3d" stroke-width="2.60"/><rect x="170.0" y="318.0" width="60.0" height="10.0" rx="5.0" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.60"/><rect x="170.0" y="336.0" width="76.0" height="10.0" rx="5.0" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.60"/></g>
+  <path d="M190 222 L240 222" fill="none" stroke="#2a1f3d" stroke-width="3.90" stroke-linecap="round"/>
+  <path d="M272 250 L272 600" stroke="#8fdcd5" stroke-width="9.10" opacity="0.8"/>
+  <rect x="122" y="286" width="34" height="28" rx="14" fill="#fffaf0" stroke="#2a1f3d" stroke-width="3.90"/><path d="M131 294 Q128 300 131 306" stroke="#ffd6a5" stroke-width="6.50" fill="none" stroke-linecap="round"/><rect x="122" y="320" width="34" height="28" rx="14" fill="#fffaf0" stroke="#2a1f3d" stroke-width="3.90"/><path d="M131 328 Q128 334 131 340" stroke="#ffd6a5" stroke-width="6.50" fill="none" stroke-linecap="round"/><rect x="122" y="354" width="34" height="28" rx="14" fill="#fffaf0" stroke="#2a1f3d" stroke-width="3.90"/><path d="M131 362 Q128 368 131 374" stroke="#ffd6a5" stroke-width="6.50" fill="none" stroke-linecap="round"/><rect x="122" y="388" width="34" height="28" rx="14" fill="#fffaf0" stroke="#2a1f3d" stroke-width="3.90"/><path d="M131 396 Q128 402 131 408" stroke="#ffd6a5" stroke-width="6.50" fill="none" stroke-linecap="round"/>
+  <path d="M282 268 Q290 246 306 250 Q318 256 316 286 Q312 330 314 370 Q318 420 336 600 L284 600 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="3.90" stroke-linejoin="round"/>
+  <path d="M312 300 Q309 340 312 380 Q316 420 332 600" stroke="#8fdcd5" stroke-width="9.10" fill="none" stroke-linecap="round" opacity="0.9"/>
+  <path d="M291 262 Q298 254 306 258" stroke="#ffd6a5" stroke-width="6.50" fill="none" stroke-linecap="round"/>
+</g>
+<g class="s1"><g class="clip"><g>
+  <rect x="586.0" y="130.0" width="24.0" height="20.0" rx="2.4" fill="#8fdcd5" stroke="#2a1f3d" stroke-width="2.08"/>
+  <path d="M586.0 145.6 L593.7 138.4 L599.2 143.2 L603.3 140.0 L610.0 146.0 L610.0 147.6 Q610.0 150.0 607.1 150.0 L588.9 150.0 Q586.0 150.0 586.0 147.6 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.08" stroke-linejoin="round"/>
+  <circle cx="604.7" cy="135.2" r="2.2" fill="#fffaf0" stroke="#2a1f3d" stroke-width="1.69"/>
+</g></g></g>
+</svg>

@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 420" width="760" height="420" role="img" aria-label="An SMS arrives on the phone and is read on the computer, which clears it on the phone too; a reply typed on the computer shows on the phone">
+<style>
+  .t { font-family: "Noto Sans", "Segoe UI", system-ui, sans-serif; }
+  .ink { fill: none; stroke: #2a1f3d; stroke-width: 4.55; stroke-linecap: round; stroke-linejoin: round; }
+  * { transform-box: view-box; }
+  @keyframes scene0 { 0%, 46.500% { opacity: 1; } 50.000%, 100% { opacity: 0; } }
+  .s0, .c0 { animation: scene0 10.0s linear infinite; }
+  @keyframes scene1 { 0%, 50.000% { opacity: 0; } 53.500%, 96.500% { opacity: 1; } 100.000%, 100% { opacity: 0; } }
+  .s1, .c1 { animation: scene1 10.0s linear infinite; }
+  @keyframes pNote { 0%, 5.000% { opacity: 0; transform: translate(0px, -14px); } 7.500% { opacity: 1; transform: translate(0px, 0px); } 23.000% { opacity: 1; transform: translate(0px, 0px); } 25.500%, 100% { opacity: 0; transform: translate(0px, 0px); } }
+  .pNote { animation: pNote 10.0s ease-out infinite; }
+  @keyframes cBadge { 0%, 7.000% { opacity: 0; transform: translate(0px, 0px); } 9.500% { opacity: 1; transform: translate(0px, 0px); } 21.000% { opacity: 1; transform: translate(0px, 0px); } 23.500%, 100% { opacity: 0; transform: translate(0px, 0px); } }
+  .cBadge { animation: cBadge 10.0s ease-out infinite; }
+  @keyframes conv { 0%, 21.000% { opacity: 0; transform: translate(0px, 0px); } 23.500% { opacity: 1; transform: translate(0px, 0px); } 100% { opacity: 1; transform: translate(0px, 0px); } }
+  .conv { animation: conv 10.0s ease-out infinite; }
+  @keyframes rowLit { 0%, 20.000% { opacity: 0; transform: translate(0px, 0px); } 22.500% { opacity: 1; transform: translate(0px, 0px); } 100% { opacity: 1; transform: translate(0px, 0px); } }
+  .rowLit { animation: rowLit 10.0s ease-out infinite; }
+  @keyframes typed { 0%, 53.000% { opacity: 0; transform: translate(0px, 0px); } 55.500% { opacity: 1; transform: translate(0px, 0px); } 70.000% { opacity: 1; transform: translate(0px, 0px); } 72.500%, 100% { opacity: 0; transform: translate(0px, 0px); } }
+  .typed { animation: typed 10.0s ease-out infinite; }
+  @keyframes sent { 0%, 71.000% { opacity: 0; transform: translate(0px, 6px); } 73.500% { opacity: 1; transform: translate(0px, 0px); } 100% { opacity: 1; transform: translate(0px, 0px); } }
+  .sent { animation: sent 10.0s ease-out infinite; }
+  @keyframes pSent { 0%, 76.000% { opacity: 0; transform: translate(0px, 6px); } 78.500% { opacity: 1; transform: translate(0px, 0px); } 100% { opacity: 1; transform: translate(0px, 0px); } }
+  .pSent { animation: pSent 10.0s ease-out infinite; }
+  @keyframes tick { 0%, 23.000% { opacity: 0; transform: translate(0px, 0px); } 25.500% { opacity: 1; transform: translate(0px, 0px); } 100% { opacity: 1; transform: translate(0px, 0px); } }
+  .tick { animation: tick 10.0s ease-out infinite; }
+  @keyframes ptr1 { 0%, 9.000% { transform: translate(590px, 196px) scale(1); } 18.500% { transform: translate(436px, 132px) scale(1); }
+                    19.500% { transform: translate(436px, 132px) scale(0.85); } 21.000%, 100% { transform: translate(436px, 132px) scale(1); } }
+  @keyframes ptr2 { 0%, 58.000% { transform: translate(560px, 150px) scale(1); } 67.500% { transform: translate(598px, 189px) scale(1); }
+                    69.000% { transform: translate(598px, 189px) scale(0.85); } 70.500%, 100% { transform: translate(598px, 189px) scale(1); } }
+  @keyframes type { 0%, 54.000% { transform: scaleX(1); } 65.000%, 100% { transform: scaleX(0); } }
+  @keyframes ping { 0%, 5.000% { opacity: 0; transform: scale(0.6); } 7.000% { opacity: 1; transform: scale(1.25); } 9.000%, 21.000% { opacity: 1; transform: scale(1); } 23.000%, 100% { opacity: 0; transform: scale(1); } }
+  .ptr1 { animation: ptr1 10.0s cubic-bezier(.45,0,.3,1) infinite; }
+  .ptr2 { animation: ptr2 10.0s cubic-bezier(.45,0,.3,1) infinite; }
+  .cover { animation: type 10.0s steps(10) infinite; transform-origin: 521.2px 191px; }
+  .pBadge { animation: ping 10.0s ease-out infinite; transform-origin: 264px 250px; }
+</style>
+<rect x="0" y="0" width="760" height="420" rx="24" fill="#efe6da"/>
+<text class="t" x="34.0" y="48.0" font-size="24" font-weight="700" fill="#2a1f3d">Messages</text>
+<g class="c0"><text class="t" x="34.0" y="76.0" font-size="15" fill="#7a4e6e">Read on the computer, read everywhere</text></g><g class="c1"><text class="t" x="34.0" y="76.0" font-size="15" fill="#7a4e6e">Reply from the keyboard</text></g>
+<g stroke="#d8c3a5" stroke-width="1.82" fill="none" opacity="0.7">
+  <path d="M60 410 L430 250"/><path d="M700 410 L520 250"/><path d="M250 410 L455 250"/>
+</g>
+<g>
+  <defs><clipPath id="scr"><path d="M376 100 L624 91 L630 214 L374 224 Z"/></clipPath></defs>
+  <path d="M352 238 L650 226 L700 266 L300 282 Z" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="4.55" stroke-linejoin="round"/>
+  <path d="M470 262 L560 258 L566 268 L466 272 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.86" stroke-linejoin="round"/>
+  <path d="M362 92 Q362 84 370 84 L630 74 Q638 74 638 82 L646 222 Q646 230 638 230 L366 240 Q358 240 358 232 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="4.55" stroke-linejoin="round"/>
+  <path d="M376 100 L624 91 L630 214 L374 224 Z" fill="#8fdcd5" stroke="#2a1f3d" stroke-width="3.12" stroke-linejoin="round"/>
+  <g clip-path="url(#scr)">
+    <path d="M378 196 L629 186 L630 214 L374 224 Z" fill="#5cc9c0" opacity="0.6"/>
+    <g class="s0"><g>
+  <rect x="392.0" y="106.0" width="222.0" height="98.0" rx="5" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.86"/>
+  <path d="M392.0 120.0 L614.0 120.0" stroke="#2a1f3d" stroke-width="1.95"/>
+  <circle cx="605.0" cy="113.0" r="2.4" fill="#ef5b4c"/><circle cx="597.0" cy="113.0" r="2.4" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.04"/>
+  <text class="t" x="400.0" y="116.5" font-size="7.5" font-weight="700" fill="#2a1f3d">Messages</text>
+</g>
+    <path d="M466 120 L466 204" stroke="#2a1f3d" stroke-width="1.82"/>
+    <rect class="rowLit" x="396" y="123" width="66" height="20" rx="4" fill="#8fdcd5"/>
+    <circle cx="405" cy="133" r="5.5" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.82"/><text class="t" x="414.0" y="131.0" font-size="7.5" font-weight="700" fill="#2a1f3d">Deniz</text><rect x="414.0" y="134.0" width="30.0" height="4.0" rx="2.0" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.04"/>
+    <g class="cBadge"><g><circle cx="456.0" cy="133.0" r="5.5" fill="#ef5b4c" stroke="#2a1f3d" stroke-width="2.08"/><text class="t" x="456.0" y="135.5" font-size="7.15" font-weight="700" text-anchor="middle" fill="#fffaf0">1</text></g></g>
+    <circle cx="405" cy="157" r="5.5" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.82"/><text class="t" x="414.0" y="155.0" font-size="7.5" font-weight="700" fill="#2a1f3d">Alex</text><rect x="414.0" y="158.0" width="24.0" height="4.0" rx="2.0" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.04"/>
+    <rect x="398.0" y="176.0" width="60.0" height="4.0" rx="2.0" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.04"/><rect x="398.0" y="186.0" width="44.0" height="4.0" rx="2.0" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.04"/>
+    <g class="conv"><text class="t" x="476.0" y="131.0" font-size="8" font-weight="700" fill="#2a1f3d">Deniz</text><path d="M470 136 L614 136" stroke="#d8c3a5" stroke-width="1.30"/>
+    <g><rect x="476.0" y="141.0" width="64.5" height="15.8" rx="7.9" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.95"/><text class="t" x="482.0" y="152.0" font-size="7.5" fill="#2a1f3d">Are you home?</text></g></g>
+    <g class="ptr1"><path transform="translate(0.0 0.0) scale(0.8)" d="M0 0 L0 20 L5 15.5 L8.5 23 L12 21.5 L8.6 14 L15 14 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.34" stroke-linejoin="round"/></g>
+  </g><g class="s1"><g>
+  <rect x="392.0" y="106.0" width="222.0" height="98.0" rx="5" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.86"/>
+  <path d="M392.0 120.0 L614.0 120.0" stroke="#2a1f3d" stroke-width="1.95"/>
+  <circle cx="605.0" cy="113.0" r="2.4" fill="#ef5b4c"/><circle cx="597.0" cy="113.0" r="2.4" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.04"/>
+  <text class="t" x="400.0" y="116.5" font-size="7.5" font-weight="700" fill="#2a1f3d">Messages</text>
+</g>
+    <path d="M466 120 L466 204" stroke="#2a1f3d" stroke-width="1.82"/>
+    <rect x="396" y="123" width="66" height="20" rx="4" fill="#8fdcd5"/>
+    <circle cx="405" cy="133" r="5.5" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.82"/><text class="t" x="414.0" y="131.0" font-size="7.5" font-weight="700" fill="#2a1f3d">Deniz</text><rect x="414.0" y="134.0" width="30.0" height="4.0" rx="2.0" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.04"/>
+    <g opacity="0"><g><circle cx="456.0" cy="133.0" r="5.5" fill="#ef5b4c" stroke="#2a1f3d" stroke-width="2.08"/><text class="t" x="456.0" y="135.5" font-size="7.15" font-weight="700" text-anchor="middle" fill="#fffaf0">1</text></g></g>
+    <circle cx="405" cy="157" r="5.5" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.82"/><text class="t" x="414.0" y="155.0" font-size="7.5" font-weight="700" fill="#2a1f3d">Alex</text><rect x="414.0" y="158.0" width="24.0" height="4.0" rx="2.0" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.04"/>
+    <rect x="398.0" y="176.0" width="60.0" height="4.0" rx="2.0" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.04"/><rect x="398.0" y="186.0" width="44.0" height="4.0" rx="2.0" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.04"/>
+    <text class="t" x="476.0" y="131.0" font-size="8" font-weight="700" fill="#2a1f3d">Deniz</text><path d="M470 136 L614 136" stroke="#d8c3a5" stroke-width="1.30"/>
+    <g><rect x="476.0" y="141.0" width="64.5" height="15.8" rx="7.9" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.95"/><text class="t" x="482.0" y="152.0" font-size="7.5" fill="#2a1f3d">Are you home?</text></g>
+    <rect x="474" y="183" width="114" height="15" rx="7.5" fill="#fffaf0" stroke="#2a1f3d" stroke-width="1.82"/>
+    <circle cx="600" cy="190.5" r="7" fill="#8fdcd5" stroke="#2a1f3d" stroke-width="1.82"/><path d="M597 190.5 L603 190.5 M600.5 187.5 L603 190.5 L600.5 193.5" stroke="#2a1f3d" stroke-width="1.82" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <g class="typed"><text class="t" x="480.0" y="194.0" font-size="7.5" fill="#2a1f3d">On my way!</text><rect class="cover" x="478" y="185" width="45.2" height="11" fill="#fffaf0"/></g>
+    <g class="sent"><g><rect x="552.8" y="160.0" width="53.2" height="15.8" rx="7.9" fill="#8fdcd5" stroke="#2a1f3d" stroke-width="1.95"/><text class="t" x="558.8" y="171.0" font-size="7.5" fill="#2a1f3d">On my way!</text></g></g>
+    <g class="ptr2"><path transform="translate(0.0 0.0) scale(0.8)" d="M0 0 L0 20 L5 15.5 L8.5 23 L12 21.5 L8.6 14 L15 14 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.34" stroke-linejoin="round"/></g>
+  </g>
+  </g>
+  <path d="M376 100 L624 91 L630 214 L374 224 Z" fill="none" stroke="#2a1f3d" stroke-width="3.12" stroke-linejoin="round"/>
+  
+</g>
+<g>
+  <defs><clipPath id="pscr"><path d="M158 246 Q158 232 172 232 L258 232 Q272 232 272 246 L272 600 L158 600 Z"/></clipPath></defs>
+  <path d="M146 236 Q146 214 168 214 L262 214 Q284 214 284 236 L284 600 L146 600 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="4.55" stroke-linejoin="round"/>
+  <path d="M158 246 Q158 232 172 232 L258 232 Q272 232 272 246 L272 600 L158 600 Z" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="3.12"/>
+  <g clip-path="url(#pscr)"><g class="s0">
+    <rect x="170.0" y="300.0" width="90.0" height="10.0" rx="5.0" fill="#8fdcd5" stroke="#2a1f3d" stroke-width="2.60"/><rect x="170.0" y="318.0" width="60.0" height="10.0" rx="5.0" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.60"/><rect x="170.0" y="336.0" width="76.0" height="10.0" rx="5.0" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.60"/>
+    <g class="pNote">
+      <rect x="163" y="250" width="104" height="34" rx="7" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.60"/>
+      <g transform="translate(176 266)"><g transform="scale(0.85)"><path d="M-8 -6 Q-8 -8 -6 -8 L6 -8 Q8 -8 8 -6 L8 3 Q8 5 6 5 L-2 5 L-6 9 L-5 5 L-6 5 Q-8 5 -8 3 Z" fill="#8fdcd5" stroke="#2a1f3d" stroke-width="2.34" stroke-linejoin="round"/></g></g>
+      <text class="t" x="188.0" y="263.0" font-size="7.6" font-weight="700" fill="#2a1f3d">Deniz</text><text class="t" x="250.0" y="263.0" font-size="6" fill="#7a4e6e">SMS</text>
+      <text class="t" x="188.0" y="276.0" font-size="6.8" fill="#7a4e6e">Are you home?</text>
+      <g class="pBadge"><g><circle cx="264.0" cy="250.0" r="6" fill="#ef5b4c" stroke="#2a1f3d" stroke-width="2.08"/><text class="t" x="264.0" y="252.7" font-size="7.800000000000001" font-weight="700" text-anchor="middle" fill="#fffaf0">1</text></g></g>
+    </g>
+  </g><g class="s1">
+    <rect x="158" y="232" width="114" height="26" fill="#fffaf0"/><path d="M158 258 L272 258" stroke="#2a1f3d" stroke-width="2.08"/>
+    <circle cx="176" cy="245" r="6.5" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.95"/><text class="t" x="188.0" y="249.0" font-size="9" font-weight="700" fill="#2a1f3d">Deniz</text>
+    <g><rect x="164.0" y="268.0" width="73.1" height="17.9" rx="8.9" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.21"/><text class="t" x="170.8" y="280.5" font-size="8.5" fill="#2a1f3d">Are you home?</text></g>
+    <g class="pSent"><g><rect x="205.7" y="296.0" width="60.3" height="17.9" rx="8.9" fill="#8fdcd5" stroke="#2a1f3d" stroke-width="2.21"/><text class="t" x="212.5" y="308.5" font-size="8.5" fill="#2a1f3d">On my way!</text></g></g>
+  </g></g>
+  <path d="M190 222 L240 222" fill="none" stroke="#2a1f3d" stroke-width="3.90" stroke-linecap="round"/>
+  <path d="M272 250 L272 600" stroke="#8fdcd5" stroke-width="9.10" opacity="0.8"/>
+  <rect x="122" y="286" width="34" height="28" rx="14" fill="#fffaf0" stroke="#2a1f3d" stroke-width="3.90"/><path d="M131 294 Q128 300 131 306" stroke="#ffd6a5" stroke-width="6.50" fill="none" stroke-linecap="round"/><rect x="122" y="320" width="34" height="28" rx="14" fill="#fffaf0" stroke="#2a1f3d" stroke-width="3.90"/><path d="M131 328 Q128 334 131 340" stroke="#ffd6a5" stroke-width="6.50" fill="none" stroke-linecap="round"/><rect x="122" y="354" width="34" height="28" rx="14" fill="#fffaf0" stroke="#2a1f3d" stroke-width="3.90"/><path d="M131 362 Q128 368 131 374" stroke="#ffd6a5" stroke-width="6.50" fill="none" stroke-linecap="round"/><rect x="122" y="388" width="34" height="28" rx="14" fill="#fffaf0" stroke="#2a1f3d" stroke-width="3.90"/><path d="M131 396 Q128 402 131 408" stroke="#ffd6a5" stroke-width="6.50" fill="none" stroke-linecap="round"/>
+  <path d="M282 268 Q290 246 306 250 Q318 256 316 286 Q312 330 314 370 Q318 420 336 600 L284 600 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="3.90" stroke-linejoin="round"/>
+  <path d="M312 300 Q309 340 312 380 Q316 420 332 600" stroke="#8fdcd5" stroke-width="9.10" fill="none" stroke-linecap="round" opacity="0.9"/>
+  <path d="M291 262 Q298 254 306 258" stroke="#ffd6a5" stroke-width="6.50" fill="none" stroke-linecap="round"/>
+</g>
+</svg>

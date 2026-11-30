@@ -25,7 +25,7 @@ Ayrıntılar için bir özelliğe tıklayın. Her şey kendi ağınızdaki kendi
 <details open>
 <summary><b>Fırlatarak gönder</b>: telefonu bilgisayara doğru itin, ekranındaki oraya gitsin</summary>
 <br>
-<p align="center"><img src="AirLink_Assets/anim/fling.tr.svg" width="760" alt="Telefonu bilgisayara doğru itmek ekranındaki fotoğrafı gönderir"></p>
+<p align="center"><img src="AirLink_Assets/anim-toon/fling.tr.svg" width="760" alt="Telefonu bilgisayara doğru itmek ekranındaki fotoğrafı gönderir"></p>
 
 Telefonu sizden uzağa, bilgisayara doğru hızlıca itmek o an baktığınız şeyi gönderir: galeride açık fotoğraf ya da video, AirLink'e paylaştığınız dosyalar ya da panodaki metin. En son kullandığınız bilgisayara gider, telefon kısa bir titreşim verir. **Ayarlar → Özellikler**'den açılır.
 </details>
@@ -33,6 +33,7 @@ Telefonu sizden uzağa, bilgisayara doğru hızlıca itmek o an baktığınız �
 <details open>
 <summary><b>Dosyalar ve aktarımlar</b>: iki cihaz arasında dosya ve klasör gönderin</summary>
 <br>
+<p align="center"><img src="AirLink_Assets/anim-toon/transfers.tr.svg" width="760" alt="Telefonun kartına sürüklenen dosya telefona gider"></p>
 
 - Dosyaları bir cihazın üzerine sürükleyin, telefonun paylaşım menüsünü ya da Explorer, Dolphin veya GNOME Dosyalar'daki **AirLink ile gönder** sağ tık seçeneğini kullanın.
 - Tepsi panelinde **Ctrl+V** kopyaladığınızı (dosyaları, yoksa metni) seçili cihaza gönderir; dosyalar panelin üzerine de bırakılabilir.
@@ -46,6 +47,7 @@ Telefonu sizden uzağa, bilgisayara doğru hızlıca itmek o an baktığınız �
 <details>
 <summary><b>Telefon dosyaları ve galeri</b>: telefonun depolaması bilgisayarda, bir dosya yöneticisindeki gibi</summary>
 <br>
+<p align="center"><img src="AirLink_Assets/anim-toon/phonefiles.tr.svg" width="760" alt="Telefonun fotoğrafları indirilir, telefona dosya yüklenir"></p>
 
 - **Dosyalar** telefonun depolamasında gezinir: klasörler, fotoğraf ve videoların küçük resimleri, liste ya da ızgara, istenirse gizli dosyalar.
 - Bir dosyaya tıklayınca bilgisayarda açılır (önce indirilir). İndirme, yükleme (düğmeyle ya da sürükle bırakla), yeniden adlandırma, silme ve yeni klasör; birden çok öğe birlikte seçilebilir.
@@ -59,6 +61,7 @@ Telefonu sizden uzağa, bilgisayara doğru hızlıca itmek o an baktığınız �
 <details>
 <summary><b>Klasör eşitleme</b>: bir bilgisayar klasörü ile bir telefon klasörü, iki yönde aynı</summary>
 <br>
+<p align="center"><img src="AirLink_Assets/anim-toon/sync.tr.svg" width="760" alt="Telefonda ve bilgisayarda aynı tutulan bir klasör"></p>
 
 **Dosyalar**'da bir klasörü açıp eşitle düğmesine basın, sonra bilgisayarda bir klasör seçin. Telefon bağlıyken yeni, değişen ve silinen dosyalar dakikada bir karşıya geçer.
 
@@ -71,6 +74,8 @@ Telefonu sizden uzağa, bilgisayara doğru hızlıca itmek o an baktığınız �
 <details>
 <summary><b>Kumanda: dokunmatik yüzey, sunum ve oyun kumandası</b>: telefon bilgisayarı yönetir</summary>
 <br>
+<p align="center"><img src="AirLink_Assets/anim-toon/remote.tr.svg" width="760" alt="Dokunmatik yüzey ve sunum kumandası olarak telefon"></p>
+<p align="center"><img src="AirLink_Assets/anim-toon/gamepad.tr.svg" width="760" alt="Oyun kumandası olarak telefon"></p>
 
 Bir bilgisayarın kartındaki **Kumanda** telefonu onun şunu yapar:
 
@@ -95,6 +100,7 @@ Güvenilir telefon hemen bağlanır; diğerleri için önce bilgisayarda onay is
 <details>
 <summary><b>Mesajlar</b>: SMS ve fotoğraflı mesajlar bilgisayarda</summary>
 <br>
+<p align="center"><img src="AirLink_Assets/anim-toon/messages.tr.svg" width="760" alt="Bir mesaj bilgisayarda okunur ve yanıtlanır"></p>
 
 - Konuşmaları okuyun, yeni mesaj yazın ve alıcıyı kişilerinizden seçin.
 - MMS resimleri konuşmada görünür; tıklayınca büyük hali açılır.
@@ -106,6 +112,7 @@ Güvenilir telefon hemen bağlanır; diğerleri için önce bilgisayarda onay is
 <details>
 <summary><b>Aramalar</b>: aramaları bilgisayardan yanıtlayın ve yönetin</summary>
 <br>
+<p align="center"><img src="AirLink_Assets/anim-toon/calls.tr.svg" width="760" alt="Bir arama bilgisayardan yanıtlanır"></p>
 
 - Çalan arama bilgisayarda görünür: yanıtlayın, reddedin ya da mesajla reddedin.
 - Görüşmede: kapatma, bekletme, sessize alma, tuş takımı, hoparlör, Bluetooth ya da ahize ve ses düzeyi. Tepsi panelinin çağrılar sekmesi küçük bir arama ekranına dönüşür.
@@ -118,6 +125,8 @@ Güvenilir telefon hemen bağlanır; diğerleri için önce bilgisayarda onay is
 <details>
 <summary><b>Bildirimler, pil ve telefonu bul</b></summary>
 <br>
+<p align="center"><img src="AirLink_Assets/anim-toon/alerts.tr.svg" width="760" alt="Bilgisayarda yanıtlanan bildirim, pil uyarısı ve telefonu bul"></p>
+<p align="center"><img src="AirLink_Assets/anim-toon/lock.tr.svg" width="760" alt="Telefon uzaklaşınca bilgisayar kilitlenir"></p>
 
 - Telefonun bildirimleri bilgisayarda görünür; oradan kapatılabilir ya da yanıtlanabilir.
 - Telefonun pili ve şarj durumu kartında görünür. Pil %20'nin ve %10'un altına inince ya da şarjda dolunca bilgisayar haber verir.
@@ -131,6 +140,7 @@ Güvenilir telefon hemen bağlanır; diğerleri için önce bilgisayarda onay is
 <details>
 <summary><b>Telefon ekranı ve uygulamaları</b>: telefon bilgisayarda, bilgisayar telefonda</summary>
 <br>
+<p align="center"><img src="AirLink_Assets/anim-toon/screen.tr.svg" width="760" alt="Telefonun ekranı ve kendi penceresinde bir uygulama bilgisayarda"></p>
 
 - Telefonun ekranı bilgisayarda bir pencerede; dokunma ve kaydırma, Geri, Ana ekran, Son uygulamalar ve sesiyle.
 - **Telefon uygulamaları bilgisayarda** (gelişmiş mod): telefonun listesinden herhangi bir uygulamayı kendi penceresinde açın; fare, klavye ve tekerlekle, telefonun kendi ekranı başka bir şey gösterirken. Bir uygulamaya sağ tıklayıp bilgisayarın menüsüne ya da masaüstüne ekleyin.
@@ -143,6 +153,7 @@ Güvenilir telefon hemen bağlanır; diğerleri için önce bilgisayarda onay is
 <details>
 <summary><b>Bulut sürücüleri</b> (Linux ve Windows): OneDrive, Dropbox ve Google Drive</summary>
 <br>
+<p align="center"><img src="AirLink_Assets/anim-toon/cloud.tr.svg" width="760" alt="Bağlanan bulut sürücüsü ve ondan açılan dosya"></p>
 
 - Her hesap sağlayıcısının simgesiyle kendi sekmesinde: gezinme, arama, indirme, yükleme (dosya ve klasör, parçalar hâlinde), klasör oluşturma, yeniden adlandırma, silme ve bir dosyayı doğrudan eşleşmiş bir cihaza gönderme.
 - **Bağla** sürücüyü Dolphin'de, GNOME Dosyalar'da ya da Explorer'da gösterir. Dosyalar yalnızca açılınca indirilir, önizlemeler sürücünün kendisinden gelir.
@@ -154,6 +165,8 @@ Güvenilir telefon hemen bağlanır; diğerleri için önce bilgisayarda onay is
 <details>
 <summary><b>Tepsi paneli, pano ve diğerleri</b></summary>
 <br>
+<p align="center"><img src="AirLink_Assets/anim-toon/tray.tr.svg" width="760" alt="Tepsi paneli"></p>
+<p align="center"><img src="AirLink_Assets/anim-toon/clipboard.tr.svg" width="760" alt="Ortak pano"></p>
 
 - **Tepsi paneli**: cihazlarınız ve eylemleri, telefonun medyası; bildirimler, mesajlar, aramalar, rehber ve her bulut sürücüsü için sekmeler. Dosya sürüklerken açık kalır.
 - **Pano**: kopyaladığınız güvenilir cihazlara gider (ya da yalnızca düğmeyle); geçmişi tutulur; kopyalanan şifreler önce sorar ve gizli görünür.

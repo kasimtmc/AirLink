@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 64 760 356" width="760" height="356" role="img" aria-label="A finger drawing on the phone moves the computer's pointer and a tap clicks; in presenter mode Next turns the slide while the timer runs">
+<style>
+  .t { font-family: "Noto Sans", "Segoe UI", system-ui, sans-serif; }
+  .ink { fill: none; stroke: #2a1f3d; stroke-width: 4.55; stroke-linecap: round; stroke-linejoin: round; }
+  * { transform-box: view-box; }
+  @keyframes scene0 { 0%, 46.500% { opacity: 1; } 50.000%, 100% { opacity: 0; } }
+  .s0, .c0 { animation: scene0 10.0s linear infinite; }
+  @keyframes scene1 { 0%, 50.000% { opacity: 0; } 53.500%, 96.500% { opacity: 1; } 100.000%, 100% { opacity: 0; } }
+  .s1, .c1 { animation: scene1 10.0s linear infinite; }
+  @keyframes fingerGo { 0% { transform: translate(180.0px, 376.0px); } 7.000% { transform: translate(180.0px, 376.0px); } 8.438% { transform: translate(189.9px, 374.3px); } 9.875% { transform: translate(199.2px, 371.8px); } 11.312% { transform: translate(208.2px, 367.9px); } 12.750% { transform: translate(215.7px, 362.0px); } 14.188% { transform: translate(220.3px, 353.5px); } 15.625% { transform: translate(220.8px, 343.8px); } 17.062% { transform: translate(218.7px, 334.0px); } 18.500% { transform: translate(215.6px, 325.0px); } 19.938% { transform: translate(212.1px, 316.0px); } 21.375% { transform: translate(208.8px, 306.8px); } 22.812% { transform: translate(206.7px, 297.1px); } 24.250% { transform: translate(207.6px, 287.4px); } 25.687% { transform: translate(212.9px, 279.5px); } 27.125% { transform: translate(221.2px, 274.6px); } 28.562% { transform: translate(230.8px, 271.6px); } 30.000% { transform: translate(240.0px, 270.0px); } 100% { transform: translate(240.0px, 270.0px); } }
+  @keyframes pointerGo { 0% { transform: translate(434.0px, 196.7px); } 7.000% { transform: translate(434.0px, 196.7px); } 8.438% { transform: translate(453.7px, 195.5px); } 9.875% { transform: translate(472.4px, 193.7px); } 11.312% { transform: translate(490.3px, 190.9px); } 12.750% { transform: translate(505.4px, 186.7px); } 14.188% { transform: translate(514.6px, 180.5px); } 15.625% { transform: translate(515.6px, 173.5px); } 17.062% { transform: translate(511.4px, 166.5px); } 18.500% { transform: translate(505.1px, 160.0px); } 19.938% { transform: translate(498.2px, 153.5px); } 21.375% { transform: translate(491.7px, 146.9px); } 22.812% { transform: translate(487.5px, 139.9px); } 24.250% { transform: translate(489.2px, 133.0px); } 25.687% { transform: translate(499.9px, 127.3px); } 27.125% { transform: translate(516.3px, 123.7px); } 28.562% { transform: translate(535.6px, 121.6px); } 30.000% { transform: translate(554.0px, 120.4px); } 100% { transform: translate(554.0px, 120.4px); } }
+  @keyframes trace { 0%, 7.000% { stroke-dashoffset: 100; } 30.000%, 100% { stroke-dashoffset: 0; } }
+  @keyframes press { 0%, 33.500% { transform: scale(1); } 35.000% { transform: scale(0.9); } 37.000%, 100% { transform: scale(1); } }
+  @keyframes ripple { 0%, 35.000% { opacity: 0; transform: scale(0.3); } 35.500% { opacity: 1; transform: scale(0.4); } 41.000%, 100% { opacity: 0; transform: scale(1.6); } }
+  @keyframes picked { 0%, 35.000% { opacity: 0; } 36.000%, 100% { opacity: 1; } }
+  @keyframes fingerIn { 0%, 2.000% { opacity: 0; } 5.000%, 100% { opacity: 1; } }
+  @keyframes tapNext { 0%, 55.000% { opacity: 0; transform: translate(14px, 30px); } 61.000% { opacity: 1; transform: translate(0px, 0px) scale(1); }
+                       65.000% { transform: translate(0px, 0px) scale(0.92); } 67.500% { opacity: 1; transform: translate(0px, 0px) scale(1); }
+                       73.000%, 100% { opacity: 0; transform: translate(14px, 30px); } }
+  @keyframes btnLit { 0%, 64.500% { fill: #8fdcd5; } 65.000%, 68.000% { fill: #5cc9c0; } 70.000%, 100% { fill: #8fdcd5; } }
+  @keyframes ripple2 { 0%, 65.000% { opacity: 0; transform: scale(0.3); } 65.500% { opacity: 1; transform: scale(0.4); } 71.000%, 100% { opacity: 0; transform: scale(1.6); } }
+  @keyframes slideOut { 0%, 66.000% { transform: translate(0px, 0px); } 70.500%, 100% { transform: translate(-250px, 0px); } }
+  @keyframes slideIn { 0%, 66.000% { transform: translate(250px, 0px); } 70.500%, 100% { transform: translate(0px, 0px); } }
+  @keyframes num1 { 0%, 66.000% { opacity: 1; } 67.000%, 100% { opacity: 0; } }
+  @keyframes num2 { 0%, 66.000% { opacity: 0; } 67.000%, 100% { opacity: 1; } }
+  @keyframes grow { 0%, 70.000% { transform: scaleY(0); } 77.000%, 100% { transform: scaleY(1); } }
+  .fingerGo { animation: fingerGo 10.0s linear infinite; }
+  .fingerIn { animation: fingerIn 10.0s linear infinite; }
+  .pointerGo { animation: pointerGo 10.0s linear infinite; }
+  .trace { stroke-dasharray: 100; animation: trace 10.0s linear infinite; }
+  .press { animation: press 10.0s ease-in-out infinite; transform-origin: 240.0px 270.0px; }
+  .ripple { animation: ripple 10.0s ease-out infinite; transform-origin: 240.0px 270.0px; }
+  .rippleS { animation: ripple 10.0s ease-out infinite; transform-origin: 554.0px 120.4px; }
+  .picked { animation: picked 10.0s linear infinite; }
+  .tapNext { animation: tapNext 10.0s ease-in-out infinite; transform-origin: 242px 388px; }
+  .btnLit { animation: btnLit 10.0s linear infinite; }
+  .ripple2 { animation: ripple2 10.0s ease-out infinite; transform-origin: 242px 388px; }
+  .slideOut { animation: slideOut 10.0s cubic-bezier(.5,0,.3,1) infinite; }
+  .slideIn { animation: slideIn 10.0s cubic-bezier(.5,0,.3,1) infinite; }
+  .num1 { animation: num1 10.0s linear infinite; }
+  .num2 { animation: num2 10.0s linear infinite; }
+  .grow { animation: grow 10.0s ease-out infinite; transform-origin: 0px 196px; }
+  @keyframes sec0 { 0%, 50.000% { opacity: 0; } 50.010%, 60.000% { opacity: 1; } 60.010%, 100% { opacity: 0; } }
+  .sec0 { animation: sec0 10.0s step-end infinite; }
+  @keyframes sec1 { 0%, 60.000% { opacity: 0; } 60.010%, 70.000% { opacity: 1; } 70.010%, 100% { opacity: 0; } }
+  .sec1 { animation: sec1 10.0s step-end infinite; }
+  @keyframes sec2 { 0%, 70.000% { opacity: 0; } 70.010%, 80.000% { opacity: 1; } 80.010%, 100% { opacity: 0; } }
+  .sec2 { animation: sec2 10.0s step-end infinite; }
+  @keyframes sec3 { 0%, 80.000% { opacity: 0; } 80.010%, 90.000% { opacity: 1; } 90.010%, 100% { opacity: 0; } }
+  .sec3 { animation: sec3 10.0s step-end infinite; }
+  @keyframes sec4 { 0%, 90.000% { opacity: 0; } 90.010%, 100.000% { opacity: 1; } 100.010%, 100% { opacity: 0; } }
+  .sec4 { animation: sec4 10.0s step-end infinite; }
+  .pressAt0 { animation: press 10.0s ease-in-out infinite; transform-box: fill-box; transform-origin: 30% 0%; }
+</style>
+<rect x="0" y="64" width="760" height="356" rx="24" fill="#efe6da"/>
+
+<g stroke="#d8c3a5" stroke-width="1.82" fill="none" opacity="0.7">
+  <path d="M60 410 L430 250"/><path d="M700 410 L520 250"/><path d="M250 410 L455 250"/>
+</g>
+<g>
+  <defs><clipPath id="scr"><path d="M376 100 L624 91 L630 214 L374 224 Z"/></clipPath></defs>
+  <path d="M352 238 L650 226 L700 266 L300 282 Z" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="4.55" stroke-linejoin="round"/>
+  <path d="M470 262 L560 258 L566 268 L466 272 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.86" stroke-linejoin="round"/>
+  <path d="M362 92 Q362 84 370 84 L630 74 Q638 74 638 82 L646 222 Q646 230 638 230 L366 240 Q358 240 358 232 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="4.55" stroke-linejoin="round"/>
+  <path d="M376 100 L624 91 L630 214 L374 224 Z" fill="#8fdcd5" stroke="#2a1f3d" stroke-width="3.12" stroke-linejoin="round"/>
+  <g clip-path="url(#scr)">
+    <path d="M378 196 L629 186 L630 214 L374 224 Z" fill="#5cc9c0" opacity="0.6"/>
+    <g class="s0">
+    <g opacity="0.9"><g>
+  <path d="M538.0 113.0 Q538.0 110.4 540.4 110.4 L549.4 110.4 L552.4 113.9 L565.6 113.9 Q568.0 113.9 568.0 116.1 L568.0 130.2 Q568.0 132.4 565.0 132.4 L541.0 132.4 Q538.0 132.4 538.0 130.2 Z" fill="#8fdcd5" stroke="#2a1f3d" stroke-width="2.34" stroke-linejoin="round"/>
+  <path d="M538.0 117.0 L568.0 117.0" stroke="#2a1f3d" stroke-width="1.69" opacity="0.5"/>
+</g><text class="t" x="553.0" y="144.4" font-size="7" font-weight="700" text-anchor="middle" fill="#2a1f3d">Photos</text></g>
+    <g opacity="0.9"><g>
+  <path d="M590.0 111.2 Q590.0 108.4 592.2 108.4 L605.4 108.4 L612.0 115.0 L612.0 133.6 Q612.0 136.4 609.8 136.4 L592.2 136.4 Q590.0 136.4 590.0 133.6 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.08" stroke-linejoin="round"/>
+  <path d="M605.4 108.4 L605.4 115.0 L612.0 115.0" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="2.08" stroke-linejoin="round"/>
+  <line x1="594.0" y1="121.0" x2="608.0" y2="121.0" stroke="#d8c3a5" stroke-width="1.69" stroke-linecap="round"/><line x1="594.0" y1="125.2" x2="608.0" y2="125.2" stroke="#d8c3a5" stroke-width="1.69" stroke-linecap="round"/><line x1="594.0" y1="129.4" x2="608.0" y2="129.4" stroke="#d8c3a5" stroke-width="1.69" stroke-linecap="round"/>
+  <rect x="594.0" y="113.4" width="6.6" height="3.9" rx="2" fill="#ef5b4c" stroke="#2a1f3d" stroke-width="1.30"/>
+</g><g>
+  <rect x="586.0" y="146.4" width="30.0" height="22.0" rx="2.6" fill="#8fdcd5" stroke="#2a1f3d" stroke-width="2.08"/>
+  <path d="M586.0 163.6 L595.6 155.6 L602.5 160.9 L607.6 157.4 L616.0 164.0 L616.0 165.8 Q616.0 168.4 612.4 168.4 L589.6 168.4 Q586.0 168.4 586.0 165.8 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.08" stroke-linejoin="round"/>
+  <circle cx="609.4" cy="152.1" r="2.4" fill="#fffaf0" stroke="#2a1f3d" stroke-width="1.69"/>
+</g></g>
+    <rect class="picked" x="532.0" y="105.4" width="42" height="44" rx="6" fill="#5cc9c0" opacity="0.5" stroke="#2a1f3d" stroke-width="1.82" stroke-dasharray="3 2"/>
+    <path class="trace" pathLength="100" d="M434.0 196.7 C638.0 186.6 374.0 129.0 554.0 120.4" fill="none" stroke="#7a4e6e" stroke-width="2.60" stroke-linecap="round" stroke-dasharray="100" opacity="0.6"/>
+    <circle class="rippleS" cx="554.0" cy="120.4" r="12" fill="none" stroke="#2a1f3d" stroke-width="2.60"/>
+    <g class="pointerGo"><path transform="translate(0.0 0.0) scale(0.9)" d="M0 0 L0 20 L5 15.5 L8.5 23 L12 21.5 L8.6 14 L15 14 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.34" stroke-linejoin="round"/></g>
+  </g><g class="s1">
+    <rect x="370" y="88" width="270" height="140" fill="#2a1f3d" opacity="0.85"/>
+    <g class="slideOut"><rect x="391" y="106" width="226" height="102" rx="3" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.60"/><rect x="404.0" y="116.0" width="120.0" height="9.0" rx="4.5" fill="#2a1f3d" stroke="#2a1f3d" stroke-width="0.00"/><rect x="404.0" y="132.0" width="80.0" height="6.0" rx="3.0" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="0.00"/><g>
+  <rect x="470.0" y="146.0" width="70.0" height="50.0" rx="6.0" fill="#8fdcd5" stroke="#2a1f3d" stroke-width="2.34"/>
+  <path d="M470.0 185.0 L492.4 167.0 L508.5 179.0 L520.4 171.0 L540.0 186.0 L540.0 190.0 Q540.0 196.0 531.6 196.0 L478.4 196.0 Q470.0 196.0 470.0 190.0 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.34" stroke-linejoin="round"/>
+  <circle cx="524.6" cy="159.0" r="5.5" fill="#fffaf0" stroke="#2a1f3d" stroke-width="1.82"/>
+</g>
+      <rect x="404.0" y="150.0" width="54.0" height="6.0" rx="3.0" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="0.00"/><rect x="404.0" y="162.0" width="46.0" height="6.0" rx="3.0" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="0.00"/><rect x="404.0" y="174.0" width="50.0" height="6.0" rx="3.0" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="0.00"/></g>
+    <g class="slideIn"><rect x="391" y="106" width="226" height="102" rx="3" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.60"/><rect x="404.0" y="116.0" width="100.0" height="9.0" rx="4.5" fill="#2a1f3d" stroke="#2a1f3d" stroke-width="0.00"/>
+      <path d="M408 198 L600 198" stroke="#2a1f3d" stroke-width="2.34"/>
+      <rect class="grow" x="420" y="166" width="22" height="30" rx="2" fill="#8fdcd5" stroke="#2a1f3d" stroke-width="2.08" style="animation-delay: 0.00s"/><rect class="grow" x="454" y="148" width="22" height="48" rx="2" fill="#5cc9c0" stroke="#2a1f3d" stroke-width="2.08" style="animation-delay: 0.12s"/><rect class="grow" x="488" y="156" width="22" height="40" rx="2" fill="#8fdcd5" stroke="#2a1f3d" stroke-width="2.08" style="animation-delay: 0.24s"/><rect class="grow" x="522" y="134" width="22" height="62" rx="2" fill="#f6ae5b" stroke="#2a1f3d" stroke-width="2.08" style="animation-delay: 0.36s"/><rect class="grow" x="556" y="142" width="22" height="54" rx="2" fill="#4dbb5f" stroke="#2a1f3d" stroke-width="2.08" style="animation-delay: 0.48s"/></g>
+  </g>
+  </g>
+  <path d="M376 100 L624 91 L630 214 L374 224 Z" fill="none" stroke="#2a1f3d" stroke-width="3.12" stroke-linejoin="round"/>
+  
+</g>
+<g>
+  <defs><clipPath id="pscr"><path d="M158 246 Q158 232 172 232 L258 232 Q272 232 272 246 L272 600 L158 600 Z"/></clipPath></defs>
+  <path d="M146 236 Q146 214 168 214 L262 214 Q284 214 284 236 L284 600 L146 600 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="4.55" stroke-linejoin="round"/>
+  <path d="M158 246 Q158 232 172 232 L258 232 Q272 232 272 246 L272 600 L158 600 Z" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="3.12"/>
+  <g clip-path="url(#pscr)"><g class="s0">
+    <rect x="163" y="244" width="104" height="190" rx="10" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.60"/>
+    <text class="t" x="215.0" y="258.0" font-size="7.5" font-weight="700" text-anchor="middle" fill="#7a4e6e">Touchpad</text>
+    <path class="trace" pathLength="100" d="M180.0 376.0 C282.0 362.0 150.0 282.0 240.0 270.0" fill="none" stroke="#5cc9c0" stroke-width="6.50" stroke-linecap="round" stroke-dasharray="100"/>
+    <circle class="ripple" cx="240.0" cy="270.0" r="13" fill="none" stroke="#2a1f3d" stroke-width="3.12"/>
+  </g><g class="s1">
+    <rect x="163" y="244" width="104" height="190" rx="10" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.60"/>
+    <g class="sec0"><text class="t" x="215.0" y="268.0" font-size="20" font-weight="700" text-anchor="middle" fill="#2a1f3d">12:04</text></g><g class="sec1"><text class="t" x="215.0" y="268.0" font-size="20" font-weight="700" text-anchor="middle" fill="#2a1f3d">12:05</text></g><g class="sec2"><text class="t" x="215.0" y="268.0" font-size="20" font-weight="700" text-anchor="middle" fill="#2a1f3d">12:06</text></g><g class="sec3"><text class="t" x="215.0" y="268.0" font-size="20" font-weight="700" text-anchor="middle" fill="#2a1f3d">12:07</text></g><g class="sec4"><text class="t" x="215.0" y="268.0" font-size="20" font-weight="700" text-anchor="middle" fill="#2a1f3d">12:08</text></g>
+    <g class="num1"><text class="t" x="215.0" y="284.0" font-size="8" text-anchor="middle" fill="#7a4e6e">Slide 1 / 12</text></g>
+    <g class="num2"><text class="t" x="215.0" y="284.0" font-size="8" text-anchor="middle" fill="#7a4e6e">Slide 2 / 12</text></g>
+    <rect x="170" y="292" width="90" height="28" rx="10" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.60"/>
+    <text class="t" x="219.0" y="310.0" font-size="9" font-weight="700" text-anchor="middle" fill="#2a1f3d">Previous</text>
+    <path d="M182 306 L178 306 M181 302 L177 306 L181 310" stroke="#2a1f3d" stroke-width="2.60" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect class="btnLit" x="170" y="328" width="90" height="74" rx="12" fill="#8fdcd5" stroke="#2a1f3d" stroke-width="3.12"/>
+    <text class="t" x="215.0" y="356.0" font-size="13" font-weight="700" text-anchor="middle" fill="#2a1f3d">Next</text>
+    <path d="M205 370 L223 370 M217 364 L223 370 L217 376" stroke="#2a1f3d" stroke-width="3.38" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle class="ripple2" cx="242" cy="388" r="16" fill="none" stroke="#2a1f3d" stroke-width="3.12"/>
+  </g></g>
+  <path d="M190 222 L240 222" fill="none" stroke="#2a1f3d" stroke-width="3.90" stroke-linecap="round"/>
+  <path d="M272 250 L272 600" stroke="#8fdcd5" stroke-width="9.10" opacity="0.8"/>
+  <rect x="122" y="286" width="34" height="28" rx="14" fill="#fffaf0" stroke="#2a1f3d" stroke-width="3.90"/><path d="M131 294 Q128 300 131 306" stroke="#ffd6a5" stroke-width="6.50" fill="none" stroke-linecap="round"/><rect x="122" y="320" width="34" height="28" rx="14" fill="#fffaf0" stroke="#2a1f3d" stroke-width="3.90"/><path d="M131 328 Q128 334 131 340" stroke="#ffd6a5" stroke-width="6.50" fill="none" stroke-linecap="round"/><rect x="122" y="354" width="34" height="28" rx="14" fill="#fffaf0" stroke="#2a1f3d" stroke-width="3.90"/><path d="M131 362 Q128 368 131 374" stroke="#ffd6a5" stroke-width="6.50" fill="none" stroke-linecap="round"/><rect x="122" y="388" width="34" height="28" rx="14" fill="#fffaf0" stroke="#2a1f3d" stroke-width="3.90"/><path d="M131 396 Q128 402 131 408" stroke="#ffd6a5" stroke-width="6.50" fill="none" stroke-linecap="round"/>
+  <path d="M282 268 Q290 246 306 250 Q318 256 316 286 Q312 330 314 370 Q318 420 336 600 L284 600 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="3.90" stroke-linejoin="round"/>
+  <path d="M312 300 Q309 340 312 380 Q316 420 332 600" stroke="#8fdcd5" stroke-width="9.10" fill="none" stroke-linecap="round" opacity="0.9"/>
+  <path d="M291 262 Q298 254 306 258" stroke="#ffd6a5" stroke-width="6.50" fill="none" stroke-linecap="round"/>
+</g>
+<g class="s0"><g class="fingerIn"><g class="fingerGo"><g class="pressAt0"><g transform="translate(0.0 0.0) scale(0.9)">
+  <path d="M-11 4 Q-12 -12 0 -13 Q12 -12 11 4 L16 60 L-6 64 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="3.90" stroke-linejoin="round"/>
+  <path d="M-5 -6 Q0 -9 5 -6" stroke="#ffd6a5" stroke-width="5.20" fill="none" stroke-linecap="round"/>
+</g></g></g></g></g>
+<g class="s1"><g class="tapNext"><g transform="translate(242.0 388.0) scale(0.9)">
+  <path d="M-11 4 Q-12 -12 0 -13 Q12 -12 11 4 L16 60 L-6 64 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="3.90" stroke-linejoin="round"/>
+  <path d="M-5 -6 Q0 -9 5 -6" stroke="#ffd6a5" stroke-width="5.20" fill="none" stroke-linecap="round"/>
+</g></g></g>
+</svg>

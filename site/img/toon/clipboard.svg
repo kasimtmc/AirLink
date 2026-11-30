@@ -1,0 +1,161 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 64 760 356" width="760" height="356" role="img" aria-label="Text copied on the phone is pasted on the computer with Ctrl+V; in the clipboard history a copied password asks before it is sent">
+<style>
+  .t { font-family: "Noto Sans", "Segoe UI", system-ui, sans-serif; }
+  .ink { fill: none; stroke: #2a1f3d; stroke-width: 4.55; stroke-linecap: round; stroke-linejoin: round; }
+  * { transform-box: view-box; }
+  @keyframes scene0 { 0%, 46.500% { opacity: 1; } 50.000%, 100% { opacity: 0; } }
+  .s0, .c0 { animation: scene0 10.0s linear infinite; }
+  @keyframes scene1 { 0%, 50.000% { opacity: 0; } 53.500%, 96.500% { opacity: 1; } 100.000%, 100% { opacity: 0; } }
+  .s1, .c1 { animation: scene1 10.0s linear infinite; }
+  @keyframes selA { 0%, 3.000% { opacity: 0; } 6.000%, 100% { opacity: 1; } }
+  @keyframes bubble { 0%, 6.000% { opacity: 0; transform: translate(0px, 4px); } 8.500% { opacity: 1; transform: translate(0px, 0px); } 16.000% { opacity: 1; } 18.000%, 100% { opacity: 0; } }
+  @keyframes tap { 0%, 7.000% { opacity: 0; transform: translate(40px, 60px); } 11.000% { opacity: 1; transform: translate(0px, 0px); } 12.000% { opacity: 1; transform: translate(0px, 2px); } 13.000% { opacity: 1; transform: translate(0px, 0px); } 16.000%, 100% { opacity: 0; transform: translate(40px, 60px); } }
+  @keyframes fly { 0%, 15.000% { opacity: 0; transform: translate(0px, 0px) scale(1.3); } 16.000% { opacity: 1; transform: translate(0px, 0px) scale(1.3); } 26.000% { opacity: 1; transform: translate(282px, -134px) scale(0.8); } 28.000%, 100% { opacity: 0; transform: translate(282px, -134px) scale(0.8); } }
+  @keyframes keysA { 0%, 27.000% { opacity: 0; transform: translate(0px, 6px); } 30.000% { opacity: 1; transform: translate(0px, 0px); } 40.000% { opacity: 1; } 43.000%, 100% { opacity: 0; } }
+  @keyframes keyVA { 0%, 32.000% { transform: translate(0px, 0px); } 33.000% { transform: translate(0px, 3px); } 35.000%, 100% { transform: translate(0px, 0px); } }
+  @keyframes paste { 0%, 33.000% { opacity: 0; transform: translate(-6px, 0px); } 35.500%, 100% { opacity: 1; transform: translate(0px, 0px); } }
+  @keyframes pasteLit { 0%, 33.000% { opacity: 0; } 34.000% { opacity: 1; } 43.000%, 100% { opacity: 0; } }
+  @keyframes caret { 0%, 33.000% { transform: translate(0px, 0px); } 35.500%, 100% { transform: translate(61.2px, 0px); } }
+  @keyframes hist { 0%, 52.000% { opacity: 0; transform: translate(0px, 8px); } 55.000%, 100% { opacity: 1; transform: translate(0px, 0px); } }
+  @keyframes newRow { 0%, 59.000% { opacity: 0; transform: translate(0px, -6px); } 62.000%, 100% { opacity: 1; transform: translate(0px, 0px); } }
+  @keyframes askRow { 0%, 65.000% { opacity: 0; } 68.000% { opacity: 1; } 81.000% { opacity: 1; } 83.000%, 100% { opacity: 0; } }
+  @keyframes ptrB { 0%, 68.000% { transform: translate(0px, 0px); } 77.000% { transform: translate(-58.7px, -32px); } 86.000% { transform: translate(-58.7px, -32px); } 93.000%, 100% { transform: translate(-10px, 0px); } }
+  @keyframes pressB { 0%, 78.000% { transform: scale(1); } 79.000% { transform: scale(0.8); } 80.500%, 100% { transform: scale(1); } }
+  @keyframes yesLit { 0%, 78.500% { fill: #fffaf0; } 79.500%, 100% { fill: #4dbb5f; } }
+  @keyframes sent { 0%, 82.000% { opacity: 0; transform: scale(0.4); } 84.500%, 100% { opacity: 1; transform: scale(1); } }
+  @keyframes flyB { 0%, 83.000% { opacity: 0; transform: translate(0px, 0px) scale(0.8); } 84.000% { opacity: 1; transform: translate(0px, 0px) scale(0.8); } 91.000% { opacity: 1; transform: translate(-280px, 132px) scale(1.2); } 92.500%, 100% { opacity: 0; transform: translate(-280px, 132px) scale(1.2); } }
+  @keyframes noteB { 0%, 91.000% { opacity: 0; transform: translate(0px, -12px); } 93.500%, 100% { opacity: 1; transform: translate(0px, 0px); } }
+  .selA { animation: selA 10.0s linear infinite; }
+  .bubble { animation: bubble 10.0s ease-out infinite; }
+  .tap { animation: tap 10.0s cubic-bezier(.4,0,.3,1) infinite; }
+  .fly { animation: fly 10.0s cubic-bezier(.4,0,.3,1) infinite; transform-origin: 215px 300px; }
+  .keysA { animation: keysA 10.0s ease-out infinite; }
+  .keyVA { animation: keyVA 10.0s linear infinite; }
+  .paste { animation: paste 10.0s ease-out infinite; }
+  .pasteLit { animation: pasteLit 10.0s linear infinite; }
+  .caret { animation: caret 10.0s ease-out infinite; }
+  .hist { animation: hist 10.0s ease-out infinite; }
+  .newRow { animation: newRow 10.0s ease-out infinite; }
+  .askRow { animation: askRow 10.0s linear infinite; }
+  .ptrB { animation: ptrB 10.0s cubic-bezier(.45,0,.3,1) infinite; }
+  .pressB { animation: pressB 10.0s linear infinite; transform-origin: 600px 188px; }
+  .yesLit { animation: yesLit 10.0s linear infinite; }
+  .sent { animation: sent 10.0s ease-out infinite; transform-origin: 580px 128px; }
+  .flyB { animation: flyB 10.0s cubic-bezier(.4,0,.3,1) infinite; transform-origin: 495px 128px; }
+  .noteB { animation: noteB 10.0s ease-out infinite; }
+</style>
+<rect x="0" y="64" width="760" height="356" rx="24" fill="#efe6da"/>
+
+<g stroke="#d8c3a5" stroke-width="1.82" fill="none" opacity="0.7">
+  <path d="M60 410 L430 250"/><path d="M700 410 L520 250"/><path d="M250 410 L455 250"/>
+</g>
+<g>
+  <defs><clipPath id="scr"><path d="M376 100 L624 91 L630 214 L374 224 Z"/></clipPath></defs>
+  <path d="M352 238 L650 226 L700 266 L300 282 Z" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="4.55" stroke-linejoin="round"/>
+  <path d="M470 262 L560 258 L566 268 L466 272 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.86" stroke-linejoin="round"/>
+  <path d="M362 92 Q362 84 370 84 L630 74 Q638 74 638 82 L646 222 Q646 230 638 230 L366 240 Q358 240 358 232 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="4.55" stroke-linejoin="round"/>
+  <path d="M376 100 L624 91 L630 214 L374 224 Z" fill="#8fdcd5" stroke="#2a1f3d" stroke-width="3.12" stroke-linejoin="round"/>
+  <g clip-path="url(#scr)">
+    <path d="M378 196 L629 186 L630 214 L374 224 Z" fill="#5cc9c0" opacity="0.6"/>
+    <g class="s0">
+    <g>
+  <rect x="388.0" y="106.0" width="148.0" height="88.0" rx="5" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.86"/>
+  <path d="M388.0 120.0 L536.0 120.0" stroke="#2a1f3d" stroke-width="1.95"/>
+  <circle cx="527.0" cy="113.0" r="2.4" fill="#ef5b4c"/><circle cx="519.0" cy="113.0" r="2.4" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.04"/>
+  <text class="t" x="396.0" y="116.5" font-size="7.5" font-weight="700" fill="#2a1f3d">Ruminote</text>
+</g>
+    <rect x="398.0" y="130.0" width="100.0" height="6.0" rx="3.0" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.30"/><rect x="398.0" y="142.0" width="78.0" height="6.0" rx="3.0" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.30"/>
+    <rect class="pasteLit" x="396" y="151" width="67.2" height="12" rx="3" fill="#8fdcd5"/>
+    <g class="paste"><text class="t" x="399.0" y="160.0" font-size="8" font-weight="700" fill="#2a1f3d">12 Linden Street</text></g>
+    <g class="caret"><line x1="399" y1="152" x2="399" y2="162" stroke="#2a1f3d" stroke-width="1.82"/></g>
+    <g class="keysA"><g transform="translate(546 150)"><rect x="0" y="0" width="30" height="18" rx="4" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.34"/><text class="t" x="15.0" y="12.5" font-size="8" font-weight="700" text-anchor="middle" fill="#2a1f3d">Ctrl</text><text class="t" x="35.0" y="13.0" font-size="10" font-weight="700" fill="#2a1f3d">+</text><g class="keyVA"><rect x="44" y="0" width="20" height="18" rx="4" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.34"/><text class="t" x="54.0" y="12.5" font-size="8" font-weight="700" text-anchor="middle" fill="#2a1f3d">V</text></g></g></g>
+  </g><g class="s1"><g class="hist">
+    <g>
+  <rect x="402.0" y="104.0" width="196.0" height="104.0" rx="5" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.86"/>
+  <path d="M402.0 118.0 L598.0 118.0" stroke="#2a1f3d" stroke-width="1.95"/>
+  <circle cx="589.0" cy="111.0" r="2.4" fill="#ef5b4c"/><circle cx="581.0" cy="111.0" r="2.4" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.04"/>
+  <text class="t" x="410.0" y="114.5" font-size="7.5" font-weight="700" fill="#2a1f3d">Clipboard history</text>
+</g>
+    <g class="newRow">
+      <rect x="410" y="123" width="180" height="18" rx="4" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="1.82"/>
+      <g transform="translate(417 129) scale(0.9)">
+  <path d="M2 0 L2 -3 Q2 -7 5 -7 Q8 -7 8 -3 L8 0" fill="none" stroke="#2a1f3d" stroke-width="1.95"/>
+  <rect x="0" y="0" width="10" height="8" rx="1.5" fill="#ffd86b" stroke="#2a1f3d" stroke-width="1.82"/>
+</g>
+      <text class="t" x="432.0" y="136.0" font-size="9" font-weight="700" fill="#2a1f3d">••••••••</text>
+      <g class="sent"><g><circle cx="580.0" cy="132.0" r="6" fill="#4dbb5f" stroke="#2a1f3d" stroke-width="2.60"/><path d="M577.3 132.0 l2.1 2.1 l3.6 -3.9" stroke="#fff" stroke-width="3.12" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g></g>
+    </g>
+    <g class="askRow">
+      <path d="M424 141 L424 151" stroke="#d8c3a5" stroke-width="1.82"/>
+      <text class="t" x="430.0" y="155.0" font-size="7.5" font-weight="700" fill="#2a1f3d">Send?</text>
+      <rect class="yesLit" x="532.7" y="145" width="24.6" height="14" rx="7" fill="#fffaf0" stroke="#2a1f3d" stroke-width="1.82"/>
+      <text class="t" x="544.9" y="155.0" font-size="7.5" font-weight="700" text-anchor="middle" fill="#2a1f3d">Yes</text>
+      <rect x="561.2" y="145" width="22.8" height="14" rx="7" fill="#fffaf0" stroke="#2a1f3d" stroke-width="1.82"/>
+      <text class="t" x="572.6" y="155.0" font-size="7.5" font-weight="700" text-anchor="middle" fill="#2a1f3d">No</text>
+    </g>
+    <rect x="410" y="164" width="180" height="16" rx="4" fill="#fffaf0" stroke="#2a1f3d" stroke-width="1.56"/>
+    <text class="t" x="418.0" y="175.0" font-size="7.5" fill="#2a1f3d">12 Linden Street</text>
+    <rect x="410" y="184" width="180" height="16" rx="4" fill="#fffaf0" stroke="#2a1f3d" stroke-width="1.56"/>
+    <text class="t" x="418.0" y="195.0" font-size="7.5" fill="#2a1f3d">Hello from the train</text>
+    <g class="flyB"><g transform="translate(495 128) scale(0.7)">
+  <rect x="-11" y="-13" width="22" height="28" rx="4" fill="#8fdcd5" stroke="#2a1f3d" stroke-width="2.86"/>
+  <rect x="-7" y="-8" width="14" height="19" rx="1.5" fill="#fffaf0" stroke="#2a1f3d" stroke-width="1.82"/>
+  <rect x="-5" y="-16" width="10" height="7" rx="2" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="2.34"/>
+  <path d="M-4 -2 L4 -2 M-4 2 L4 2 M-4 6 L1 6" stroke="#d8c3a5" stroke-width="2.08" stroke-linecap="round"/>
+</g></g>
+  </g>
+    <g class="ptrB"><g class="pressB"><path transform="translate(600.0 188.0) scale(0.9)" d="M0 0 L0 20 L5 15.5 L8.5 23 L12 21.5 L8.6 14 L15 14 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.34" stroke-linejoin="round"/></g></g>
+  </g>
+  </g>
+  <path d="M376 100 L624 91 L630 214 L374 224 Z" fill="none" stroke="#2a1f3d" stroke-width="3.12" stroke-linejoin="round"/>
+  
+</g>
+<g>
+  <defs><clipPath id="pscr"><path d="M158 246 Q158 232 172 232 L258 232 Q272 232 272 246 L272 600 L158 600 Z"/></clipPath></defs>
+  <path d="M146 236 Q146 214 168 214 L262 214 Q284 214 284 236 L284 600 L146 600 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="4.55" stroke-linejoin="round"/>
+  <path d="M158 246 Q158 232 172 232 L258 232 Q272 232 272 246 L272 600 L158 600 Z" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="3.12"/>
+  <g clip-path="url(#pscr)"><g class="s0">
+    <rect x="158" y="232" width="114" height="26" fill="#8fdcd5" stroke="#2a1f3d" stroke-width="2.60"/>
+    <text class="t" x="168.0" y="249.0" font-size="9.5" font-weight="700" fill="#2a1f3d">The new address:</text>
+    <rect x="164" y="290" width="102" height="46" rx="10" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.60"/>
+    <rect class="selA" x="168" y="298" width="76.7" height="15" rx="2" fill="#5cc9c0"/>
+    <text class="t" x="170.0" y="309.0" font-size="9.5" font-weight="700" fill="#2a1f3d">12 Linden Street</text>
+    <text class="t" x="170.0" y="327.0" font-size="9.5" fill="#2a1f3d">See you there!</text>
+    <g class="bubble">
+      <rect x="187.3" y="264" width="38.1" height="20" rx="6" fill="#2a1f3d"/>
+      <path d="M201.3 283 L206.3 289 L211.3 283 Z" fill="#2a1f3d"/>
+      <text class="t" x="206.3" y="277.5" font-size="9" font-weight="700" text-anchor="middle" fill="#fffaf0">Copy</text>
+    </g>
+    <rect x="168.0" y="350.0" width="70.0" height="10.0" rx="5.0" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.60"/><rect x="168.0" y="368.0" width="52.0" height="10.0" rx="5.0" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.60"/>
+  </g><g class="s1">
+    <rect x="170.0" y="300.0" width="90.0" height="10.0" rx="5.0" fill="#8fdcd5" stroke="#2a1f3d" stroke-width="2.60"/><rect x="170.0" y="318.0" width="60.0" height="10.0" rx="5.0" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.60"/><rect x="170.0" y="336.0" width="76.0" height="10.0" rx="5.0" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.60"/>
+    <g class="noteB">
+      <rect x="163" y="250" width="104" height="34" rx="7" fill="#fffaf0" stroke="#2a1f3d" stroke-width="2.60"/>
+      <g transform="translate(176 267) scale(0.5)">
+  <rect x="-11" y="-13" width="22" height="28" rx="4" fill="#8fdcd5" stroke="#2a1f3d" stroke-width="2.86"/>
+  <rect x="-7" y="-8" width="14" height="19" rx="1.5" fill="#fffaf0" stroke="#2a1f3d" stroke-width="1.82"/>
+  <rect x="-5" y="-16" width="10" height="7" rx="2" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="2.34"/>
+  <path d="M-4 -2 L4 -2 M-4 2 L4 2 M-4 6 L1 6" stroke="#d8c3a5" stroke-width="2.08" stroke-linecap="round"/>
+</g>
+      <text class="t" x="187.0" y="264.0" font-size="7.6" font-weight="700" fill="#2a1f3d">From your computer</text>
+      <text class="t" x="187.0" y="277.0" font-size="8" font-weight="700" fill="#7a4e6e">••••••••</text>
+    </g>
+  </g></g>
+  <path d="M190 222 L240 222" fill="none" stroke="#2a1f3d" stroke-width="3.90" stroke-linecap="round"/>
+  <path d="M272 250 L272 600" stroke="#8fdcd5" stroke-width="9.10" opacity="0.8"/>
+  <rect x="122" y="286" width="34" height="28" rx="14" fill="#fffaf0" stroke="#2a1f3d" stroke-width="3.90"/><path d="M131 294 Q128 300 131 306" stroke="#ffd6a5" stroke-width="6.50" fill="none" stroke-linecap="round"/><rect x="122" y="320" width="34" height="28" rx="14" fill="#fffaf0" stroke="#2a1f3d" stroke-width="3.90"/><path d="M131 328 Q128 334 131 340" stroke="#ffd6a5" stroke-width="6.50" fill="none" stroke-linecap="round"/><rect x="122" y="354" width="34" height="28" rx="14" fill="#fffaf0" stroke="#2a1f3d" stroke-width="3.90"/><path d="M131 362 Q128 368 131 374" stroke="#ffd6a5" stroke-width="6.50" fill="none" stroke-linecap="round"/><rect x="122" y="388" width="34" height="28" rx="14" fill="#fffaf0" stroke="#2a1f3d" stroke-width="3.90"/><path d="M131 396 Q128 402 131 408" stroke="#ffd6a5" stroke-width="6.50" fill="none" stroke-linecap="round"/>
+  <path d="M282 268 Q290 246 306 250 Q318 256 316 286 Q312 330 314 370 Q318 420 336 600 L284 600 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="3.90" stroke-linejoin="round"/>
+  <path d="M312 300 Q309 340 312 380 Q316 420 332 600" stroke="#8fdcd5" stroke-width="9.10" fill="none" stroke-linecap="round" opacity="0.9"/>
+  <path d="M291 262 Q298 254 306 258" stroke="#ffd6a5" stroke-width="6.50" fill="none" stroke-linecap="round"/>
+</g>
+<g class="s0"><g class="tap"><g transform="translate(219.4 281.0) scale(0.5)">
+  <path d="M-11 4 Q-12 -12 0 -13 Q12 -12 11 4 L16 60 L-6 64 Z" fill="#fffaf0" stroke="#2a1f3d" stroke-width="3.90" stroke-linejoin="round"/>
+  <path d="M-5 -6 Q0 -9 5 -6" stroke="#ffd6a5" stroke-width="5.20" fill="none" stroke-linecap="round"/>
+</g></g></g>
+<g class="s0"><g class="fly"><g transform="translate(215 300) scale(1.0)">
+  <rect x="-11" y="-13" width="22" height="28" rx="4" fill="#8fdcd5" stroke="#2a1f3d" stroke-width="2.86"/>
+  <rect x="-7" y="-8" width="14" height="19" rx="1.5" fill="#fffaf0" stroke="#2a1f3d" stroke-width="1.82"/>
+  <rect x="-5" y="-16" width="10" height="7" rx="2" fill="#ffd6a5" stroke="#2a1f3d" stroke-width="2.34"/>
+  <path d="M-4 -2 L4 -2 M-4 2 L4 2 M-4 6 L1 6" stroke="#d8c3a5" stroke-width="2.08" stroke-linecap="round"/>
+</g></g></g>
+</svg>
