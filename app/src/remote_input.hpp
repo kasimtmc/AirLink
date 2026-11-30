@@ -224,7 +224,7 @@ private:
         if (c->kind == PadKind::Stick) {
             c->pressed = now - lastStickTap_[c->id] < 300;  // (a quick second press: L3 / R3)
             lastStickTap_[c->id] = now;
-            if (c->pressed) app_.gamepadHaptic(3);
+            app_.gamepadHaptic(c->pressed ? 3 : 0);  // (taken: a tick)
         } else if (c->kind != PadKind::Touchpad) {
             c->pressed = true;
             // Felt by its kind: the triggers heavier, the d-pad lighter (its turns are felt in move).

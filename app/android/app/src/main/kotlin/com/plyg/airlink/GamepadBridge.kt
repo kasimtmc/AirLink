@@ -102,23 +102,26 @@ object GamepadBridge : SensorEventListener {
         else -> floatArrayOf(v[0], v[1], v[2])
     }
 
-    /** A press felt under the finger, by its kind: 0 tick, 1 click, 2 heavy click, 3 double click
-     *  (the system's own short effects, as its keyboard's). */
+    /** A press felt under the finger, by its kind: 0 tick, 1 click, 2 heavy click, 3 double click.
+     *  Short pulses of their own strength (the system's predefined effects are too faint on some
+     *  phones, and follow its touch-feedback setting). */
     fun haptic(context: Context, kind: Int) {
         val vibrator = if (Build.VERSION.SDK_INT >= 31) context.getSystemService(VibratorManager::class.java)?.defaultVibrator
             else @Suppress("DEPRECATION") context.getSystemService(Vibrator::class.java)
         vibrator ?: return
-        if (Build.VERSION.SDK_INT >= 29) {
-            val effect = when (kind) {
-                0 -> VibrationEffect.EFFECT_TICK
-                2 -> VibrationEffect.EFFECT_HEAVY_CLICK
-                3 -> VibrationEffect.EFFECT_DOUBLE_CLICK
-                else -> VibrationEffect.EFFECT_CLICK
-            }
-            vibrator.vibrate(VibrationEffect.createPredefined(effect))
-        } else {
-            vibrator.vibrate(VibrationEffect.createOneShot(if (kind == 2) 18L else 10L, VibrationEffect.DEFAULT_AMPLITUDE))
+        if (Build.VERSION.SDK_INT < 26) {
+            @Suppress("DEPRECATION") vibrator.vibrate(if (kind == 2) 30L else 20L)
+            return
         }
+        val strong = vibrator.hasAmplitudeControl()
+        val effect = when (kind) {
+            0 -> VibrationEffect.createOneShot(14L, if (strong) 150 else VibrationEffect.DEFAULT_AMPLITUDE)
+            2 -> VibrationEffect.createOneShot(30L, if (strong) 255 else VibrationEffect.DEFAULT_AMPLITUDE)
+            3 -> if (strong) VibrationEffect.createWaveform(longArrayOf(0, 18, 60, 18), intArrayOf(0, 230, 0, 230), -1)
+                 else VibrationEffect.createWaveform(longArrayOf(0, 18, 60, 18), -1)
+            else -> VibrationEffect.createOneShot(22L, if (strong) 210 else VibrationEffect.DEFAULT_AMPLITUDE)
+        }
+        vibrator.vibrate(effect)
     }
 
     // ---- The microphone, as the DualSense's: 48 kHz mono, 40 ms at a time, to the computer.
