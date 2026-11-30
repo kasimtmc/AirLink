@@ -4,6 +4,7 @@
 # python3 scripts/anim/fling.py (writes AirLink_Assets/anim/ and site/img/)
 import os
 from PIL import ImageFont
+from common import floor, laptop, phone
 out = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 _bold = ImageFont.truetype("/usr/share/fonts/noto/NotoSans-Bold.ttf", 21)
 _reg = ImageFont.truetype("/usr/share/fonts/noto/NotoSans-Regular.ttf", 19)
@@ -93,25 +94,12 @@ def svg(lang, titled):
 <rect x="0" y="{top}" width="760" height="{420-top}" rx="24" fill="#ffffff"/>
 {title}
 
-<!-- faint construction lines: the floor's perspective, toward the computer -->
-<g stroke="{GUIDE}" stroke-width="1.4" fill="none" opacity="0.7">
-  <path d="M60 410 L430 250"/><path d="M700 410 L520 250"/><path d="M250 410 L455 250"/>
-</g>
+{floor()}
 
-<!-- the computer, back in the room, a little turned -->
-<g>
-  <path d="M352 238 L650 226 L700 266 L300 282 Z" fill="{LILAC}" class="ink"/>
-  <path d="M352 238 L650 226 L700 266 L300 282 Z" fill="none" stroke="{INK}" stroke-width="3.5" stroke-linejoin="round"/>
-  <path d="M470 262 L560 258 L566 268 L466 272 Z" fill="#fff" stroke="{INK}" stroke-width="2.2" stroke-linejoin="round"/>
-  <path d="M362 92 Q362 84 370 84 L630 74 Q638 74 638 82 L646 222 Q646 230 638 230 L366 240 Q358 240 358 232 Z" fill="#fff" class="ink"/>
-  <path d="M376 100 L624 91 L630 214 L374 224 Z" fill="{BLUE}" stroke="{INK}" stroke-width="2.4" stroke-linejoin="round"/>
-  <path d="M378 196 L629 186 L630 214 L374 224 Z" fill="#a9d3f7" opacity="0.6"/>
-  <line x1="500" y1="96" x2="502" y2="219" stroke="#fff" stroke-width="1.4" opacity="0.7"/>
-  <line x1="376" y1="160" x2="628" y2="150" stroke="#fff" stroke-width="1.4" opacity="0.7"/>
-  <!-- what arrived -->
+<!-- the computer, back in the room, a little turned (as in every animation) -->
+{laptop(f'''  <!-- what arrived -->
   <g class="showA">{photo(430, 112, 136, 92, 2.4)}</g>
-  <g class="showB">{photo(398, 122, 62, 46, 2)}{photo(468, 118, 62, 46, 2)}{doc(540, 112, 44, 58, 2)}</g>
-  <g class="toastA">
+  <g class="showB">{photo(398, 122, 62, 46, 2)}{photo(468, 118, 62, 46, 2)}{doc(540, 112, 44, 58, 2)}</g>''', f'''  <g class="toastA">
     <rect x="{622-w1:.0f}" y="172" width="{w1:.0f}" height="40" rx="9" fill="#fff" stroke="{INK}" stroke-width="2.4"/>
     {check(round(622-w1+18), 192, 9)}
     <text class="t" x="{622-w1+33:.0f}" y="189" font-size="10.5" font-weight="700" fill="{INK}">{t["got1"]}</text>
@@ -122,8 +110,7 @@ def svg(lang, titled):
     {check(round(622-w3+18), 192, 9)}
     <text class="t" x="{622-w3+33:.0f}" y="189" font-size="10.5" font-weight="700" fill="{INK}">{t["got3"]}</text>
     <text class="t" x="{622-w3+33:.0f}" y="203" font-size="9.5" fill="#4b5ba3">{t["f3"]}</text>
-  </g>
-</g>
+  </g>''')}
 
 <!-- the push's whoosh -->
 <g class="whooshA" stroke="{INK}" stroke-width="3" stroke-linecap="round" fill="none">
@@ -133,13 +120,8 @@ def svg(lang, titled):
   <path d="M150 250 Q170 225 200 212"/><path d="M118 300 Q150 262 190 240"/><path d="M300 238 Q318 222 340 214"/>
 </g>
 
-<!-- the phone in front, held, pushed toward the computer -->
-<g class="phone">
-  <path d="M146 236 Q146 214 168 214 L262 214 Q284 214 284 236 L284 454 Q284 476 262 476 L168 476 Q146 476 146 454 Z" fill="#fff" class="ink"/>
-  <path d="M158 246 Q158 232 172 232 L258 232 Q272 232 272 246 L272 450 Q272 464 258 464 L172 464 Q158 464 158 450 Z" fill="{LILAC}" stroke="{INK}" stroke-width="2.4"/>
-  <path d="M190 222 L240 222" class="ink" stroke-width="3"/>
-  <path d="M272 250 L272 448" stroke="{BLUE}" stroke-width="7" opacity="0.8"/>
-  <g class="contentA">{photo(168, 256, 94, 84, 2.6)}
+<!-- the phone in front, held, pushed toward the computer (as in every animation) -->
+<g class="phone">{phone(f'''  <g class="contentA">{photo(168, 256, 94, 84, 2.6)}
     <rect x="168" y="352" width="94" height="10" rx="5" fill="{BLUE}" stroke="{INK}" stroke-width="2"/>
     <rect x="168" y="370" width="60" height="10" rx="5" fill="#fff" stroke="{INK}" stroke-width="2"/></g>
   <g class="contentB">
@@ -148,13 +130,7 @@ def svg(lang, titled):
     {doc(166, 308, 40, 50, 2)}{check(204, 310, 7)}
     <rect x="214" y="308" width="44" height="40" rx="5" fill="#fff" stroke="{GUIDE}" stroke-width="2" stroke-dasharray="4 4"/>
     <rect x="166" y="368" width="92" height="14" rx="7" fill="{GREEN}" stroke="{INK}" stroke-width="2"/>
-  </g>
-  <!-- the hand behind it: four fingertips round its left edge, the thumb up its right (as a phone is held) -->
-  <rect x="122" y="286" width="34" height="28" rx="14" fill="#fff" class="ink" stroke-width="3"/><path d="M131 294 Q128 300 131 306" stroke="{LILAC}" stroke-width="5" fill="none" stroke-linecap="round"/><rect x="122" y="320" width="34" height="28" rx="14" fill="#fff" class="ink" stroke-width="3"/><path d="M131 328 Q128 334 131 340" stroke="{LILAC}" stroke-width="5" fill="none" stroke-linecap="round"/><rect x="122" y="354" width="34" height="28" rx="14" fill="#fff" class="ink" stroke-width="3"/><path d="M131 362 Q128 368 131 374" stroke="{LILAC}" stroke-width="5" fill="none" stroke-linecap="round"/><rect x="122" y="388" width="34" height="28" rx="14" fill="#fff" class="ink" stroke-width="3"/><path d="M131 396 Q128 402 131 408" stroke="{LILAC}" stroke-width="5" fill="none" stroke-linecap="round"/>
-  <path d="M282 268 Q290 246 306 250 Q318 256 316 286 Q312 330 313 366 Q314 398 292 410 L284 410 Z" fill="#fff" class="ink" stroke-width="3"/>
-  <path d="M312 300 Q309 340 311 372 Q311 390 302 400" stroke="{BLUE}" stroke-width="7" fill="none" stroke-linecap="round" opacity="0.9"/>
-  <path d="M291 262 Q298 254 306 258" stroke="{LILAC}" stroke-width="5" fill="none" stroke-linecap="round"/>
-</g>
+  </g>''')}</g>
 
 <!-- on their way into the screen -->
 <g class="fly a">{photo(168, 256, 94, 84, 2.6)}</g>
