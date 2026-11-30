@@ -76,7 +76,12 @@ Open a folder in **Files** and press its sync button, then choose a folder on th
 
 - **Touchpad**: one finger moves the pointer, a tap clicks, two fingers scroll or right-click, tap and hold drags. Mouse buttons and keys (Esc, Tab, Enter, arrows, media and volume) under it.
 - **Presenter**: large next and previous, start, blank and end, with a timer.
-- **Gamepad**, laid out as a DualSense: sticks (a quick double press is L3/R3), d-pad, face buttons, L1/L2/R1/R2, Create, Options, PS, the touchpad, the phone's motion sensor and the game's rumble. On Linux, games see a real DualSense (it works in Steam Big Picture). On Windows it is a DualShock 4 through [ViGEmBus](https://github.com/nefarius/ViGEmBus) (sticks, buttons and triggers for now).
+- **Gamepad**, laid out as a DualSense: sticks (a quick double press is L3/R3), d-pad, face buttons, L1/L2/R1/R2, Create, Options, the home button, the touchpad, the phone's motion sensor and the game's rumble; each press is felt with a light tap.
+  - **On Linux it is a real DualSense** to games (Steam included): with a one-time udev rule (**Settings → Phone → Install**, or the .deb) the kernel's own DualSense driver runs it. The light bar colour a game sets glows round the touchpad on the phone; without one it breathes white.
+  - **Microphone:** the phone's microphone is the controller's, a source named *DualSense Wireless Controller* on the computer (Linux, PipeWire). Its button shows how loud it hears, and turns orange when a game mutes it.
+  - **A painting of the game:** the computer finds the Steam game being played and sends its cover's colours and mood (never the cover). The phone paints flames, waves, brush strokes, splashes or neon in them, as a custom controller skin. It can be turned off.
+  - **Do Not Disturb** while the phone is a gamepad, if you turn it on in the phone's Settings.
+  - On Windows it is a DualShock 4 through [ViGEmBus](https://github.com/nefarius/ViGEmBus) (sticks, buttons and triggers for now).
 
 A trusted phone connects right away; another one asks on the computer first.
 

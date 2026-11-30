@@ -168,11 +168,16 @@ Yalnızca eşleşmiş cihazlar arasında gider. Tanımlı türler:
 | `gallery.thumb_request` | PC → telefon | `{ id, video }` → `gallery.thumb { id, jpeg? }` |
 | `remote.start` | telefon → PC | `{}`: telefon bilgisayarın kumandası olmak ister; güvenilir telefon sorulmadan, diğerleri bilgisayarda onayla → `remote.started { gamepad }` (`gamepad`: eksik olan, ör. `ViGEmBus`; boşsa var) ya da `remote.stopped { reason: declined }` |
 | `remote.move` / `remote.button` / `remote.click` / `remote.scroll` / `remote.key` | telefon → PC | `{ dx, dy }` piksel / `{ button, down }` / `{ button, count }` / `{ dx, dy }` (çentiğin 120'de biri) / `{ key, down?, modifiers? }` (`down` yoksa bas-bırak) |
-| `gamepad.state` | telefon → PC | `{ b, lx, ly, rx, ry, l2, r2 }`: düğme bitleri (`airlink_vinput::buttons`), çubuklar ve tetikler 0–255 |
+| `gamepad.state` | telefon → PC | `{ s, b, lx, ly, rx, ry, l2, r2 }` (`s` sıra numarası: bilgisayar elindekinden eskisini atar; 1 yeni başlangıç): düğme bitleri (`airlink_vinput::buttons`), çubuklar ve tetikler 0–255 |
 | `gamepad.motion` | telefon → PC | `{ a: [x, y, z], g: [x, y, z] }`: ivme (m/s²) ve dönüş (rad/s), kumandanın eksenlerinde |
 | `gamepad.touch` | telefon → PC | `{ t: [{ id, x, y }] }` (0–1) |
 | `gamepad.rumble` | PC → telefon | `{ strong, weak }` (0–255; ikisi 0: durur) |
 | `gamepad.close` / `remote.stop` | telefon → PC | `{}`: sanal kumanda / bütün sanal cihazlar kalkar |
+| `gamepad.light` | PC → telefon | `{ r, g, b }`: oyunun ışık çubuğu rengi (yalnızca uhid ile tam DualSense) |
+| `gamepad.mute_light` | PC → telefon | `{ on }`: mikrofonun sessiz ışığı |
+| `gamepad.theme` | PC → telefon | `{ app, name, colors, grid?, mood? }`: bilgisayarda oynanan oyun (Steam app id; 0 yok), kapağının renkleri (`#rrggbb`, en canlısı önde), 8×5 hücrenin ortalama rengi ve havası (`warm`, `sat`, `contrast`, `angle`); kapağın kendisi gönderilmez |
+| `remote.error` | PC → telefon | `{ error }`: sanal kumanda kurulamadı |
+| medya `mic_gamepad` | telefon → PC | 48 kHz mono 16 bit PCM, 40 ms'lik parçalar; adı `mic` ile başlayan akışlarda parçalar atılmaz, sıraya girer. Linux'ta PipeWire'da "DualSense Wireless Controller" kaynağına yazılır |
 | `apps.event` | telefon → PC | `{ session, event, message? }`; `event`: `opened`, `closed`, `error` |
 | `desktop.start` | izleyen → bilgisayar | `{ max_width?, fps? }`: bilgisayarın ekranını ister. Bilgisayardaki kullanıcı onaylar; Linux'ta masaüstü de ilk seferde ekranı sorar → `desktop.started { width, height }` veya `desktop.stopped { reason, error? }` |
 | `desktop.stop` | izleyen → bilgisayar | `{}` |

@@ -150,6 +150,44 @@ fun FullGamepadCard(app: App) {
     }
 }
 
+// A phone: the gamepad's painting, in the game's colours.
+@Kompozable
+fun GamepadArtCard(app: App) {
+    val cs = MaterialTheme.colorScheme
+    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+        Row(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(AppIcons.PhotoLibrary, contentDescription = null, tint = cs.primary)
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(tr("Kumanda arka planı"), style = MaterialTheme.typography.titleMedium)
+                Text(tr("Oyun kumandasının arkasına, bilgisayarda oynanan oyunun kapağından esinlenen bir grafiti çizilir. Kapalıyken arka plan düz kalır."),
+                     style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Switch(checked = app.gamepadArtOn(), onCheckedChange = { app.setGamepadArtOn(it) })
+        }
+    }
+}
+
+// A phone: Do Not Disturb while it is a gamepad.
+@Kompozable
+fun GamepadDndCard(app: App) {
+    val cs = MaterialTheme.colorScheme
+    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+        Row(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(AppIcons.Gamepad, contentDescription = null, tint = cs.primary)
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(tr("Oyun kumandasındayken Rahatsız Etmeyin"), style = MaterialTheme.typography.titleMedium)
+                Text(tr("Telefon oyun kumandası olunca Rahatsız Etmeyin moduna girer, kumanda kapanınca önceki haline döner. Siz zaten açmışsanız dokunulmaz."),
+                     style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Switch(checked = app.gamepadDnd(), onCheckedChange = { app.setGamepadDnd(it) })
+        }
+    }
+}
+
 // The UI's language: the system's, or Turkish or English whatever the system says.
 @Kompozable
 fun LanguageCard() {
@@ -295,8 +333,10 @@ fun SettingsScreen(app: App) {
             item { SectionTitle(tr("Gizlilik")) }
             item { PasswordPrivacyCard(app) }
         }
-        if (features) {
+        if (features || !isDesktop()) {
             item { SectionTitle(tr("Özellikler")) }
+            if (!isDesktop()) item { GamepadDndCard(app) }
+            if (!isDesktop()) item { GamepadArtCard(app) }
             if (phoneAudio) item { PhoneAudioCard(app) }
             if (app.canFling()) item { FlingCard(app) }
             if (app.canUseAdvancedMode()) item { AdvancedModeCard(app) }

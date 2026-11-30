@@ -10,6 +10,8 @@
 #include <string>
 #include <vector>
 
+#include "gamepad_art.hpp"
+
 #include <kompoz/kompoz.hpp>
 
 namespace airlink {
@@ -351,6 +353,8 @@ public:
     std::string remoteGamepadError() const;
     // The light bar's colour a game on the computer set (0xRRGGBB), -1 none yet.
     int64_t gamepadLight() const;
+    // The game played on the computer and its colours, for the gamepad's background.
+    GameTheme gameTheme() const;
     // The computer (Linux): whether the gamepad can be a full DualSense (/dev/uhid), and the
     // rule that allows it installed (asks for the administrator's password).
     bool fullGamepad() const;
@@ -363,6 +367,19 @@ public:
     // The gamepad's screen: the phone held sideways, its motion sent as the controller's.
     void setGamepadMode(bool on, bool motion) const;
     void gamepadHaptic(int kind) const;
+    // A phone: Do Not Disturb while the gamepad is open (a setting), and whether it may be set.
+    bool gamepadDnd() const;
+    // The gamepad's painting (a setting, on by default).
+    bool gamepadArtOn() const;
+    void setGamepadArtOn(bool on) const;
+    void setGamepadDnd(bool on) const;
+    // The phone's microphone as the gamepad's: on or off, how loud it hears now (0–1), and the
+    // mute light a game set on the computer.
+    bool gamepadMic() const;
+    void setGamepadMic(bool on) const;
+    float micLevel() const;
+    bool micMuteLight() const;
+    void micSound(const std::string& peerId, const std::vector<uint8_t>& pcm) const;
     std::string desktopViewer() const;
     bool canShareDesktop() const;  // this computer can share its screen (Linux, Windows)
 

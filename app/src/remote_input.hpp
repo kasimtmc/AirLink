@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "app_icons.hpp"
+#include "gamepad_art.hpp"
 #include "app_state.hpp"
 
 namespace airlink {

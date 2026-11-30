@@ -544,7 +544,15 @@ impl Node {
                 o
             }
         };
-        *out.latest.lock().unwrap() = Some(frame);
+        {
+            let mut latest = out.latest.lock().unwrap();
+            // A microphone's ("mic…") pieces of sound queue up (to 1 MiB) instead of the latest
+            // replacing them: a piece left out is a gap heard.
+            match latest.as_mut() {
+                Some(pending) if name.starts_with("mic") && pending.len() + frame.len() <= 1 << 20 => pending.extend_from_slice(&frame),
+                _ => *latest = Some(frame),
+            }
+        }
         out.wake.notify_one();
         Ok(())
     }
@@ -794,7 +802,14 @@ async fn receive_media(inner: Arc<Inner>, peer: DeviceInfo, mut recv: RecvStream
             }
             let mut frame = vec![0u8; len];
             recv.read_exact(&mut frame).await?;
-            inner.media_in.lock().unwrap().insert(key.clone(), frame);
+            let mut media_in = inner.media_in.lock().unwrap();
+            // (a microphone's pieces add up until taken, to about 5 s of sound; the rest: the latest)
+            match media_in.get_mut(&key) {
+                Some(pending) if name.starts_with("mic") && pending.len() + frame.len() <= 480_000 => pending.extend_from_slice(&frame),
+                _ => {
+                    media_in.insert(key.clone(), frame);
+                }
+            }
         }
     }
     .await;

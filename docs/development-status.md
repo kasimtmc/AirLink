@@ -284,3 +284,10 @@ Açık işler: (1) Faz 4C Windows görüşme ve oynatıcı sesinin fiziksel bilg
 - Linux'ta kumanda `/dev/uhid` ile USB DualSense olarak bağlanır (`airlink-vinput/src/uhid.rs`): çekirdeğin hid-playstation sürücüsü yönetir, oyunlar hidraw ile konuşur; oyunun ışık rengi (`gamepad.light`) ve motorları geri gelir. Her kumandanın kendi MAC'i var (sürücü aynısını reddeder). `/dev/uhid` için udev kuralı: Ayarlar → Telefon → "Kumandanın ışık çubuğu" (pkexec) ya da .deb. Kural yoksa uinput kumandası. Testler (`cargo test -p airlink-vinput uhid -- --ignored`) geçti; ışık rengi oyunla denenmedi.
 - Telefonda dokunmatik alanın çevresinde ışık çerçevesi: oyunun rengi, yoksa beyaz nefes. PS düğmesi ev simgesi; tuşlarda türüne göre hafif dokunsal titreşim.
 - Kuralın ikinci sürümü dokunmatik yüzeye çözünürlük verir (imleç hızı); kurulu eski kural "Güncelle" ile yenilenir.
+
+## 30 Kasım 2026: kumandanın mikrofonu, arka planı, Rahatsız Etmeyin; 0.5.0
+
+- **Mikrofon:** telefonun mikrofonu kumandanın mikrofonu olur (`mic_gamepad` medya akışı); Linux'ta PipeWire'da "DualSense Wireless Controller" adlı bir kaynak (`module-pipe-source`) olarak görünür, kumanda kapanınca kalkar. Düğmede ses seviyesi halkası; oyun sessiz ışığını yakarsa turuncu. Çekirdekte `mic…` akışları parça atmadan sıraya alır. Kullanıcı doğruladı.
+- **Rahatsız Etmeyin:** telefonda ayar; oyun kumandası açıkken telefon Rahatsız Etmeyin'e girer, kapanınca önceki haline döner (bildirim dinleyicisi ya da politika erişimiyle). Kullanıcı doğruladı.
+- **Arka plan:** bilgisayar Steam'de açık oyunu (`SteamAppId`) ve kapağını (Steam'in önbelleği) bulur; renk paleti, 8×5 renk ızgarası ve kapağın havasını gönderir (`gamepad.theme`). Telefon beş desenden birini (alev, dalga, fırça, sıçrama, neon) kapağın havasına göre seçip ızgaranın renkleriyle çizer (`app/src/gamepad_art.hpp`); kapak, logo ya da karakter görünmez. Ayarlardan kapatılabilir. Düğme zeminleri daha opak.
+- **0.5.0** olarak çıkarıldı (`docs/releases/v0.5.0.md`).

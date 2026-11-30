@@ -150,6 +150,9 @@ mod imp {
                     if let Some(l) = pad.light() {
                         out.push(json!({ "peer": peer, "kind": "gamepad.light", "body": { "r": l.r, "g": l.g, "b": l.b } }));
                     }
+                    if let Some(on) = pad.mute_light() {
+                        out.push(json!({ "peer": peer, "kind": "gamepad.mute_light", "body": { "on": on } }));
+                    }
                 }
             }
         }

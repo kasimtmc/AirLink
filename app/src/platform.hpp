@@ -123,6 +123,19 @@ void vibrate(int strong, int weak);
 // A press felt under the finger: 0 a tick (the d-pad), 1 a click (buttons), 2 a heavy click (the
 // triggers), 3 a double click (a stick pressed). A phone only.
 void haptic(int kind);
+// A phone as a gamepad: its microphone to `peerId` (media stream "mic_gamepad"). False: no
+// permission yet (asked for).
+bool startMic(const std::string& peerId);
+// A phone: Do Not Disturb while it is a gamepad (on: on unless the user has it already; off: back
+// to what it was), whether AirLink may change it, and the system page that allows it.
+void setDoNotDisturb(bool on);
+bool doNotDisturbAllowed();
+void openDoNotDisturbAccess();
+void stopMic();
+// A computer: the phone's microphone as a source named as the DualSense's (Linux: PipeWire);
+// written to as its sound comes, gone with stop.
+void virtualMicWrite(const std::vector<uint8_t>& pcm);
+void virtualMicStop();
 bool canShareSms();
 bool smsAccessGranted();
 void requestSmsAccess();

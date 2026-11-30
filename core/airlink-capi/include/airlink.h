@@ -225,6 +225,8 @@ char* airlink_remote_message(const char* peer_id, const char* kind, const char* 
 /* [{"peer","kind","body"}]: messages for the phones (a gamepad's rumble). */
 char* airlink_remote_poll(void);
 void airlink_remote_stop_all(void);
+/* The game played here (Steam): {"app": id (0 none), "name", "colors": ["#rrggbb", ...]}. */
+char* airlink_game_now(void);
 /* {"pointer": bool, "gamepad": ""}: what can be made here ("gamepad" names what is missing). */
 char* airlink_remote_available(void);
 

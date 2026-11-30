@@ -14,6 +14,8 @@
 #include <mutex>
 #include <string>
 #include <thread>
+#include <sstream>
+#include <fcntl.h>
 #include <utility>
 #include <vector>
 
@@ -790,6 +792,98 @@ void startMotion(const std::string&) {}
 void stopMotion() {}
 void vibrate(int, int) {}
 void haptic(int) {}
+bool startMic(const std::string&) { return false; }
+void setDoNotDisturb(bool) {}
+bool doNotDisturbAllowed() { return false; }
+void openDoNotDisturbAccess() {}
+void stopMic() {}
+
+// ---- The phone's microphone as the DualSense's (Linux: a PipeWire pipe source) ----
+namespace {
+std::mutex micMutex;
+int micFd = -1;
+std::string micModule;  // pactl's module index
+std::string micFifo;
+
+// pactl's output (its first line), or "" when it failed.
+std::string pactl(std::vector<std::string> args) {
+#if defined(__linux__)
+    args.insert(args.begin(), "pactl");
+    std::vector<char*> argv;
+    for (auto& a : args) argv.push_back(a.data());
+    argv.push_back(nullptr);
+    int out[2];
+    if (pipe(out) != 0) return {};
+    posix_spawn_file_actions_t actions;
+    posix_spawn_file_actions_init(&actions);
+    posix_spawn_file_actions_adddup2(&actions, out[1], STDOUT_FILENO);
+    posix_spawn_file_actions_addclose(&actions, out[0]);
+    pid_t pid = 0;
+    bool spawned = posix_spawnp(&pid, "pactl", &actions, nullptr, argv.data(), environ) == 0;
+    posix_spawn_file_actions_destroy(&actions);
+    close(out[1]);
+    std::string text;
+    char buf[4096];
+    ssize_t n;
+    while (spawned && (n = read(out[0], buf, sizeof buf)) > 0) text.append(buf, size_t(n));
+    close(out[0]);
+    int status = -1;
+    if (spawned) waitpid(pid, &status, 0);
+    if (!spawned || !WIFEXITED(status) || WEXITSTATUS(status) != 0) return {};
+    return text;
+#else
+    (void)args;
+    return {};
+#endif
+}
+
+const char* const micSource = "airlink_dualsense_mic";
+}  // namespace
+
+void virtualMicWrite(const std::vector<uint8_t>& pcm) {
+#if defined(__linux__)
+    std::lock_guard lock(micMutex);
+    if (micFd < 0) {
+        // One left by an AirLink that ended without taking it out goes first.
+        for (std::string line; const auto& l : {pactl({"list", "short", "modules"})}) {
+            std::istringstream lines(l);
+            while (std::getline(lines, line))
+                if (line.find(micSource) != std::string::npos) pactl({"unload-module", line.substr(0, line.find('\t'))});
+        }
+        const char* runtime = std::getenv("XDG_RUNTIME_DIR");
+        micFifo = std::string(runtime ? runtime : "/tmp") + "/airlink-dualsense-mic";
+        unlink(micFifo.c_str());
+        if (mkfifo(micFifo.c_str(), 0600) != 0) return;
+        std::string index = pactl({"load-module", "module-pipe-source", std::string("source_name=") + micSource, "file=" + micFifo,
+                                   "format=s16le", "rate=48000", "channels=1",
+                                   "source_properties=device.description='DualSense\\ Wireless\\ Controller' device.icon_name=input-gaming"});
+        while (!index.empty() && (index.back() == '\n' || index.back() == ' ')) index.pop_back();
+        if (index.empty()) {
+            unlink(micFifo.c_str());
+            return;
+        }
+        micModule = index;
+        micFd = open(micFifo.c_str(), O_WRONLY | O_NONBLOCK);
+        if (micFd < 0) return;
+    }
+    // (a full pipe: this piece is left out rather than the app waiting)
+    ssize_t ignored = write(micFd, pcm.data(), pcm.size());
+    (void)ignored;
+#else
+    (void)pcm;
+#endif
+}
+
+void virtualMicStop() {
+#if defined(__linux__)
+    std::lock_guard lock(micMutex);
+    if (micFd >= 0) close(micFd);
+    micFd = -1;
+    if (!micModule.empty()) pactl({"unload-module", micModule});
+    micModule.clear();
+    if (!micFifo.empty()) unlink(micFifo.c_str());
+#endif
+}
 
 bool canShareSms() { return false; }
 bool smsAccessGranted() { return false; }

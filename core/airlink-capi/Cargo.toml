@@ -30,6 +30,9 @@ airlink-desktop = { path = "../airlink-desktop" }
 airlink-cloud = { path = "../airlink-cloud" }
 airlink-mount = { path = "../airlink-mount" }
 airlink-vinput = { path = "../airlink-vinput" }
+# The game played here, its cover's colours for the phone's gamepad (game.rs).
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+libc = "0.2"
 
 [dev-dependencies]
 tempfile = "3"

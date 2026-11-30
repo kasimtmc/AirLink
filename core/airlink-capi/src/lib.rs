@@ -13,6 +13,7 @@ use std::sync::{Arc, Mutex};
 
 mod cloud;
 mod desktop;
+mod game;
 mod remote;
 mod update;
 
@@ -696,6 +697,13 @@ pub extern "C" fn airlink_remote_poll() -> *mut c_char {
 #[unsafe(no_mangle)]
 pub extern "C" fn airlink_remote_stop_all() {
     guard((), remote::stop_all)
+}
+
+/// The game being played here (Steam): `{"app": id (0: none), "name", "colors": ["#rrggbb", …]}`,
+/// its cover's main colours the most vivid first.
+#[unsafe(no_mangle)]
+pub extern "C" fn airlink_game_now() -> *mut c_char {
+    to_c(guard(serde_json::json!({ "app": 0 }), game::current).to_string())
 }
 
 /// `{"pointer": bool, "gamepad": ""}`: what can be made here; `gamepad` names what is missing.

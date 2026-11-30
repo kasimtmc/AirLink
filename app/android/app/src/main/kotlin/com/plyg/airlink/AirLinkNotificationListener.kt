@@ -74,6 +74,25 @@ class AirLinkNotificationListener : NotificationListenerService() {
             if (MainActivity.nativeReady) nativeBroadcast(kind, body)
         }
 
+        @JvmStatic
+        fun connected(): Boolean = instance != null
+
+        /** Do Not Disturb, as the notification listener may set it without the policy access. */
+        @JvmStatic
+        fun requestFilter(filter: Int) {
+            val service = instance ?: return
+            val listenerFilter = when (filter) {
+                android.app.NotificationManager.INTERRUPTION_FILTER_PRIORITY -> INTERRUPTION_FILTER_PRIORITY
+                android.app.NotificationManager.INTERRUPTION_FILTER_NONE -> INTERRUPTION_FILTER_NONE
+                android.app.NotificationManager.INTERRUPTION_FILTER_ALARMS -> INTERRUPTION_FILTER_ALARMS
+                else -> INTERRUPTION_FILTER_ALL
+            }
+            try {
+                service.requestInterruptionFilter(listenerFilter)
+            } catch (_: Exception) {
+            }
+        }
+
         /** Called from the native bridge on the UI thread. */
         @JvmStatic
         fun accessGranted(): Boolean {

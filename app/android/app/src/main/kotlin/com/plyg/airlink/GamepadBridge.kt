@@ -2,7 +2,12 @@ package com.plyg.airlink
 
 import android.content.Context
 import android.content.pm.ActivityInfo
+import android.Manifest
+import android.content.pm.PackageManager
 import android.hardware.Sensor
+import android.media.AudioFormat
+import android.media.AudioRecord
+import android.media.MediaRecorder
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
@@ -113,6 +118,91 @@ object GamepadBridge : SensorEventListener {
             vibrator.vibrate(VibrationEffect.createPredefined(effect))
         } else {
             vibrator.vibrate(VibrationEffect.createOneShot(if (kind == 2) 18L else 10L, VibrationEffect.DEFAULT_AMPLITUDE))
+        }
+    }
+
+    // ---- The microphone, as the DualSense's: 48 kHz mono, 40 ms at a time, to the computer.
+    @Volatile private var mic: Thread? = null
+    @Volatile private var micOn = false
+
+    /** False: no permission yet (it is asked for; the button is pressed again). */
+    fun startMic(activity: MainActivity?, peerId: String): Boolean {
+        val context = activity ?: AirLinkService.appContext ?: return false
+        if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            activity?.requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 7)
+            return false
+        }
+        stopMic()
+        micOn = true
+        mic = Thread({
+            var record: AudioRecord? = null
+            try {
+                val size = maxOf(3840 * 4, AudioRecord.getMinBufferSize(48000, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT))
+                @Suppress("MissingPermission")
+                val r = AudioRecord(MediaRecorder.AudioSource.VOICE_COMMUNICATION, 48000, AudioFormat.CHANNEL_IN_MONO,
+                    AudioFormat.ENCODING_PCM_16BIT, size)
+                record = r
+                r.startRecording()
+                val buffer = ByteArray(3840)
+                while (micOn) {
+                    val n = r.read(buffer, 0, buffer.size, AudioRecord.READ_BLOCKING)
+                    if (n > 0) nativeSendMic(peerId, if (n == buffer.size) buffer else buffer.copyOf(n))
+                }
+            } catch (error: Exception) {
+                android.util.Log.w("AirLink", "microphone", error)
+            } finally {
+                try { record?.stop() } catch (_: Exception) {}
+                record?.release()
+                nativeMicStopped(peerId)
+            }
+        }, "airlink-mic").apply { start() }
+        return true
+    }
+
+    fun stopMic() {
+        micOn = false
+        mic?.join(500)
+        mic = null
+    }
+
+    @JvmStatic private external fun nativeSendMic(peerId: String, pcm: ByteArray)
+    @JvmStatic private external fun nativeMicStopped(peerId: String)
+
+    // ---- Do Not Disturb while the gamepad is open (a setting) ----
+    /** The filter there was before AirLink turned Do Not Disturb on; null: AirLink didn't. */
+    private var dndBefore: Int? = null
+
+    /** Whether AirLink may change Do Not Disturb: the system's access to it, or (as it is the
+     *  notification listener) the listener's own request. */
+    fun dndAllowed(context: Context): Boolean {
+        val nm = context.getSystemService(android.app.NotificationManager::class.java) ?: return false
+        return nm.isNotificationPolicyAccessGranted || AirLinkNotificationListener.connected()
+    }
+
+    fun openDndAccess(activity: MainActivity?) {
+        try {
+            activity?.startActivity(android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
+        } catch (_: Exception) {
+        }
+    }
+
+    fun setDnd(context: Context, on: Boolean) {
+        val nm = context.getSystemService(android.app.NotificationManager::class.java) ?: return
+        val current = nm.currentInterruptionFilter
+        fun request(filter: Int) {
+            if (nm.isNotificationPolicyAccessGranted) nm.setInterruptionFilter(filter)
+            else AirLinkNotificationListener.requestFilter(filter)
+        }
+        if (on) {
+            // (already in Do Not Disturb by the user: left as it is, and not undone later)
+            if (dndBefore != null || current != android.app.NotificationManager.INTERRUPTION_FILTER_ALL) return
+            dndBefore = current
+            request(android.app.NotificationManager.INTERRUPTION_FILTER_PRIORITY)
+        } else {
+            val before = dndBefore ?: return
+            dndBefore = null
+            // (changed meanwhile by the user: theirs stays)
+            if (current == android.app.NotificationManager.INTERRUPTION_FILTER_PRIORITY) request(before)
         }
     }
 

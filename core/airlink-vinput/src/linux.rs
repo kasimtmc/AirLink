@@ -710,6 +710,12 @@ impl Gamepad {
             Gamepad::Uinput(_) => None,
         }
     }
+    pub fn mute_light(&mut self) -> Option<bool> {
+        match self {
+            Gamepad::Uhid(p) => p.mute_light(),
+            Gamepad::Uinput(_) => None,
+        }
+    }
     pub fn full(&self) -> bool {
         matches!(self, Gamepad::Uhid(_))
     }

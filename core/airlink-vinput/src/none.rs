@@ -34,6 +34,9 @@ impl Gamepad {
     pub fn full(&self) -> bool {
         false
     }
+    pub fn mute_light(&mut self) -> Option<bool> {
+        None
+    }
 }
 
 pub fn gamepad_available() -> std::result::Result<(), String> {

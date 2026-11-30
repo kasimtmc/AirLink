@@ -654,6 +654,46 @@ void startMotion(const std::string& peerId) {
 
 void stopMotion() { callRemote("stopMotion", "()V", nullptr); }
 
+bool startMic(const std::string& peerId) {
+    JNIEnv* e = env();
+    if (!e || !activityClass) return false;
+    jmethodID m = e->GetStaticMethodID(activityClass, "startMic", "(Ljava/lang/String;)Z");
+    if (!m) {
+        e->ExceptionClear();
+        return false;
+    }
+    jstring p = e->NewStringUTF(peerId.c_str());
+    bool ok = e->CallStaticBooleanMethod(activityClass, m, p);
+    if (e->ExceptionCheck()) e->ExceptionClear(), ok = false;
+    e->DeleteLocalRef(p);
+    return ok;
+}
+
+void stopMic() { callRemote("stopMic", "()V", nullptr); }
+
+void setDoNotDisturb(bool on) {
+    jvalue a[1];
+    a[0].z = on;
+    callRemote("setDnd", "(Z)V", a);
+}
+
+bool doNotDisturbAllowed() {
+    JNIEnv* e = env();
+    if (!e || !activityClass) return false;
+    jmethodID m = e->GetStaticMethodID(activityClass, "dndAllowed", "()Z");
+    if (!m) {
+        e->ExceptionClear();
+        return false;
+    }
+    bool ok = e->CallStaticBooleanMethod(activityClass, m);
+    if (e->ExceptionCheck()) e->ExceptionClear(), ok = false;
+    return ok;
+}
+
+void openDoNotDisturbAccess() { callRemote("openDndAccess", "()V", nullptr); }
+void virtualMicWrite(const std::vector<uint8_t>&) {}
+void virtualMicStop() {}
+
 void haptic(int kind) {
     jvalue a[1];
     a[0].i = kind;
@@ -897,6 +937,17 @@ extern "C" JNIEXPORT void JNICALL Java_com_plyg_airlink_ScreenShare_nativeSendAu
     std::vector<uint8_t> bytes(static_cast<size_t>(n));
     e->GetByteArrayRegion(pcm, 0, n, reinterpret_cast<jbyte*>(bytes.data()));
     airlink::App::get().sendMedia(fromJava(e, peer), "screen_audio", bytes);
+}
+
+extern "C" JNIEXPORT void JNICALL Java_com_plyg_airlink_GamepadBridge_nativeSendMic(JNIEnv* e, jclass, jstring peer, jbyteArray pcm) {
+    jsize n = e->GetArrayLength(pcm);
+    std::vector<uint8_t> bytes(static_cast<size_t>(n));
+    e->GetByteArrayRegion(pcm, 0, n, reinterpret_cast<jbyte*>(bytes.data()));
+    airlink::App::get().micSound(fromJava(e, peer), bytes);
+}
+
+extern "C" JNIEXPORT void JNICALL Java_com_plyg_airlink_GamepadBridge_nativeMicStopped(JNIEnv* e, jclass, jstring peer) {
+    airlink::App::get().stopMedia(fromJava(e, peer), "mic_gamepad");
 }
 
 extern "C" JNIEXPORT void JNICALL Java_com_plyg_airlink_ScreenShare_nativeStopAudio(JNIEnv* e, jclass, jstring peer) {

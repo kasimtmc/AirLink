@@ -112,6 +112,14 @@ fn event(kind: u32) -> Vec<u8> {
     e
 }
 
+/// What games sent since it was last asked (each the latest, if it changed).
+#[derive(Default)]
+struct Out {
+    rumble: Option<Rumble>,
+    light: Option<Light>,
+    mute: Option<bool>, // the microphone's mute light
+}
+
 /// What the controller shows now, as its input report is made of.
 #[derive(Clone, Copy)]
 struct Now {
@@ -127,7 +135,7 @@ pub struct UhidPad {
     started: Instant,
     next_touch_id: u8,
     touch_ids: [Option<u32>; 2],
-    out: Arc<Mutex<(Option<Rumble>, Option<Light>)>>,
+    out: Arc<Mutex<Out>>,
     stop: Arc<AtomicBool>,
     reader: Option<std::thread::JoinHandle<()>>,
 }
@@ -154,7 +162,7 @@ impl UhidPad {
         (&file).write_all(&create).context("creating the DualSense")?;
 
         let file = Arc::new(Mutex::new(file));
-        let out = Arc::new(Mutex::new((None, None)));
+        let out = Arc::new(Mutex::new(Out::default()));
         let stop = Arc::new(AtomicBool::new(false));
         let reader = {
             let (file, out, stop) = (file.clone(), out.clone(), stop.clone());
@@ -228,11 +236,15 @@ impl UhidPad {
     }
 
     pub fn rumble(&mut self) -> Option<Rumble> {
-        self.out.lock().unwrap().0.take()
+        self.out.lock().unwrap().rumble.take()
     }
 
     pub fn light(&mut self) -> Option<Light> {
-        self.out.lock().unwrap().1.take()
+        self.out.lock().unwrap().light.take()
+    }
+
+    pub fn mute_light(&mut self) -> Option<bool> {
+        self.out.lock().unwrap().mute.take()
     }
 
     /// The input report (0x01, 64 bytes) of what it shows now.
@@ -312,9 +324,10 @@ impl Drop for UhidPad {
 
 /// The kernel's side: its feature report questions answered, and what games send (the light bar,
 /// the motors) kept for the phone.
-fn serve(file: &Mutex<File>, out: &Mutex<(Option<Rumble>, Option<Light>)>, stop: &AtomicBool, mac: [u8; 6]) {
+fn serve(file: &Mutex<File>, out: &Mutex<Out>, stop: &AtomicBool, mac: [u8; 6]) {
     let mut buf = vec![0u8; EVENT_SIZE];
     let mut last_light: Option<Light> = None;
+    let mut last_mute: Option<bool> = None;
     while !stop.load(Ordering::Relaxed) {
         let fd = file.lock().unwrap().as_raw_fd();
         let mut poll = libc::pollfd { fd, events: libc::POLLIN, revents: 0 };
@@ -359,13 +372,21 @@ fn serve(file: &Mutex<File>, out: &Mutex<(Option<Rumble>, Option<Light>)>, stop:
                 let (flag0, flag1) = (data[1], data[2]);
                 let mut o = out.lock().unwrap();
                 if flag0 & 0x03 != 0 {
-                    o.0 = Some(Rumble { strong: data[4], weak: data[3] });
+                    o.rumble = Some(Rumble { strong: data[4], weak: data[3] });
                 }
                 if flag1 & 0x04 != 0 {
                     let light = Light { r: data[45], g: data[46], b: data[47] };
                     if last_light != Some(light) {
                         last_light = Some(light);
-                        o.1 = Some(light);
+                        o.light = Some(light);
+                    }
+                }
+                // (the mute button's light: on, or breathing, is "muted")
+                if flag1 & 0x01 != 0 {
+                    let muted = data[9] != 0;
+                    if last_mute != Some(muted) {
+                        last_mute = Some(muted);
+                        o.mute = Some(muted);
                     }
                 }
             }

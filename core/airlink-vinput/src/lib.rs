@@ -182,6 +182,10 @@ impl Gamepad {
     pub fn light(&mut self) -> Option<Light> {
         self.0.light()
     }
+    /// The microphone's mute light a game (or the system) set since the last call, if it changed.
+    pub fn mute_light(&mut self) -> Option<bool> {
+        self.0.mute_light()
+    }
     /// Whether games can talk to it as to a real DualSense (light bar, motors through its driver).
     pub fn full(&self) -> bool {
         self.0.full()

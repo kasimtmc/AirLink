@@ -198,6 +198,7 @@ fun GamepadSurface(app: App, motion: Boolean, onMotion: (Boolean) -> Unit, onExi
         initialValue = 0.15f, targetValue = 0.85f,
         animationSpec = infiniteRepeatable(tween(1600), RepeatMode.Reverse))
     val lightColor = if (light >= 0L) lightBarColor(light) else Color.White.copy(alpha = breath)
+    val theme = app.gameTheme()
     Box(modifier = Modifier.fillMaxSize().background(Color(0xFF14161C)).onSizeChanged { size = it }
                        .pointerInput(Unit) {
                            while (true) {
@@ -205,11 +206,15 @@ fun GamepadSurface(app: App, motion: Boolean, onMotion: (Boolean) -> Unit, onExi
                                gamepadFeed(pad, e, 1f)
                            }
                        }) {
+        // The game's painting under the controls.
+        if (app.gamepadArtOn()) Canvas(modifier = Modifier.fillMaxSize().clipToBounds()) {
+            for (a in gamepadArt(theme, size.width, size.height)) drawPath(a.path, a.color, alpha = a.alpha, style = a.style)
+        }
         for (c in controls) {
-            val tone = if (c.pressed) cs.primary else Color.White.copy(alpha = 0.14f)
+            val tone = if (c.pressed) cs.primary else Color(0xE61A1C22)
             val shape = if (c.round) CircleShape else RoundedCornerShape(14.dp)
             if (c.kind == PadKind.Stick) {
-                Box(modifier = Modifier.offset(c.x.dp, c.y.dp).size(c.w.dp, c.h.dp).background(Color.White.copy(alpha = 0.08f), CircleShape)
+                Box(modifier = Modifier.offset(c.x.dp, c.y.dp).size(c.w.dp, c.h.dp).background(Color(0xD91A1C22), CircleShape)
                                    .border(2.dp, if (c.pressed) cs.primary else Color.White.copy(alpha = 0.2f), CircleShape))
                 val knob = c.w * 0.42f
                 Box(modifier = Modifier.offset((c.x + c.w / 2 - knob / 2 + c.knobX * (c.w / 2 - knob / 2)).dp,
@@ -223,7 +228,8 @@ fun GamepadSurface(app: App, motion: Boolean, onMotion: (Boolean) -> Unit, onExi
                     val kx = if (d == 0 || d == 2) c.x + mid else if (d == 1) c.x + c.w - key else c.x
                     val ky = if (d == 1 || d == 3) c.y + mid else if (d == 0) c.y else c.y + c.h - key
                     val lit = dpadHeld(pad, d)
-                    Box(modifier = Modifier.offset(kx.dp, ky.dp).size(key.dp).background(if (lit) cs.primary else Color.White.copy(alpha = 0.14f), RoundedCornerShape(10.dp)),
+                    Box(modifier = Modifier.offset(kx.dp, ky.dp).size(key.dp).background(if (lit) cs.primary else Color(0xE61A1C22), RoundedCornerShape(10.dp))
+                                       .border(1.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(10.dp)),
                         contentAlignment = Alignment.Center) {
                         Text(dpadArrow(d), color = Color.White, style = MaterialTheme.typography.titleMedium)
                     }
@@ -233,10 +239,11 @@ fun GamepadSurface(app: App, motion: Boolean, onMotion: (Boolean) -> Unit, onExi
                 // while connected.
                 Box(modifier = Modifier.offset((c.x - 5f).dp, (c.y - 5f).dp).size((c.w + 10f).dp, (c.h + 10f).dp)
                                    .border(3.dp, lightColor, RoundedCornerShape(22.dp)))
-                Box(modifier = Modifier.offset(c.x.dp, c.y.dp).size(c.w.dp, c.h.dp).background(Color.White.copy(alpha = 0.06f), RoundedCornerShape(18.dp))
+                Box(modifier = Modifier.offset(c.x.dp, c.y.dp).size(c.w.dp, c.h.dp).background(Color(0xCC1A1C22), RoundedCornerShape(18.dp))
                                    .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(18.dp)))
             } else {
-                Box(modifier = Modifier.offset(c.x.dp, c.y.dp).size(c.w.dp, c.h.dp).background(tone, shape), contentAlignment = Alignment.Center) {
+                Box(modifier = Modifier.offset(c.x.dp, c.y.dp).size(c.w.dp, c.h.dp).background(tone, shape).border(1.dp, Color.White.copy(alpha = 0.25f), shape),
+                    contentAlignment = Alignment.Center) {
                     if (isFaceButton(c.id)) Icon(faceIcon(c.id), contentDescription = c.label, tint = Color.White, modifier = Modifier.size((c.w * 0.75f).dp))
                     else Text(c.label, color = Color.White, style = if (c.round && c.w > 40f) MaterialTheme.typography.titleLarge else MaterialTheme.typography.labelMedium)
                 }
@@ -249,11 +256,39 @@ fun GamepadSurface(app: App, motion: Boolean, onMotion: (Boolean) -> Unit, onExi
                 Icon(AppIcons.ScreenRotation, contentDescription = if (motion) tr("Hareket sensörünü kapat") else tr("Hareket sensörünü aç"),
                      tint = if (motion) cs.primary else Color.White.copy(alpha = 0.4f))
             }
+            // The microphone, as the DualSense's: on or off; a ring that grows as it hears, the
+            // button orange while a game shows it muted.
+            val micOn = app.gamepadMic()
+            val level = app.micLevel()
+            val muted = app.micMuteLight()
+            Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                // (in a box of its own size: the ring grows inside it, the buttons beside stay put)
+                if (micOn) Box(modifier = Modifier.size((28f + level * 18f).dp).background(cs.primary.copy(alpha = 0.18f + level * 0.3f), CircleShape))
+                IconButton(onClick = { app.setGamepadMic(!micOn) }) {
+                    Icon(if (micOn) AppIcons.Mic else AppIcons.MicOff, contentDescription = if (micOn) tr("Mikrofonu kapat") else tr("Mikrofonu aç"),
+                         tint = if (muted) Color(0xFFFF9F43) else if (micOn) cs.primary else Color.White.copy(alpha = 0.4f))
+                }
+            }
         }
         val error = app.remoteGamepadError()
         if (error.isNotEmpty()) {
             Text(gamepadProblem(error), color = cs.error, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center,
                  modifier = Modifier.align(Alignment.Center).background(Color.Black.copy(alpha = 0.7f), RoundedCornerShape(8.dp)).padding(12.dp))
+        }
+    }
+}
+
+// Preview (KOMPOZ_PREVIEW=GamepadArtPreview): paintings for a few made-up games.
+@Preview(widthDp = 880, heightDp = 1260)
+@Kompozable
+fun GamepadArtPreview() {
+    MaterialTheme {
+        Column(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+            for (seed in previewSeeds()) {
+                Canvas(modifier = Modifier.fillMaxWidth().height(206.dp).padding(bottom = 4.dp).clipToBounds()) {
+                    for (a in gamepadArt(previewTheme(seed), size.width, size.height)) drawPath(a.path, a.color, alpha = a.alpha, style = a.style)
+                }
+            }
         }
     }
 }

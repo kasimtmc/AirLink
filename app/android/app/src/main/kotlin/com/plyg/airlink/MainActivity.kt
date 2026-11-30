@@ -211,6 +211,13 @@ class MainActivity : KompozActivity() {
         @JvmStatic fun stopMotion() {
             AirLinkService.appContext?.let(GamepadBridge::stopMotion)
         }
+        @JvmStatic fun dndAllowed(): Boolean = AirLinkService.appContext?.let(GamepadBridge::dndAllowed) == true
+        @JvmStatic fun openDndAccess() = GamepadBridge.openDndAccess(currentActivity)
+        @JvmStatic fun setDnd(on: Boolean) {
+            AirLinkService.appContext?.let { GamepadBridge.setDnd(it, on) }
+        }
+        @JvmStatic fun startMic(peerId: String): Boolean = GamepadBridge.startMic(currentActivity, peerId)
+        @JvmStatic fun stopMic() = GamepadBridge.stopMic()
         @JvmStatic fun haptic(kind: Int) {
             AirLinkService.appContext?.let { GamepadBridge.haptic(it, kind) }
         }

@@ -76,7 +76,12 @@ Bir bilgisayarın kartındaki **Kumanda** telefonu onun şunu yapar:
 
 - **Dokunmatik yüzey**: tek parmak imleci yürütür, dokunmak tıklar, iki parmak kaydırır ya da sağ tıklar, dokunup tutmak sürükler. Altında fare düğmeleri ve tuşlar (Esc, Tab, Enter, oklar, medya ve ses).
 - **Sunum**: büyük sonraki ve önceki, başlat, karart ve bitir, bir de süre.
-- **Oyun kumandası**, DualSense düzeninde: çubuklar (hızlı iki basış L3/R3), yön tuşları, △○✕□, L1/L2/R1/R2, Create, Options, PS, dokunmatik yüzey, telefonun hareket sensörü ve oyunun titreşimi. Linux'ta oyunlar onu gerçek bir DualSense olarak görür (Steam Big Picture'da çalışır). Windows'ta [ViGEmBus](https://github.com/nefarius/ViGEmBus) ile DualShock 4 olur (şimdilik çubuklar, düğmeler ve tetikler).
+- **Oyun kumandası**, DualSense düzeninde: çubuklar (hızlı iki basış L3/R3), yön tuşları, △○✕□, L1/L2/R1/R2, Create, Options, ana menü düğmesi, dokunmatik yüzey, telefonun hareket sensörü ve oyunun titreşimi; her basış hafif bir tıkla hissedilir.
+  - **Linux'ta oyunlar için gerçek bir DualSense'tir** (Steam dahil): bir kez kurulan udev kuralıyla (**Ayarlar → Telefon → Kur** ya da .deb) çekirdeğin kendi DualSense sürücüsü onu yönetir. Oyunun ışık çubuğu rengi telefonda dokunmatik yüzeyin çevresinde yanar; renk yoksa beyaz nefes alır.
+  - **Mikrofon:** telefonun mikrofonu kumandanın mikrofonu olur; bilgisayarda *DualSense Wireless Controller* adlı bir ses girişi (Linux, PipeWire). Düğmesi duyduğu sesin seviyesini gösterir, oyun susturunca turuncu yanar.
+  - **Oyunun grafitisi:** bilgisayar Steam'de oynanan oyunu bulur, kapağının renklerini ve havasını gönderir (kapağın kendisini değil). Telefon bunlarla alev, dalga, fırça darbesi, sprey ya da neon çizer; bir kumanda kaplaması gibi. Kapatılabilir.
+  - **Rahatsız Etmeyin:** telefonun Ayarlar'ında açarsanız telefon kumandayken Rahatsız Etmeyin'e girer.
+  - Windows'ta [ViGEmBus](https://github.com/nefarius/ViGEmBus) ile DualShock 4 olur (şimdilik çubuklar, düğmeler ve tetikler).
 
 Güvenilir telefon hemen bağlanır; diğerleri için önce bilgisayarda onay istenir.
 

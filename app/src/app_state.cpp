@@ -336,6 +336,15 @@ struct App::Impl {
     MutableState<std::string> remoteStatusState = mutableStateOf(std::string());
     MutableState<std::string> remoteGamepadErrorState = mutableStateOf(std::string());
     MutableState<int64_t> gamepadLightState = mutableStateOf(int64_t(-1));
+    MutableState<GameTheme> gameThemeState = mutableStateOf(GameTheme{});
+    std::string gameNow;  // (a computer) the game last told to the phones, as JSON
+    MutableState<bool> gamepadMicState = mutableStateOf(false);
+    MutableState<bool> gamepadDndState = mutableStateOf(false);
+    MutableState<bool> gamepadArtState = mutableStateOf(true);
+    MutableState<bool> micMuteLightState = mutableStateOf(false);
+    std::atomic<float> micLevelNow{0.f};  // (from the microphone's thread)
+    MutableState<float> micLevelState = mutableStateOf(0.f);
+    bool virtualMicOn = false;  // (a computer) the DualSense's source made
     MutableState<bool> fullGamepadState = mutableStateOf(false);
     MutableState<bool> gamepadRuleCurrentState = mutableStateOf(true);
     MutableState<std::string> gamepadRuleState = mutableStateOf(std::string());
@@ -442,6 +451,7 @@ struct App::Impl {
     std::vector<std::string> onlinePaired;  // for sends from any thread (under pickedMutex)
 
     ~Impl() {
+        if (virtualMicOn) platform::virtualMicStop();
         for (auto& [_, decoder] : videoDecoders) airlink_h264_decoder_free(decoder);
         if (node) airlink_stop(node);
     }
@@ -511,6 +521,14 @@ struct App::Impl {
         if (auto path = settingPath("files-layout"); !path.empty()) {
             std::string saved;
             if (std::ifstream in(path); in >> saved) filesGrid.set(saved == "grid");
+        }
+        if (auto path = settingPath("gamepad-art"); !path.empty()) {
+            int on = 1;
+            if (std::ifstream in(path); in >> on) gamepadArtState.set(on != 0);
+        }
+        if (auto path = settingPath("gamepad-dnd"); !path.empty()) {
+            int on = 0;
+            if (std::ifstream in(path); in >> on) gamepadDndState.set(on != 0);
         }
         if (auto path = settingPath("battery-alerts"); !path.empty()) {
             int on = 1;
@@ -688,6 +706,7 @@ struct App::Impl {
     // ---- A phone driving this computer ----
     void allowRemote(const std::string& peerId) {
         remoteAllowed.insert(peerId);
+        gameNow.clear();  // (told again, to this one too)
         remoteFailed.erase(peerId);
         auto available = json::Value::parse(takeString(airlink_remote_available()));
         airlink_send_message(node, peerId.c_str(), "remote.started",
@@ -1328,6 +1347,10 @@ struct App::Impl {
             std::string name = e["name"].str();
             removeDecoder(name);
             if (name == "screen_audio" && e["peer_id"].str() == screenPeer.peek()) platform::stopMediaAudio();
+            if (name == "mic_gamepad" && virtualMicOn) {
+                platform::virtualMicStop();
+                virtualMicOn = false;
+            }
             if (name == "desktop_audio" && e["peer_id"].str() == desktopPeer.peek()) platform::stopMediaAudio();
             if (name == "screen" && e["peer_id"].str() == screenPeer.peek()) closeScreen();
             if (name == "desktop" && e["peer_id"].str() == desktopPeer.peek()) closeDesktop();
@@ -1527,7 +1550,7 @@ struct App::Impl {
             }
 #endif
         } else if (kind.starts_with("remote.") && kind != "remote.started" && kind != "remote.stopped" && kind != "remote.error" ||
-                   kind.starts_with("gamepad.") && kind != "gamepad.rumble" && kind != "gamepad.light") {
+                   kind.starts_with("gamepad.") && kind != "gamepad.rumble" && kind != "gamepad.light" && kind != "gamepad.mute_light" && kind != "gamepad.theme") {
 #if !defined(__ANDROID__)
             if (!remoteAllowed.count(peerId)) return;
             if (kind == "remote.stop") remoteAllowed.erase(peerId);
@@ -1546,6 +1569,30 @@ struct App::Impl {
             remoteStatusState.set(body["reason"].str() == "declined" ? "denied" : "stopped");
         } else if (kind == "remote.error") {
             if (peerId == remotePeerState.peek()) remoteGamepadErrorState.set(body["error"].str());
+        } else if (kind == "gamepad.theme") {
+            if (peerId != remotePeerState.peek()) return;
+            GameTheme t{.app = body["app"].i64(), .name = body["name"].str(), .seed = gameThemeState.peek().seed};
+            auto hexes = [](const json::Value& list) {
+                std::vector<uint32_t> out;
+                for (const auto& c : list.array()) {
+                    std::string hex = c.str();
+                    if (hex.size() == 7 && hex[0] == '#') out.push_back(uint32_t(std::stoul(hex.substr(1), nullptr, 16)));
+                }
+                return out;
+            };
+            t.colors = hexes(body["colors"]);
+            t.grid = hexes(body["grid"]);
+            const auto& mood = body["mood"];
+            if (!mood.isNull()) {
+                t.mood = true;
+                t.warm = float(mood["warm"].num());
+                t.sat = float(mood["sat"].num());
+                t.contrast = float(mood["contrast"].num());
+                t.angle = float(mood["angle"].num());
+            }
+            gameThemeState.set(std::move(t));
+        } else if (kind == "gamepad.mute_light") {
+            if (peerId == remotePeerState.peek()) micMuteLightState.set(body["on"].boolean());
         } else if (kind == "gamepad.light") {
             if (peerId == remotePeerState.peek())
                 gamepadLightState.set((body["r"].i64() << 16) | (body["g"].i64() << 8) | body["b"].i64());
@@ -2012,6 +2059,14 @@ void App::pump() const {
     while (char* raw = airlink_poll_event(s.node)) s.handle(json::Value::parse(takeString(raw)));
     s.checkProximity();
     s.syncTick();
+#if defined(__ANDROID__)
+    s.micLevelState.set(s.micLevelNow.load());
+#else
+    if (s.virtualMicOn && s.remoteAllowed.empty()) {
+        platform::virtualMicStop();
+        s.virtualMicOn = false;
+    }
+#endif
     if (int done = s.gamepadRuleDone.exchange(0)) {
         s.gamepadRuleState.set(done == 1 ? std::string() : tr("Kural kurulamadı"));
         s.fullGamepadState.set(json::Value::parse(takeString(airlink_remote_available()))["full"].boolean());
@@ -2019,6 +2074,26 @@ void App::pump() const {
     }
 #if !defined(__ANDROID__)
     if (!s.remoteAllowed.empty()) {
+        // A phone's microphone, as the DualSense's.
+        for (const auto& peer : s.remoteAllowed) {
+            uint8_t* data = nullptr;
+            size_t len = 0;
+            if (airlink_media_take(s.node, peer.c_str(), "mic_gamepad", &data, &len)) {
+                if (data && len % 2 == 0) {
+                    platform::virtualMicWrite(std::vector<uint8_t>(data, data + len));
+                    s.virtualMicOn = true;
+                }
+                airlink_free_bytes(data, len);
+            }
+        }
+        // The game played here, for their gamepads' backgrounds: as it changes.
+        if (s.ticks % 100 == 0 || s.gameNow.empty()) {
+            std::string now = takeString(airlink_game_now());
+            if (now != s.gameNow) {
+                s.gameNow = now;
+                for (const auto& peer : s.remoteAllowed) airlink_send_message(s.node, peer.c_str(), "gamepad.theme", now.c_str());
+            }
+        }
         json::Value out = json::Value::parse(takeString(airlink_remote_poll()));
         for (const auto& m : out.array())
             airlink_send_message(s.node, m["peer"].str().c_str(), m["kind"].str().c_str(), m["body"].dump().c_str());
@@ -3134,6 +3209,7 @@ std::string App::remotePeer() const { return impl_->remotePeerState.get(); }
 std::string App::remoteStatus() const { return impl_->remoteStatusState.get(); }
 std::string App::remoteGamepadError() const { return impl_->remoteGamepadErrorState.get(); }
 int64_t App::gamepadLight() const { return impl_->gamepadLightState.get(); }
+GameTheme App::gameTheme() const { return impl_->gameThemeState.get(); }
 bool App::fullGamepad() const { return impl_->fullGamepadState.get(); }
 bool App::gamepadRuleCurrent() const { return impl_->gamepadRuleCurrentState.get(); }
 std::string App::gamepadRuleStatus() const { return impl_->gamepadRuleState.get(); }
@@ -3151,6 +3227,7 @@ void App::startRemote(const std::string& peerId) const {
     s.remotePeerState.set(peerId);
     s.remoteStatusState.set("asking");
     s.gamepadLightState.set(-1);
+    s.gameThemeState.set(GameTheme{.seed = nowMillis()});  // (no game known: a painting of its own this time)
     s.remoteGamepadErrorState.set({});
     airlink_send_message(s.node, peerId.c_str(), "remote.start", "{}");
 }
@@ -3173,12 +3250,64 @@ void App::remoteSend(const std::string& kind, const std::string& bodyJson) const
 
 void App::gamepadHaptic(int kind) const { platform::haptic(kind); }
 
+bool App::gamepadMic() const { return impl_->gamepadMicState.get(); }
+bool App::gamepadDnd() const { return impl_->gamepadDndState.get(); }
+bool App::gamepadArtOn() const { return impl_->gamepadArtState.get(); }
+void App::setGamepadArtOn(bool on) const {
+    impl_->gamepadArtState.set(on);
+    if (auto path = impl_->settingPath("gamepad-art"); !path.empty()) std::ofstream(path) << (on ? 1 : 0);
+}
+
+void App::setGamepadDnd(bool on) const {
+    auto& s = *impl_;
+    if (on && !platform::doNotDisturbAllowed()) {
+        platform::openDoNotDisturbAccess();  // (switched on once allowed, by the user again)
+        return;
+    }
+    s.gamepadDndState.set(on);
+    if (auto path = s.settingPath("gamepad-dnd"); !path.empty()) std::ofstream(path) << (on ? 1 : 0);
+}
+float App::micLevel() const { return impl_->micLevelState.get(); }
+bool App::micMuteLight() const { return impl_->micMuteLightState.get(); }
+
+void App::setGamepadMic(bool on) const {
+    auto& s = *impl_;
+    std::string peer = s.remotePeerState.peek();
+    if (on && !peer.empty()) {
+        if (!platform::startMic(peer)) return;  // (asked for the permission: pressed again once given)
+    } else {
+        platform::stopMic();
+        s.micLevelNow = 0.f;
+    }
+    s.gamepadMicState.set(on && !peer.empty());
+}
+
+void App::micSound(const std::string& peerId, const std::vector<uint8_t>& pcm) const {
+    auto& s = *impl_;
+    // How loud: the piece's RMS, quickly up and slowly down.
+    double sum = 0;
+    size_t n = pcm.size() / 2;
+    for (size_t i = 0; i < n; ++i) {
+        int16_t v = int16_t(pcm[2 * i] | (pcm[2 * i + 1] << 8));
+        sum += double(v) * v;
+    }
+    float rms = n ? float(std::sqrt(sum / double(n)) / 32768.0) : 0.f;
+    float level = std::min(1.f, rms * 6.f);
+    float was = s.micLevelNow.load();
+    s.micLevelNow = level > was ? level : was * 0.8f + level * 0.2f;
+    if (s.node && !peerId.empty()) airlink_media_send(s.node, peerId.c_str(), "mic_gamepad", pcm.data(), pcm.size());
+}
+
 void App::setGamepadMode(bool on, bool motion) const {
     std::string peer = impl_->remotePeerState.peek();
     platform::setLandscape(on);
+    if (impl_->gamepadDndState.peek() || !on) platform::setDoNotDisturb(on);  // (off: only what AirLink turned on is undone)
     if (on && motion && !peer.empty()) platform::startMotion(peer);
     else platform::stopMotion();
-    if (!on) platform::vibrate(0, 0);
+    if (!on) {
+        platform::vibrate(0, 0);
+        if (impl_->gamepadMicState.peek()) setGamepadMic(false);
+    }
 }
 
 std::vector<SyncPair> App::syncPairs() const { return impl_->syncPairsState.get(); }
