@@ -148,6 +148,8 @@ public:
         for (const auto& c : e.changes) {
             float x = c.position.x / density, y = c.position.y / density;
             bool wasHeld = owners_.count(c.id) > 0;
+            // (a finger is the control's it came down on, to the end: one that came down on none
+            // never takes one sliding over it, as a stick's or the touchpad's would jump)
             if (c.pressed && !wasHeld) press(c.id, x, y);
             else if (c.pressed && wasHeld) move(c.id, x, y);
             else if (!c.pressed && wasHeld) release(c.id);
@@ -198,7 +200,7 @@ private:
         PadControl* best = nullptr;
         float bestDistance = 1e9f;
         for (auto& c : controls_) {
-            float slack = c.kind == PadKind::Stick || c.kind == PadKind::Dpad ? 30.f : 10.f;
+            float slack = c.kind == PadKind::Stick || c.kind == PadKind::Dpad ? 30.f : c.kind == PadKind::Touchpad ? 0.f : 10.f;
             if (x < c.x - slack || x > c.x + c.w + slack || y < c.y - slack || y > c.y + c.h + slack) continue;
             float dx = x - (c.x + c.w / 2), dy = y - (c.y + c.h / 2), d = dx * dx + dy * dy;
             if (d < bestDistance) {
@@ -216,8 +218,8 @@ private:
 
     void press(int64_t pointer, float x, float y) {
         PadControl* c = at(x, y);
+        owners_[pointer] = c ? c->id : std::string();  // (on none: held, as nothing's)
         if (!c) return;
-        owners_[pointer] = c->id;
         int64_t now = remoteNowMs();
         if (c->kind == PadKind::Stick) {
             c->pressed = now - lastStickTap_[c->id] < 300;  // (a quick second press: L3 / R3)
@@ -258,7 +260,13 @@ private:
             if (dpad_ != 0 && dpad_ != lastDpad_) app_.gamepadHaptic(0);  // (each new direction)
             lastDpad_ = dpad_;
         } else if (c->kind == PadKind::Touchpad) {
-            touches_[pointer] = {std::clamp((x - c->x) / c->w, 0.f, 1.f), std::clamp((y - c->y) / c->h, 0.f, 1.f)};
+            // Only inside it: a finger leaving it is lifted there, and touches again coming back.
+            bool inside = x >= c->x && x <= c->x + c->w && y >= c->y && y <= c->y + c->h;
+            if (inside) touches_[pointer] = {std::clamp((x - c->x) / c->w, 0.f, 1.f), std::clamp((y - c->y) / c->h, 0.f, 1.f)};
+            else {
+                touches_.erase(pointer);
+                touchDown_[pointer] = 0;  // (no click from it)
+            }
             touchChanged_ = true;
         }
         changed_ = true;
