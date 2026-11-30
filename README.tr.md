@@ -16,6 +16,18 @@
 
 <p align="center"><img src="AirLink_assets/ss/devices.png" width="760" alt="AirLink'in Cihazlar sekmesi"></p>
 
+<details>
+<summary><b>Diğer ekran görüntülerine de göz atın</b></summary>
+<br>
+<table>
+<tr><td align="center"><a href="AirLink_assets/ss/transfers.png"><img src="AirLink_assets/ss/transfers.png" width="240" alt="Aktarımlar"></a><br><sub>Aktarımlar</sub></td><td align="center"><a href="AirLink_assets/ss/files.png"><img src="AirLink_assets/ss/files.png" width="240" alt="Telefonun dosyaları"></a><br><sub>Telefonun dosyaları</sub></td><td align="center"><a href="AirLink_assets/ss/gallery.png"><img src="AirLink_assets/ss/gallery.png" width="240" alt="Galeri"></a><br><sub>Galeri</sub></td></tr>
+<tr><td align="center"><a href="AirLink_assets/ss/messages.png"><img src="AirLink_assets/ss/messages.png" width="240" alt="Mesajlar"></a><br><sub>Mesajlar</sub></td><td align="center"><a href="AirLink_assets/ss/phone.png"><img src="AirLink_assets/ss/phone.png" width="240" alt="Aramalar"></a><br><sub>Aramalar</sub></td><td align="center"><a href="AirLink_assets/ss/apps.png"><img src="AirLink_assets/ss/apps.png" width="240" alt="Telefon uygulamaları"></a><br><sub>Telefon uygulamaları</sub></td></tr>
+<tr><td align="center"><a href="AirLink_assets/ss/cloud.png"><img src="AirLink_assets/ss/cloud.png" width="240" alt="Bulut sürücüler"></a><br><sub>Bulut sürücüler</sub></td><td align="center"><a href="AirLink_assets/ss/clipboard.png"><img src="AirLink_assets/ss/clipboard.png" width="240" alt="Pano"></a><br><sub>Pano</sub></td><td align="center"><a href="AirLink_assets/ss/settings.png"><img src="AirLink_assets/ss/settings.png" width="240" alt="Ayarlar"></a><br><sub>Ayarlar</sub></td></tr>
+<tr><td align="center"><a href="AirLink_assets/ss/tray.png"><img src="AirLink_assets/ss/tray.png" width="240" alt="Tepsi paneli"></a><br><sub>Tepsi paneli</sub></td><td align="center"><a href="AirLink_assets/ss/remote-touchpad.jpg"><img src="AirLink_assets/ss/remote-touchpad.jpg" width="150" alt="Dokunmatik yüzey"></a><br><sub>Dokunmatik yüzey</sub></td><td align="center"><a href="AirLink_assets/ss/remote-presenter.jpg"><img src="AirLink_assets/ss/remote-presenter.jpg" width="150" alt="Sunum kumandası"></a><br><sub>Sunum kumandası</sub></td></tr>
+<tr><td colspan="3" align="center"><a href="AirLink_assets/ss/remote-gamepad.jpg"><img src="AirLink_assets/ss/remote-gamepad.jpg" width="740" alt="Oyun kolu"></a><br><sub>Oyun kolu</sub></td></tr>
+</table>
+</details>
+
 **İçindekiler:** [Özellikler](#özellikler) · [Durum](#durum) · [İndirme](#indirme) · [Derleme](#derleme) · [Komut satırı aracı](#komut-satırı-aracı) · [Lisans](#lisans)
 
 ## Özellikler

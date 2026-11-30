@@ -291,3 +291,11 @@ Açık işler: (1) Faz 4C Windows görüşme ve oynatıcı sesinin fiziksel bilg
 - **Rahatsız Etmeyin:** telefonda ayar; oyun kumandası açıkken telefon Rahatsız Etmeyin'e girer, kapanınca önceki haline döner (bildirim dinleyicisi ya da politika erişimiyle). Kullanıcı doğruladı.
 - **Arka plan:** bilgisayar Steam'de açık oyunu (`SteamAppId`) ve kapağını (Steam'in önbelleği) bulur; renk paleti, 8×5 renk ızgarası ve kapağın havasını gönderir (`gamepad.theme`). Telefon beş desenden birini (alev, dalga, fırça, sıçrama, neon) kapağın havasına göre seçip ızgaranın renkleriyle çizer (`app/src/gamepad_art.hpp`); kapak, logo ya da karakter görünmez. Ayarlardan kapatılabilir. Düğme zeminleri daha opak.
 - **0.5.0** olarak çıkarıldı (`docs/releases/v0.5.0.md`).
+
+## 30 Kasım 2026: kumandanın gecikmesi; 0.5.1
+
+- **Gecikme ölçüldü** (`scripts/latency_test.py`): telefon ekranına değen parmaktan bilgisayardaki sanal DualSense'in tuşuna. Saatler USB üzerinden `adb` ile ±0,6 ms içinde eşlenir; telefonun dokunuşu `getevent`'ten (monoton saat, logcat ile gerçek zamana çevrilir), bilgisayarınki evdev'den. `--reports`, DualSense'in hidraw raporlarının geliş aralığını ölçer.
+- **Neden:** uygulama çekirdeğin olaylarını arayüz döngüsünde her 50 ms'de bir alıyordu (`ui.cpp`, `delay(50)`); kumanda iletileri de ancak o zaman sanal cihaza yazılıyordu. Raporlar 55,5 ms'de bir topluca geliyordu.
+- **Düzeltme:** izin verilen telefonun `gamepad.*` ve `remote.*` girdisi çekirdeğin olay görevinde geldiği anda oynatılır (`airlink-capi/src/remote.rs`, `play_now`); uygulama izinli telefonları `airlink_remote_allow` ile bildirir, `remote.stop`'u ve başarısız girdiyi yine kendisi alır.
+- **Sonuç** (2,4 GHz Wi-Fi): ortanca 46,9 → 15,0 ms, %90 66,7 → 18,9 ms, en kötü 101 → 35 ms; bırakma ortancası 35,2 → 10,3 ms. Hareket raporları saniyede ~50, tek tek. Titreşim ve ışık çubuğu (bilgisayardan telefona) hâlâ 50 ms döngüsünde.
+- **0.5.1** olarak çıkarıldı (`docs/releases/v0.5.1.md`).

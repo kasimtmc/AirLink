@@ -16,6 +16,18 @@
 
 <p align="center"><img src="AirLink_assets/ss/devices.png" width="760" alt="AirLink's Devices tab"></p>
 
+<details>
+<summary><b>Take a look at the other screenshots</b></summary>
+<br>
+<table>
+<tr><td align="center"><a href="AirLink_assets/ss/transfers.png"><img src="AirLink_assets/ss/transfers.png" width="240" alt="Transfers"></a><br><sub>Transfers</sub></td><td align="center"><a href="AirLink_assets/ss/files.png"><img src="AirLink_assets/ss/files.png" width="240" alt="Phone files"></a><br><sub>Phone files</sub></td><td align="center"><a href="AirLink_assets/ss/gallery.png"><img src="AirLink_assets/ss/gallery.png" width="240" alt="Gallery"></a><br><sub>Gallery</sub></td></tr>
+<tr><td align="center"><a href="AirLink_assets/ss/messages.png"><img src="AirLink_assets/ss/messages.png" width="240" alt="Messages"></a><br><sub>Messages</sub></td><td align="center"><a href="AirLink_assets/ss/phone.png"><img src="AirLink_assets/ss/phone.png" width="240" alt="Calls"></a><br><sub>Calls</sub></td><td align="center"><a href="AirLink_assets/ss/apps.png"><img src="AirLink_assets/ss/apps.png" width="240" alt="Phone apps"></a><br><sub>Phone apps</sub></td></tr>
+<tr><td align="center"><a href="AirLink_assets/ss/cloud.png"><img src="AirLink_assets/ss/cloud.png" width="240" alt="Cloud drives"></a><br><sub>Cloud drives</sub></td><td align="center"><a href="AirLink_assets/ss/clipboard.png"><img src="AirLink_assets/ss/clipboard.png" width="240" alt="Clipboard"></a><br><sub>Clipboard</sub></td><td align="center"><a href="AirLink_assets/ss/settings.png"><img src="AirLink_assets/ss/settings.png" width="240" alt="Settings"></a><br><sub>Settings</sub></td></tr>
+<tr><td align="center"><a href="AirLink_assets/ss/tray.png"><img src="AirLink_assets/ss/tray.png" width="240" alt="Tray panel"></a><br><sub>Tray panel</sub></td><td align="center"><a href="AirLink_assets/ss/remote-touchpad.jpg"><img src="AirLink_assets/ss/remote-touchpad.jpg" width="150" alt="Touchpad"></a><br><sub>Touchpad</sub></td><td align="center"><a href="AirLink_assets/ss/remote-presenter.jpg"><img src="AirLink_assets/ss/remote-presenter.jpg" width="150" alt="Presenter"></a><br><sub>Presenter</sub></td></tr>
+<tr><td colspan="3" align="center"><a href="AirLink_assets/ss/remote-gamepad.jpg"><img src="AirLink_assets/ss/remote-gamepad.jpg" width="740" alt="Gamepad"></a><br><sub>Gamepad</sub></td></tr>
+</table>
+</details>
+
 **Contents:** [Features](#features) · [Status](#status) · [Download](#download) · [Building](#building) · [Command-line tool](#command-line-tool) · [License](#license)
 
 ## Features
