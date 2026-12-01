@@ -299,3 +299,11 @@ Açık işler: (1) Faz 4C Windows görüşme ve oynatıcı sesinin fiziksel bilg
 - **Düzeltme:** izin verilen telefonun `gamepad.*` ve `remote.*` girdisi çekirdeğin olay görevinde geldiği anda oynatılır (`airlink-capi/src/remote.rs`, `play_now`); uygulama izinli telefonları `airlink_remote_allow` ile bildirir, `remote.stop`'u ve başarısız girdiyi yine kendisi alır.
 - **Sonuç** (2,4 GHz Wi-Fi): ortanca 46,9 → 15,0 ms, %90 66,7 → 18,9 ms, en kötü 101 → 35 ms; bırakma ortancası 35,2 → 10,3 ms. Hareket raporları saniyede ~50, tek tek. Titreşim ve ışık çubuğu (bilgisayardan telefona) hâlâ 50 ms döngüsünde.
 - **0.5.1** olarak çıkarıldı (`docs/releases/v0.5.1.md`).
+
+## 1 Aralık 2026: cihaz başına ayarlar, fırlatma; 0.5.2
+
+- **Cihaz ayarları:** eşleşmiş cihazın ⋮ menüsünde, yalnızca İptal/Kaydet ile kapanan iletişim kutusu. Ayarlar'daki değerler her cihaz için varsayılan; yalnızca farklı seçilenler `device-settings.json`'da tutulur. Bilgisayarda telefon için: pano, pil uyarıları, uzaklaşınca kilitle. Telefonda bilgisayar için: pano, otomatik bağlan, konuşma sesi, ekran sesi, müzikte ekran sesini durdur, oynatıcı sesi ve bilgisayara özel oynatıcı listesi, fırlatma, gelişmiş mod (kapalıyken uygulamaları açılmaz).
+- **Fırlatma:** ekran açık ve kilitsiz, telefon dik, itmeden hemen önce sakin (itmenin kendi başlangıcı hariç), bilgisayara doğru hız biriktiren ve duran bir itme. Telefonda tanı günlüğüyle ayarlandı: itmeler gönderiyor, normal kullanım tetiklemiyor. Algılayıcılar yalnızca fırlatmayı kabul eden bir bilgisayar çevrimiçiyken dinler.
+- **Panel:** Bildirimler başlığında tümünü temizle.
+- Denenmeyenler: panelde tümünü temizle gerçek bildirimlerle; cihaz ayarlarının pano, pil, kilit, ses ve gelişmiş mod üzerindeki etkisi.
+- **0.5.2** olarak çıkarıldı (`docs/releases/v0.5.2.md`).
