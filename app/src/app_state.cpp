@@ -421,7 +421,7 @@ struct App::Impl {
     }
     void sendToTrusted(const std::string& text, bool sensitive) {
         for (const Peer& p : peers.peek()) {
-            if (!p.paired || !p.online || !p.autoAccept) continue;
+            if (!p.paired || !p.online || !p.autoAccept || !deviceFlag(p.id, "clipboard")) continue;
             track(airlink_send_clipboard_marked(node, p.id.c_str(), text.c_str(), sensitive), OpKind::SendClipboard);
             rememberClipboard(p.id, text, false, sensitive);
         }
@@ -505,6 +505,7 @@ struct App::Impl {
         loadLanguageSetting(settingPath("language"));
         loadFileHistory();
         loadAliases();
+        loadDeviceSettings();
         loadSyncs();
         // A phone set up for advanced mode: its shell helper watches the clipboard, which Android
         // keeps from an app in the background.
@@ -1095,7 +1096,7 @@ struct App::Impl {
         bool first = !batteryAlerted.count(peerId);
         BatteryAlert& a = batteryAlerted[peerId];
         if (first) a.full = charging && level >= 100;  // (found full on the charger: nothing to say)
-        if (!batteryAlerts.peek()) return;
+        if (!deviceFlag(peerId, "battery_alerts")) return;
         std::string name = peerNameOf(peerId);
         if (charging) {
             a.low = 0;
@@ -1120,12 +1121,14 @@ struct App::Impl {
     // the last lock).
     void checkProximity() {
 #if !defined(__ANDROID__)
-        if (!proximityLock.peek() || sharingPaused.peek()) {
+        // The phones the computer locks for (each one's setting, else Settings').
+        const auto& list = peers.peek();
+        auto watched = [&](const Peer& p) { return p.paired && p.platform == "android" && deviceFlag(p.id, "proximity_lock"); };
+        if (sharingPaused.peek() || std::none_of(list.begin(), list.end(), watched)) {
             phoneGoneAt = 0;
             return;
         }
-        const auto& list = peers.peek();
-        bool here = std::any_of(list.begin(), list.end(), [](const Peer& p) { return p.paired && p.online && p.platform == "android"; });
+        bool here = std::any_of(list.begin(), list.end(), [&](const Peer& p) { return watched(p) && p.online; });
         int64_t now = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
         if (here) {
             proximityArmed = true;
@@ -1138,6 +1141,99 @@ struct App::Impl {
                 platform::log("the phone went: locking the session");
                 platform::lockScreen();
             }
+        }
+#endif
+    }
+
+    // The user's own settings for paired devices (device-settings.json): only those set for a
+    // device; the rest follow Settings'.
+    std::map<std::string, std::map<std::string, bool>> deviceOverrides;
+    MutableState<int> deviceSettingsChanges = mutableStateOf(0);
+    bool defaultFlag(const std::string& key) const {
+        if (key == "clipboard") return clipboardAutoSend.peek();
+        if (key == "battery_alerts") return batteryAlerts.peek();
+        if (key == "proximity_lock") return proximityLock.peek();
+        if (key == "audio_auto_connect") return phoneAudioAutoConnect.peek();
+        if (key == "call_audio") return phoneCallAudioEnabled.peek();
+        if (key == "screen_audio") return screenShareAudio.peek();
+        if (key == "pause_screen_audio") return pauseScreenAudioDuringMusic.peek();
+        if (key == "media_audio") return mediaAudioEnabled.peek();
+        if (key == "fling") return flingOn.peek();
+        return true;  // advanced
+    }
+    bool deviceFlag(const std::string& peerId, const std::string& key) const {
+        if (auto d = deviceOverrides.find(peerId); d != deviceOverrides.end())
+            if (auto v = d->second.find(key); v != d->second.end()) return v->second;
+        return defaultFlag(key);
+    }
+    void loadDeviceSettings() {
+        std::string path = settingPath("device-settings.json");
+        if (path.empty()) return;
+        std::ifstream in(std::filesystem::path(std::u8string(path.begin(), path.end())));
+        if (!in) return;
+        std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        json::Value parsed = json::Value::parse(text);  // (kept: see loadAliases)
+        for (const auto& d : parsed.array()) {
+            auto& flags = deviceOverrides[d["id"].str()];
+            for (const auto& [key, value] : d["settings"].members()) flags[key] = value.boolean();
+        }
+    }
+    void saveDeviceSettings() {
+        std::string path = settingPath("device-settings.json");
+        if (path.empty()) return;
+        std::string out = "[";
+        for (const auto& [id, flags] : deviceOverrides) {
+            if (flags.empty()) continue;
+            if (out.size() > 1) out += ",\n";
+            out += "{\"id\":" + json::quote(id) + ",\"settings\":{";
+            bool first = true;
+            for (const auto& [key, on] : flags) {
+                out += (first ? "" : ",") + json::quote(key) + ":" + (on ? "true" : "false");
+                first = false;
+            }
+            out += "}}";
+        }
+        out += "]\n";
+        std::ofstream(std::filesystem::path(std::u8string(path.begin(), path.end())), std::ios::binary | std::ios::trunc) << out;
+    }
+
+    // Fling detection runs only while a computer that takes flings is online.
+    bool flingListening = false;
+    void updateFlingListening() {
+#if defined(__ANDROID__)
+        bool on = !flingTarget().empty();
+        if (on != flingListening) {
+            flingListening = on;
+            platform::setFlingActive(on);
+        }
+#endif
+    }
+
+    // A phone's audio settings follow the computer its audio goes to (its own settings, else Settings').
+    std::string audioSettingsFor;
+    void applyAudioSettings() {
+#if defined(__ANDROID__)
+        std::string target = mediaAudioTarget.peek().empty() ? computerTarget() : mediaAudioTarget.peek();
+        if (target.empty() || target == audioSettingsFor) return;
+        audioSettingsFor = target;
+        const auto d = deviceOverrides.find(target);
+        if (d == deviceOverrides.end()) return;  // (nothing of its own: as they are)
+        App app = App::get();
+        auto own = [&](const char* key, bool& value) {
+            auto v = d->second.find(key);
+            if (v == d->second.end()) return false;
+            value = v->second;
+            return true;
+        };
+        bool v = false;
+        if (own("audio_auto_connect", v)) phoneAudioAutoConnect.set(v);
+        if (own("call_audio", v) && v != phoneCallAudioEnabled.peek()) v ? app.startCallAudio() : app.stopCallAudio();
+        if (own("media_audio", v) && v != mediaAudioEnabled.peek()) {
+            const auto& list = peers.peek();
+            bool bluetooth = std::any_of(list.begin(), list.end(), [&](const Peer& p) {
+                return p.id == target && p.online && (p.platform == "linux" || p.platform == "windows");
+            });
+            if (!v || bluetooth) app.setMediaAudioEnabled(v);
         }
 #endif
     }
@@ -1231,6 +1327,8 @@ struct App::Impl {
         }
 #endif
         peers.set(std::move(list));
+        updateFlingListening();
+        applyAudioSettings();
     }
 
     void updateTransfer(const std::string& id, const std::string& peerId, bool incoming,
@@ -1667,6 +1765,21 @@ struct App::Impl {
                 galleryThumbs.update([&](std::map<int64_t, kompoz::ImageBitmap>& m) { m[body["id"].i64()] = picture; });
             }
         } else if (isPhoneRequest(kind)) {
+#if defined(__ANDROID__)
+            if (kind == "screen.start") {
+                // The viewer's own settings for the screen's audio.
+                platform::setScreenShareAudio(deviceFlag(peerId, "screen_audio"));
+                platform::setPauseScreenAudioDuringMusic(deviceFlag(peerId, "pause_screen_audio"));
+            }
+            if (kind.starts_with("apps.") && !deviceFlag(peerId, "advanced")) {
+                // Advanced mode is off for this computer: its apps don't open.
+                if (kind == "apps.open")
+                    airlink_send_message(node, peerId.c_str(), "apps.event",
+                                         ("{\"session\":" + std::to_string(body["session"].i64()) +
+                                          ",\"event\":\"error\",\"message\":" + json::quote(tr("Telefonda bu bilgisayar için gelişmiş mod kapalı")) + "}").c_str());
+                return;
+            }
+#endif
             platform::smsRequest(peerId, kind, body.dump());  // this phone answers
         } else if (kind == "sms.threads") {
             std::vector<SmsThread> list;
@@ -2003,16 +2116,18 @@ struct App::Impl {
             }
     }
 
-    // The fling's target: the last computer used if it is online, else the only online one.
-    std::string flingTarget() const {
+    // The computer a phone sends to: the last one used if it is online, else the only online one
+    // (`fling`: only those that take flings).
+    std::string computerTarget(bool fling = false) const {
         std::vector<std::string> online;
         for (const Peer& p : peers.peek())
-            if (p.paired && p.online && p.platform != "android") {
+            if (p.paired && p.online && p.platform != "android" && (!fling || deviceFlag(p.id, "fling"))) {
                 if (p.id == lastComputer) return p.id;
                 online.push_back(p.id);
             }
         return online.size() == 1 ? online.front() : std::string();
     }
+    std::string flingTarget() const { return computerTarget(true); }
 
     // A device's name as the user named it here (else its own; else what the event says, else the
     // start of its id).
@@ -2541,6 +2656,7 @@ std::string App::flingTarget() const {
 void App::setFlingEnabled(bool on) const {
     platform::setFlingEnabled(on);
     impl_->flingOn.set(on);
+    impl_->updateFlingListening();
 }
 
 bool App::fling(const std::string& clipboardText) const {
@@ -2744,13 +2860,15 @@ void App::setMediaAudioTarget(const std::string& peerId) const {
     if (impl_->phoneCallAudioEnabled.peek()) stopCallAudio();
 #endif
     impl_->mediaAudioTarget.set(peerId);
+    impl_->audioSettingsFor.clear();
+    impl_->applyAudioSettings();
 }
 void App::chooseMediaAudioPlayers() const { platform::chooseMediaAudioPlayers(); }
 bool App::canPlayMediaAudio() const { return impl_->mediaAudioSupported; }
 
 void App::setMediaAudioEnabled(bool on) const {
 #if defined(__ANDROID__)
-    const std::string peer = on ? (impl_->mediaAudioTarget.peek().empty() ? impl_->flingTarget() : impl_->mediaAudioTarget.peek())
+    const std::string peer = on ? (impl_->mediaAudioTarget.peek().empty() ? impl_->computerTarget() : impl_->mediaAudioTarget.peek())
                                 : impl_->mediaAudioPeer;
     if (on) {
         const auto& peers = impl_->peers.peek();
@@ -2819,7 +2937,7 @@ std::string App::callAudioStatus() const { return impl_->callAudioMessage.get();
 
 void App::startCallAudio() const {
 #if defined(__ANDROID__)
-    const std::string peer = impl_->mediaAudioTarget.peek().empty() ? impl_->flingTarget() : impl_->mediaAudioTarget.peek();
+    const std::string peer = impl_->mediaAudioTarget.peek().empty() ? impl_->computerTarget() : impl_->mediaAudioTarget.peek();
     if (peer.empty()) return;
     impl_->phoneCallAudioEnabled.set(true);
     impl_->phoneCallAudioPeer = peer;
@@ -2896,12 +3014,13 @@ void App::syncClipboard(const std::string& text, bool sensitive) const {
     // Android the clipboard is read only with the app in front, so a fresh copy can be the first.
     bool first = !std::exchange(s.clipboardSeen, true);
     // (off: copies stay here; the Pano buttons and the panel's Ctrl+V still send them)
-    if (!s.clipboardAutoSend.peek()) return;
+    // (each trusted device's own setting, else Settings')
+    auto takes = [&](const Peer& p) { return p.paired && p.online && p.autoAccept && s.deviceFlag(p.id, "clipboard"); };
+    if (std::none_of(s.peers.peek().begin(), s.peers.peek().end(), takes)) return;
     if (first && !(sensitive && s.passwordPrivacy.peek())) return;
     if (sensitive && s.passwordPrivacy.peek()) {
         // A password: to the trusted devices only after a yes.
-        bool anyTrusted = std::any_of(s.peers.peek().begin(), s.peers.peek().end(),
-                                      [](const Peer& p) { return p.paired && p.online && p.autoAccept; });
+        bool anyTrusted = std::any_of(s.peers.peek().begin(), s.peers.peek().end(), takes);
         if (!anyTrusted) return;
         s.pendingPassword = text;
         s.passwordPending.set(true);
@@ -2926,6 +3045,58 @@ void App::setProximityLock(bool on, int delaySeconds) const {
     s.phoneGoneAt = 0;
     if (auto path = s.settingPath("proximity-lock"); !path.empty()) std::ofstream(path) << (on ? 1 : 0) << " " << s.proximityDelay.peek();
 }
+DeviceSettings App::deviceSettings(const std::string& peerId) const {
+    auto& s = *impl_;
+    s.deviceSettingsChanges.get();  // (read again as they change)
+    return DeviceSettings{.clipboard = s.deviceFlag(peerId, "clipboard"),
+                          .batteryAlerts = s.deviceFlag(peerId, "battery_alerts"),
+                          .proximityLock = s.deviceFlag(peerId, "proximity_lock"),
+                          .audioAutoConnect = s.deviceFlag(peerId, "audio_auto_connect"),
+                          .callAudio = s.deviceFlag(peerId, "call_audio"),
+                          .screenAudio = s.deviceFlag(peerId, "screen_audio"),
+                          .pauseScreenAudio = s.deviceFlag(peerId, "pause_screen_audio"),
+                          .mediaAudio = s.deviceFlag(peerId, "media_audio"),
+                          .fling = s.deviceFlag(peerId, "fling"),
+                          .advanced = s.deviceFlag(peerId, "advanced")};
+}
+
+void App::saveDeviceSettings(const std::string& peerId, const DeviceSettings& d) const {
+    auto& s = *impl_;
+    // Kept only where they differ from Settings': the rest go on following it.
+    std::map<std::string, bool> flags;
+    auto keep = [&](const char* key, bool on) {
+        if (on != s.defaultFlag(key)) flags[key] = on;
+    };
+    keep("clipboard", d.clipboard);
+    keep("battery_alerts", d.batteryAlerts);
+    keep("proximity_lock", d.proximityLock);
+    keep("audio_auto_connect", d.audioAutoConnect);
+    keep("call_audio", d.callAudio);
+    keep("screen_audio", d.screenAudio);
+    keep("pause_screen_audio", d.pauseScreenAudio);
+    keep("media_audio", d.mediaAudio);
+    keep("fling", d.fling);
+    keep("advanced", d.advanced);
+    if (flags.empty()) s.deviceOverrides.erase(peerId);
+    else s.deviceOverrides[peerId] = std::move(flags);
+    s.saveDeviceSettings();
+    s.deviceSettingsChanges.set(s.deviceSettingsChanges.peek() + 1);
+    s.updateFlingListening();
+    s.audioSettingsFor.clear();
+    s.applyAudioSettings();
+    s.checkProximity();
+}
+
+void App::chooseDevicePlayers(const std::string& peerId) const { platform::chooseMediaAudioPlayers(peerId); }
+
+void App::dismissAllPhoneNotifications() const {
+    for (const PhoneNotification& n : impl_->phoneNotifications.peek()) {
+        std::string body = "{\"key\":" + json::quote(n.key) + "}";
+        airlink_send_message(impl_->node, n.peerId.c_str(), "notification.dismiss", body.c_str());
+    }
+    impl_->phoneNotifications.set({});
+}
+
 bool App::clipboardAutoSend() const { return impl_->clipboardAutoSend.get(); }
 void App::setClipboardAutoSend(bool on) const {
     impl_->clipboardAutoSend.set(on);

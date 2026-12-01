@@ -411,6 +411,16 @@ class MainActivity : KompozActivity() {
             currentActivity?.let { activity -> activity.runOnUiThread { PlayerBluetoothAudio.choosePlayers(activity) } }
         }
 
+        /** The players whose audio goes to that computer (its own choice). */
+        @JvmStatic fun chooseDevicePlayers(peer: String) {
+            currentActivity?.let { activity -> activity.runOnUiThread { PlayerBluetoothAudio.choosePlayers(activity, peer) } }
+        }
+
+        /** Fling detection runs while a computer that takes flings is online. */
+        @JvmStatic fun setFlingActive(on: Boolean) {
+            android.os.Handler(android.os.Looper.getMainLooper()).post { FlingDetector.setActive(on) }
+        }
+
         @JvmStatic fun setPlayerAudioTarget(peer: String?) {
             val context = AirLinkService.appContext ?: currentActivity ?: return
             android.os.Handler(android.os.Looper.getMainLooper()).post {

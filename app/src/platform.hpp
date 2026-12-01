@@ -168,6 +168,8 @@ void openBackgroundAutostartSettings();
 bool canFling();      // the phone has a linear acceleration sensor
 bool flingEnabled();
 void setFlingEnabled(bool on);
+// A computer that takes flings is online: the motion sensors listen (none: left alone).
+void setFlingActive(bool on);
 // Fling from another app: reading the photos, videos and songs (to find what is on screen).
 bool flingMediaAccess();
 void requestFlingMediaAccess();
@@ -205,6 +207,7 @@ void stopPhoneScreenForPeer(const std::string& peerId);
 void setPauseScreenAudioDuringMusic(bool enabled);
 void setScreenShareAudio(bool enabled);
 void chooseMediaAudioPlayers();
+void chooseMediaAudioPlayers(const std::string& peerId);  // that computer's own choice
 void setPlayerAudioTarget(const std::string& peerId);
 void setPlayerBluetoothPhone(const std::string& phoneName);
 std::string playerBluetoothStatus();

@@ -906,12 +906,14 @@ void stopPhoneScreenForPeer(const std::string&) {}
 void setPauseScreenAudioDuringMusic(bool) {}
 void setScreenShareAudio(bool) {}
 void chooseMediaAudioPlayers() {}
+void chooseMediaAudioPlayers(const std::string&) {}
 void setPlayerAudioTarget(const std::string&) {}
 
 bool canUseAdvancedMode() { return false; }
 bool canFling() { return false; }
 bool flingEnabled() { return false; }
 void setFlingEnabled(bool) {}
+void setFlingActive(bool) {}
 bool flingMediaAccess() { return false; }
 void requestFlingMediaAccess() {}
 void startAdvancedSetup() {}

@@ -71,6 +71,106 @@ fun ShareChoices(app: App) {
     }
 }
 
+// A paired device's own settings: those that apply between it and this device, each starting
+// as Settings' (the default for every device). Closes only with İptal or Kaydet.
+@Kompozable
+fun DeviceSettingsDialog(app: App, peerId: String, onDone: () -> Unit) {
+    val peer = app.pairedPeers().firstOrNull { it.id == peerId }
+    DeviceSettingsBody(app, peerId, peer != null && peer.platform == "android", isDesktop(), onDone)
+}
+
+// (desktop: this device is a computer; phonePeer: the other one is a phone)
+@Kompozable
+fun DeviceSettingsBody(app: App, peerId: String, phonePeer: Boolean, desktop: Boolean, onDone: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    val saved = app.deviceSettings(peerId)
+    var clipboard by remember { mutableStateOf(saved.clipboard) }
+    var batteryAlerts by remember { mutableStateOf(saved.batteryAlerts) }
+    var proximityLock by remember { mutableStateOf(saved.proximityLock) }
+    var audioAutoConnect by remember { mutableStateOf(saved.audioAutoConnect) }
+    var callAudio by remember { mutableStateOf(saved.callAudio) }
+    var screenAudio by remember { mutableStateOf(saved.screenAudio) }
+    var pauseScreenAudio by remember { mutableStateOf(saved.pauseScreenAudio) }
+    var mediaAudio by remember { mutableStateOf(saved.mediaAudio) }
+    var fling by remember { mutableStateOf(saved.fling) }
+    var advanced by remember { mutableStateOf(saved.advanced) }
+    AlertDialog(
+        onDismissRequest = {},  // (only İptal and Kaydet close it)
+        icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
+        title = { Text(trf("{} ayarları", app.peerName(peerId)), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        text = {
+            Column(modifier = Modifier.heightIn(0.dp, 460.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(tr("Bu ayarlar yalnızca bu cihaz için geçerli; diğer cihazlar Ayarlar'daki varsayılanları kullanır."),
+                     style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                DeviceSettingRow(tr("Pano içeriğini otomatik gönder"), tr("Pano içeriği bu cihaza otomatik gönderilir (güvenilir cihaz)."),
+                                 clipboard, onChange = { clipboard = it })
+                if (desktop && phonePeer) {
+                    DeviceSettingRow(tr("Pil uyarıları"), tr("Pili azalınca ya da dolunca bildirim gösterilir."), batteryAlerts,
+                                     onChange = { batteryAlerts = it })
+                    DeviceSettingRow(tr("Uzaklaşınca kilitle"), tr("Bu telefon ağdan ayrı kalınca bilgisayar kilitlenir."), proximityLock,
+                                     onChange = { proximityLock = it })
+                }
+                if (!desktop && !phonePeer) {
+                    DeviceSettingRow(tr("Otomatik bağlan"), tr("Arama sesi açıksa görüşme başladığında Bluetooth bağlantısı kurulur."),
+                                     audioAutoConnect, onChange = { audioAutoConnect = it })
+                    DeviceSettingRow(tr("Konuşma sesini paylaş"), tr("Aramaların sesi bu bilgisayardan gelir."), callAudio,
+                                     onChange = { callAudio = it })
+                    DeviceSettingRow(tr("Ekran sesini paylaş"), tr("Ekranınızı bu bilgisayarda gösterirken medya sesi de gider."), screenAudio,
+                                     onChange = { screenAudio = it })
+                    DeviceSettingRow(tr("Müzik paylaşılırken ekran sesini durdur"), "", pauseScreenAudio, onChange = { pauseScreenAudio = it })
+                    DeviceSettingRow(tr("Oynatıcı sesini aktar"), tr("Seçili oynatıcılar çalarken ses bu bilgisayara Bluetooth ile gider."), mediaAudio,
+                                     onChange = { mediaAudio = it })
+                    OutlinedButton(onClick = { app.chooseDevicePlayers(peerId) }, modifier = Modifier.padding(start = 4.dp)) {
+                        Text(tr("Oynatıcıları seç"))
+                    }
+                    if (app.canFling()) {
+                        DeviceSettingRow(tr("Fırlatarak gönder"), tr("Telefonu bu bilgisayara doğru itince gönderilir."), fling,
+                                         onChange = { fling = it })
+                    }
+                    if (app.canUseAdvancedMode()) {
+                        DeviceSettingRow(tr("Gelişmiş mod"), tr("Bu bilgisayar telefonun uygulamalarını kendi pencerelerinde açabilir."), advanced,
+                                         onChange = { advanced = it })
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                app.saveDeviceSettings(peerId, DeviceSettings(clipboard = clipboard, batteryAlerts = batteryAlerts, proximityLock = proximityLock,
+                                                              audioAutoConnect = audioAutoConnect, callAudio = callAudio, screenAudio = screenAudio,
+                                                              pauseScreenAudio = pauseScreenAudio, mediaAudio = mediaAudio, fling = fling,
+                                                              advanced = advanced))
+                onDone()
+            }) { Text(tr("Kaydet")) }
+        },
+        dismissButton = { TextButton(onClick = onDone) { Text(tr("İptal")) } },
+    )
+}
+
+@Preview(widthDp = 560, heightDp = 640)
+@Kompozable
+fun DeviceSettingsPhonePreview() {
+    MaterialTheme(colorScheme = darkColorScheme()) { DeviceSettingsBody(appState(), "preview-phone", true, true, onDone = {}) }
+}
+
+@Preview(widthDp = 560, heightDp = 760)
+@Kompozable
+fun DeviceSettingsComputerPreview() {
+    MaterialTheme(colorScheme = darkColorScheme()) { DeviceSettingsBody(appState(), "preview-computer", false, false, onDone = {}) }
+}
+
+@Kompozable
+fun DeviceSettingRow(title: String, text: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            if (text.isNotEmpty()) Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Spacer(modifier = Modifier.width(12.dp))
+        Switch(checked = checked, onCheckedChange = onChange)
+    }
+}
+
 @Kompozable
 fun DeviceList(app: App, clipboard: ClipboardManager, onOpenSettings: () -> Unit) {
     val transfers = app.transfers()
@@ -78,6 +178,7 @@ fun DeviceList(app: App, clipboard: ClipboardManager, onOpenSettings: () -> Unit
     val nearby = app.nearbyPeers()
     val notifications = app.phoneNotifications()
     var forgetting by remember { mutableStateOf("") }
+    var settingsFor by remember { mutableStateOf("") }
     var replyTo by remember { mutableStateOf(PhoneNotification()) }
     var replyText by remember { mutableStateOf("") }
     var manualAddress by remember { mutableStateOf("") }
@@ -110,6 +211,7 @@ fun DeviceList(app: App, clipboard: ClipboardManager, onOpenSettings: () -> Unit
                     onRemote = { app.startRemote(peer.id) },
                     onTrust = { app.setTrusted(peer.id, it) },
                     onRename = { app.renamePeer(peer.id, it) },
+                    onSettings = { settingsFor = peer.id },
                     battery = app.phoneBattery(peer.id),
                     onFind = { app.findPhone(peer.id, it) },
                 )
@@ -181,6 +283,9 @@ fun DeviceList(app: App, clipboard: ClipboardManager, onOpenSettings: () -> Unit
         )
     }
 
+    if (settingsFor.isNotEmpty()) {
+        key(settingsFor) { DeviceSettingsDialog(app, settingsFor, onDone = { settingsFor = "" }) }
+    }
     if (forgetting.isNotEmpty()) {
         AlertDialog(
             onDismissRequest = { forgetting = "" },
@@ -231,6 +336,7 @@ fun PairedPeerCard(
     onRemote: () -> Unit,
     onTrust: (Boolean) -> Unit,
     onRename: (String) -> Unit,
+    onSettings: () -> Unit,
     battery: PhoneBattery,
     onFind: (Boolean) -> Unit,
 ) {
@@ -326,6 +432,13 @@ fun PairedPeerCard(
                 Box {
                     IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = tr("Diğer")) }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        DropdownMenuItem(
+                            text = { Text(tr("Cihaz ayarları")) },
+                            onClick = {
+                                menu = false
+                                onSettings()
+                            },
+                            leadingIcon = { Icon(Icons.Filled.Settings, contentDescription = null) })
                         DropdownMenuItem(
                             text = { Text(tr("Cihazı unut")) },
                             onClick = {

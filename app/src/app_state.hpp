@@ -79,6 +79,24 @@ struct Transfer {
 };
 
 // A notification of a paired phone, mirrored on this computer.
+// This device's settings for one paired device (its options menu > Cihaz ayarları). Each starts
+// as the app's own setting in Settings (the default for every device) until the user sets it for
+// this device. Which apply depends on the two: a computer's for a phone (battery, proximity), a
+// phone's for a computer (audio, fling, advanced mode); the clipboard for any.
+struct DeviceSettings {
+    bool clipboard = true;          // copies sent to it by themselves (a trusted device)
+    bool batteryAlerts = true;      // a computer: the phone's low or full battery
+    bool proximityLock = false;     // a computer: locked as the phone goes
+    bool audioAutoConnect = false;  // a phone: Bluetooth set up as a call starts (the computer's)
+    bool callAudio = false;         //   its calls' audio on the computer
+    bool screenAudio = false;       //   the media audio with its screen
+    bool pauseScreenAudio = true;   //   that audio stopped while music plays
+    bool mediaAudio = false;        //   the chosen players' audio over Bluetooth
+    bool fling = true;              //   it takes flings
+    bool advanced = true;           //   it may open the phone's apps (advanced mode)
+    bool operator==(const DeviceSettings&) const = default;
+};
+
 struct PhoneNotification {
     std::string peerId;
     std::string key;  // the phone's own key for it
@@ -445,6 +463,12 @@ public:
     bool proximityLock() const;
     int proximityDelay() const;
     void setProximityLock(bool on, int delaySeconds) const;
+    // A paired device's settings (as they apply now) and the user's choice of them; players: this
+    // phone's media players whose audio goes to that computer (a dialog of the platform's).
+    DeviceSettings deviceSettings(const std::string& peerId) const;
+    void saveDeviceSettings(const std::string& peerId, const DeviceSettings& settings) const;
+    void chooseDevicePlayers(const std::string& peerId) const;
+    void dismissAllPhoneNotifications() const;
     bool clipboardAutoSend() const;
     void setClipboardAutoSend(bool on) const;
     bool passwordPrivacy() const;

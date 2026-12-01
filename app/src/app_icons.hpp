@@ -74,6 +74,7 @@ inline const ImageVector PadCircle = materialIcon("Pad.Circle", "M12,4.6a7.4,7.4
 inline const ImageVector PadCross = materialIcon("Pad.Cross", "M6.1,4.7L12,10.6L17.9,4.7L19.3,6.1L13.4,12L19.3,17.9L17.9,19.3L12,13.4L6.1,19.3L4.7,17.9L10.6,12L4.7,6.1Z");
 inline const ImageVector PadSquare = materialIcon("Pad.Square", "M5.4,5.4H18.6V18.6H5.4ZM7.4,7.4V16.6H16.6V7.4Z");
 inline const ImageVector Minimize = materialIcon("Filled.Minimize", "M6,19h12v2H6z");
+inline const ImageVector ClearAll = materialIcon("Filled.ClearAll", "M5,13h14v-2H5v2zm-2,4h14v-2H3v2zM7,7v2h14V7H7z");
 // clang-format on
 
 // The cloud drives' own marks, in their colors (drawn with Image, not tinted): two clouds for

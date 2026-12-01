@@ -310,6 +310,24 @@ void chooseMediaAudioPlayers() {
     if (e->ExceptionCheck()) e->ExceptionClear();
 }
 
+void chooseMediaAudioPlayers(const std::string& peerId) {
+    JNIEnv* e = env();
+    if (!e || !activityClass) return;
+    jstring peer = e->NewStringUTF(peerId.c_str());
+    jmethodID method = e->GetStaticMethodID(activityClass, "chooseDevicePlayers", "(Ljava/lang/String;)V");
+    if (method) e->CallStaticVoidMethod(activityClass, method, peer);
+    if (e->ExceptionCheck()) e->ExceptionClear();
+    e->DeleteLocalRef(peer);
+}
+
+void setFlingActive(bool on) {
+    JNIEnv* e = env();
+    if (!e || !activityClass) return;
+    jmethodID method = e->GetStaticMethodID(activityClass, "setFlingActive", "(Z)V");
+    if (method) e->CallStaticVoidMethod(activityClass, method, jboolean(on));
+    if (e->ExceptionCheck()) e->ExceptionClear();
+}
+
 void setPlayerAudioTarget(const std::string& peerId) {
     JNIEnv* e = env();
     if (!e || !activityClass) return;

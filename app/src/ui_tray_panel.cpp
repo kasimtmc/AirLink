@@ -144,9 +144,19 @@ fun TrayPanel(app: App, onOpenApp: () -> Unit) {
                 }
             }
             item {
-                TraySection(if (shownTab == TRAY_CALLS && incoming != null) tr("Gelen arama")
-                            else if (shownTab == TRAY_CALLS && activeCall != null) tr("Süren arama")
-                            else trayTabTitle(shownTab, drives.accounts()))
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Box(modifier = Modifier.weight(1f)) {
+                        TraySection(if (shownTab == TRAY_CALLS && incoming != null) tr("Gelen arama")
+                                    else if (shownTab == TRAY_CALLS && activeCall != null) tr("Süren arama")
+                                    else trayTabTitle(shownTab, drives.accounts()))
+                    }
+                    // The notifications: all of them dismissed at once (on the phone too).
+                    if (shownTab == TRAY_NOTIFICATIONS && notifications.isNotEmpty()) {
+                        IconButton(onClick = { app.dismissAllPhoneNotifications() }, modifier = Modifier.size(32.dp)) {
+                            Icon(AppIcons.ClearAll, contentDescription = tr("Tümünü temizle"), modifier = Modifier.size(20.dp), tint = cs.primary)
+                        }
+                    }
+                }
             }
         }
         // Notifications

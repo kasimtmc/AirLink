@@ -26,8 +26,16 @@ object PlayerBluetoothAudio {
     private fun playerPreferences(context: Context) =
         context.getSharedPreferences("media_audio_players", Context.MODE_PRIVATE)
 
+    /** The players chosen for `peer` (a computer's own choice), else the default choice. */
+    private fun chosenPlayers(context: Context, peer: String?): Set<String> {
+        val prefs = playerPreferences(context)
+        if (peer != null && prefs.contains("packages_$peer")) return prefs.getStringSet("packages_$peer", emptySet()).orEmpty()
+        return prefs.getStringSet("packages", emptySet()).orEmpty()
+    }
+
+    /** `peer`: the computer whose choice it is (null: the default, for computers without their own). */
     @JvmStatic
-    fun choosePlayers(activity: Activity) {
+    fun choosePlayers(activity: Activity, peer: String? = null) {
         val manager = activity.packageManager
         val launch = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         val apps = manager.queryIntentActivities(launch, 0)
@@ -35,7 +43,7 @@ object PlayerBluetoothAudio {
             .distinctBy { it.activityInfo.packageName }
             .sortedBy { it.loadLabel(manager).toString().lowercase() }
         val prefs = playerPreferences(activity)
-        val saved = prefs.getStringSet("packages", emptySet()).orEmpty()
+        val saved = chosenPlayers(activity, peer)
         val selected = BooleanArray(apps.size) { apps[it].activityInfo.packageName in saved }
         AlertDialog.Builder(activity)
             .setTitle(Texts.tr("Ekran paylaşımı olmadan ses gönderebilen oynatıcılar"))
@@ -44,7 +52,7 @@ object PlayerBluetoothAudio {
             }
             .setNegativeButton(Texts.tr("Vazgeç"), null)
             .setPositiveButton(Texts.tr("Kaydet")) { _, _ ->
-                prefs.edit().putStringSet("packages", apps.indices.filter { selected[it] }
+                prefs.edit().putStringSet(if (peer == null) "packages" else "packages_$peer", apps.indices.filter { selected[it] }
                     .map { apps[it].activityInfo.packageName }.toSet()).apply()
             }.show()
     }
@@ -100,7 +108,7 @@ object PlayerBluetoothAudio {
             return
         }
         val listener = ComponentName(ctx, AirLinkNotificationListener::class.java)
-        val selected = playerPreferences(ctx).getStringSet("packages", emptySet()).orEmpty()
+        val selected = chosenPlayers(ctx, peer)
         val hasAccess = AirLinkNotificationListener.accessGranted()
         val playerIsPlaying = if (hasAccess && selected.isNotEmpty()) {
             val sessions = ctx.getSystemService(MediaSessionManager::class.java)
