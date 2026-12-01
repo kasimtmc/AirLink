@@ -96,6 +96,13 @@ void passwordAnswered();
 // The app's window has the focus (desktops): no notifications then.
 void setAppForeground(bool foreground);
 
+// A file transfer on its way to a paired device as a system notification, kept up to date:
+// its progress (percent 0–100; -1: not known) and İptal; `ended`: its last word, without them.
+// Linux: the desktop's notifications (KDE draws the progress); Android: the notification shade.
+void showTransferProgress(const std::string& transferId, const std::string& title, const std::string& text, int percent, bool ended);
+void hideTransferProgress(const std::string& transferId);
+std::vector<std::string> takeCancelledTransfers();  // İptal pressed on these, since the last call
+
 // Shows a notification of this computer's desktop (a phone's notification mirrored here).
 void showDesktopNotification(const std::string& title, const std::string& body);
 // Locks the computer's session (as Win+L or the desktop's lock). Desktops only.

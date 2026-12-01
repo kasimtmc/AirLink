@@ -1238,6 +1238,59 @@ struct App::Impl {
 #endif
     }
 
+    // Files going to a paired device as a system notification (platform::showTransferProgress):
+    // shown once a transfer has run 1.5 s, kept up to date as its percent changes, its last word
+    // as it ends; İptal on it cancels the transfer.
+    struct TransferNote {
+        int64_t seenAt = 0;
+        int percent = -2;
+        bool shown = false, ended = false;
+    };
+    std::map<std::string, TransferNote> transferNotes;
+    void updateTransferNotes() {
+        for (const std::string& id : platform::takeCancelledTransfers())
+            if (node) airlink_cancel_transfer(node, id.c_str());
+        int64_t now = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+        const auto& list = transfers.peek();
+        for (const Transfer& t : list) {
+            if (t.incoming) continue;
+            TransferNote& n = transferNotes[t.id];
+            if (n.seenAt == 0) n.seenAt = now;
+            std::string title = trf("{} cihazına gönderiliyor", peerNameOf(t.peerId));
+            if (t.active()) {
+                if (!n.shown && now - n.seenAt < 1500) continue;
+                int percent = t.waiting || t.total <= 0 ? -1 : int(t.fraction() * 100.f);
+                if (n.shown && percent == n.percent) continue;
+                std::string files = t.fileCount == 1 ? tr("1 dosya") : trf("{} dosya", t.fileCount);
+                std::string text = t.waiting ? tr("Karşı cihazın onayı bekleniyor")
+                                             : files + " · " + humanSize(t.done) + " / " + humanSize(t.total) + " · %" + std::to_string(percent);
+                platform::showTransferProgress(t.id, title, text, percent, false);
+                n.shown = true;
+                n.percent = percent;
+            } else if (n.shown && !n.ended) {
+                n.ended = true;
+                if (t.completed) {
+                    platform::showTransferProgress(t.id, trf("{} cihazına gönderildi", peerNameOf(t.peerId)),
+                                                   t.fileCount == 1 ? tr("1 dosya") : trf("{} dosya", t.fileCount), 100, true);
+                } else if (t.error == tr("İptal edildi")) {
+                    platform::hideTransferProgress(t.id);  // (the user cancelled it: nothing to say)
+                } else {
+                    platform::showTransferProgress(t.id, trf("{} cihazına gönderilemedi", peerNameOf(t.peerId)), t.error, -1, true);
+                }
+            }
+        }
+        // Transfers gone from the list (cleared): their notifications too.
+        for (auto it = transferNotes.begin(); it != transferNotes.end();) {
+            bool present = std::any_of(list.begin(), list.end(), [&](const Transfer& t) { return t.id == it->first; });
+            if (present) {
+                ++it;
+                continue;
+            }
+            if (it->second.shown && !it->second.ended) platform::hideTransferProgress(it->first);
+            it = transferNotes.erase(it);
+        }
+    }
+
     // Names the user gave paired devices here, by id.
     std::map<std::string, std::string> aliases;
     void loadAliases() {
@@ -2222,6 +2275,7 @@ void App::pump() const {
 #endif
     Drives::get().pump();
     Updates::get().pump();
+    s.updateTransferNotes();
     for (auto& request : platform::takePhoneAppRequests()) {
         if (s.pendingApps.empty()) s.pendingSince = nowMillis();
         s.pendingApps.push_back(std::move(request));

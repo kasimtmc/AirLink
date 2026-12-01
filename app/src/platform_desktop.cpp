@@ -11,6 +11,9 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <map>
+#include <deque>
+#include <condition_variable>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -1531,6 +1534,202 @@ std::string applyUpdate(const std::string& kind, const std::vector<std::string>&
 
 std::string updateKind() { return {}; }
 std::string applyUpdate(const std::string&, const std::vector<std::string>&) { return "unsupported"; }
+
+#endif
+
+// ---- File transfers' notifications (showTransferProgress) ----------------------------------
+
+#if defined(__linux__)
+
+namespace {
+
+// org.freedesktop.Notifications through gdbus (glib's, on every desktop): Notify replacing the
+// transfer's own notification each time, and its ActionInvoked signal watched for İptal.
+struct TransferNote {
+    uint32_t id = 0;
+};
+std::mutex transferNotesMutex;
+std::map<std::string, TransferNote> transferNotes;  // by transfer
+std::vector<std::string> cancelledTransfers;
+bool transferMonitorStarted = false;
+
+// A GVariant text string: in single quotes, with \ and ' escaped.
+std::string variantText(const std::string& s) {
+    std::string out = "'";
+    for (char c : s) {
+        if (c == '\\' || c == '\'') out += '\\';
+        out += c;
+    }
+    return out + "'";
+}
+
+// Runs gdbus and gives what it printed.
+std::string gdbusOutput(const std::vector<std::string>& argv) {
+    std::vector<char*> args;
+    std::vector<std::string> copy = argv;
+    for (auto& a : copy) args.push_back(a.data());
+    args.push_back(nullptr);
+    int out[2];
+    if (pipe2(out, O_CLOEXEC) != 0) return {};
+    posix_spawn_file_actions_t actions;
+    posix_spawn_file_actions_init(&actions);
+    posix_spawn_file_actions_adddup2(&actions, out[1], 1);
+    posix_spawn_file_actions_addclose(&actions, out[0]);
+    pid_t pid = 0;
+    bool spawned = posix_spawnp(&pid, "gdbus", &actions, nullptr, args.data(), environ) == 0;
+    posix_spawn_file_actions_destroy(&actions);
+    close(out[1]);
+    std::string text;
+    char buf[256];
+    ssize_t n;
+    while ((n = read(out[0], buf, sizeof buf)) > 0) text.append(buf, size_t(n));
+    close(out[0]);
+    if (spawned) waitpid(pid, nullptr, 0);
+    return text;
+}
+
+// Watches ActionInvoked for the transfers' İptal, for AirLink's life.
+void startTransferMonitor() {
+    if (transferMonitorStarted) return;
+    transferMonitorStarted = true;
+    std::thread([] {
+        const char* args[] = {"gdbus", "monitor", "--session", "--dest", "org.freedesktop.Notifications", "--object-path",
+                              "/org/freedesktop/Notifications", nullptr};
+        int out[2];
+        if (pipe2(out, O_CLOEXEC) != 0) return;
+        posix_spawn_file_actions_t actions;
+        posix_spawn_file_actions_init(&actions);
+        posix_spawn_file_actions_adddup2(&actions, out[1], 1);
+        posix_spawn_file_actions_addclose(&actions, out[0]);
+        pid_t pid = 0;
+        bool spawned = posix_spawnp(&pid, "gdbus", &actions, nullptr, const_cast<char* const*>(args), environ) == 0;
+        posix_spawn_file_actions_destroy(&actions);
+        close(out[1]);
+        if (!spawned) {
+            close(out[0]);
+            return;
+        }
+        std::string line;
+        char c;
+        while (read(out[0], &c, 1) == 1) {
+            if (c != '\n') {
+                line += c;
+                continue;
+            }
+            // ".../Notifications: org.freedesktop.Notifications.ActionInvoked (uint32 42, 'cancel')"
+            auto at = line.find("ActionInvoked (uint32 ");
+            if (at != std::string::npos && line.find("'cancel'") != std::string::npos) {
+                uint32_t id = uint32_t(std::strtoul(line.c_str() + at + 22, nullptr, 10));
+                std::lock_guard lock(transferNotesMutex);
+                for (const auto& [transfer, note] : transferNotes)
+                    if (note.id == id) cancelledTransfers.push_back(transfer);
+            }
+            line.clear();
+        }
+        close(out[0]);
+    }).detach();
+}
+
+// The notifications' calls, one after another on a thread of their own: each update replaces the
+// notification the one before made (its id must be back first); updates waiting for the same
+// transfer are merged into the latest.
+struct NoteJob {
+    std::string transfer;
+    std::vector<std::string> notify;  // gdbus's arguments after the call's; empty: close it
+};
+std::mutex noteJobsMutex;
+std::condition_variable noteJobsReady;
+std::deque<NoteJob> noteJobs;
+bool noteWorkerStarted = false;
+
+void runNoteJob(const NoteJob& job) {
+    uint32_t id = 0;
+    {
+        std::lock_guard lock(transferNotesMutex);
+        if (auto it = transferNotes.find(job.transfer); it != transferNotes.end()) id = it->second.id;
+    }
+    std::vector<std::string> argv = {"gdbus", "call", "--session", "--dest", "org.freedesktop.Notifications",
+                                     "--object-path", "/org/freedesktop/Notifications", "--method"};
+    if (job.notify.empty()) {
+        if (id == 0) return;
+        argv.insert(argv.end(), {"org.freedesktop.Notifications.CloseNotification", std::to_string(id)});
+        gdbusOutput(argv);
+        return;
+    }
+    argv.insert(argv.end(), {"org.freedesktop.Notifications.Notify", "AirLink", std::to_string(id)});
+    argv.insert(argv.end(), job.notify.begin(), job.notify.end());
+    std::string reply = gdbusOutput(argv);  // "(uint32 42,)"
+    auto at = reply.find("uint32 ");
+    if (at == std::string::npos) return;
+    std::lock_guard lock(transferNotesMutex);
+    transferNotes[job.transfer].id = uint32_t(std::strtoul(reply.c_str() + at + 7, nullptr, 10));
+}
+
+void queueNoteJob(NoteJob job) {
+    std::lock_guard lock(noteJobsMutex);
+    if (!noteWorkerStarted) {
+        noteWorkerStarted = true;
+        std::thread([] {
+            while (true) {
+                NoteJob job;
+                {
+                    std::unique_lock lock(noteJobsMutex);
+                    noteJobsReady.wait(lock, [] { return !noteJobs.empty(); });
+                    job = std::move(noteJobs.front());
+                    noteJobs.pop_front();
+                }
+                runNoteJob(job);
+            }
+        }).detach();
+    }
+    // (a waiting update of the same transfer: this one in its place)
+    bool merged = false;
+    for (NoteJob& waiting : noteJobs)
+        if (waiting.transfer == job.transfer && !waiting.notify.empty() && !job.notify.empty()) {
+            waiting = job;
+            merged = true;
+        }
+    if (!merged) noteJobs.push_back(std::move(job));
+    noteJobsReady.notify_one();
+}
+
+}  // namespace
+
+void showTransferProgress(const std::string& transferId, const std::string& title, const std::string& text, int percent, bool ended) {
+    {
+        std::lock_guard lock(transferNotesMutex);
+        transferNotes.try_emplace(transferId);
+        startTransferMonitor();
+    }
+    std::string actions = ended ? "@as []" : "['cancel', " + variantText(tr("İptal")) + "]";
+    std::string hints = "{'desktop-entry': <'airlink'>";
+    if (!ended && percent >= 0) hints += ", 'value': <int32 " + std::to_string(percent) + ">";
+    if (ended) hints += ", 'transient': <true>";
+    hints += "}";
+    queueNoteJob({transferId, {"airlink", variantText(title), variantText(text), actions, hints, ended ? "5000" : "0"}});
+}
+
+void hideTransferProgress(const std::string& transferId) {
+    queueNoteJob({transferId, {}});
+    // (forgotten after it is closed: its id is needed for that)
+    std::thread([transferId] {
+        std::this_thread::sleep_for(std::chrono::seconds(10));
+        std::lock_guard lock(transferNotesMutex);
+        transferNotes.erase(transferId);
+    }).detach();
+}
+
+std::vector<std::string> takeCancelledTransfers() {
+    std::lock_guard lock(transferNotesMutex);
+    return std::exchange(cancelledTransfers, {});
+}
+
+#else
+
+// Windows: the tray's balloons have no progress nor buttons; the panel shows it.
+void showTransferProgress(const std::string&, const std::string&, const std::string&, int, bool) {}
+void hideTransferProgress(const std::string&) {}
+std::vector<std::string> takeCancelledTransfers() { return {}; }
 
 #endif
 

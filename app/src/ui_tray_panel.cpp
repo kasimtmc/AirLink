@@ -552,6 +552,20 @@ fun TrayDevice(app: App, peer: Peer, copied: List<String>, text: ClipboardManage
                                leadingIcon = { Icon(AppIcons.Upload, contentDescription = null, modifier = Modifier.size(16.dp)) })
                 }
             }
+            // Files on their way to it: progress and × (cancel).
+            for (t in app.transfers().filter { it.peerId == peer.id && !it.incoming && it.active() }) {
+                Row(modifier = Modifier.fillMaxWidth().padding(start = 40.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(trayTransferLine(t), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 1,
+                             overflow = TextOverflow.Ellipsis)
+                        if (t.waiting || t.total <= 0) LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+                        else LinearProgressIndicator(progress = { t.fraction() }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+                    }
+                    IconButton(onClick = { app.cancelTransfer(t.id) }, modifier = Modifier.size(32.dp)) {
+                        Icon(Icons.Filled.Close, contentDescription = tr("İptal"), modifier = Modifier.size(18.dp))
+                    }
+                }
+            }
         }
     }
 }

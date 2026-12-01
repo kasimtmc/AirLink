@@ -124,6 +124,64 @@ void handleLaunch(int, char**) {}  // Android: shares come as intents (MainActiv
 std::optional<std::pair<int, int>> takePanelRequest() { return std::nullopt; }
 std::vector<std::pair<std::string, std::string>> takePhoneAppRequests() { return {}; }
 std::string updateKind() { return "android"; }
+
+void showTransferProgress(const std::string& transferId, const std::string& title, const std::string& text, int percent, bool ended) {
+    JNIEnv* e = env();
+    if (!e) return;
+    jclass cls = e->FindClass("com/plyg/airlink/TransferNotifications");
+    if (!cls) {
+        e->ExceptionClear();
+        return;
+    }
+    jmethodID show = e->GetStaticMethodID(cls, "show", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IZ)V");
+    jstring id = e->NewStringUTF(transferId.c_str()), t = e->NewStringUTF(title.c_str()), x = e->NewStringUTF(text.c_str());
+    if (show) e->CallStaticVoidMethod(cls, show, id, t, x, jint(percent), jboolean(ended));
+    if (e->ExceptionCheck()) e->ExceptionClear();
+    e->DeleteLocalRef(id);
+    e->DeleteLocalRef(t);
+    e->DeleteLocalRef(x);
+    e->DeleteLocalRef(cls);
+}
+
+void hideTransferProgress(const std::string& transferId) {
+    JNIEnv* e = env();
+    if (!e) return;
+    jclass cls = e->FindClass("com/plyg/airlink/TransferNotifications");
+    if (!cls) {
+        e->ExceptionClear();
+        return;
+    }
+    jmethodID hide = e->GetStaticMethodID(cls, "hide", "(Ljava/lang/String;)V");
+    jstring id = e->NewStringUTF(transferId.c_str());
+    if (hide) e->CallStaticVoidMethod(cls, hide, id);
+    if (e->ExceptionCheck()) e->ExceptionClear();
+    e->DeleteLocalRef(id);
+    e->DeleteLocalRef(cls);
+}
+
+std::vector<std::string> takeCancelledTransfers() {
+    std::vector<std::string> out;
+    JNIEnv* e = env();
+    if (!e) return out;
+    jclass cls = e->FindClass("com/plyg/airlink/TransferNotifications");
+    if (!cls) {
+        e->ExceptionClear();
+        return out;
+    }
+    jmethodID take = e->GetStaticMethodID(cls, "takeCancelled", "()[Ljava/lang/String;");
+    auto list = take ? static_cast<jobjectArray>(e->CallStaticObjectMethod(cls, take)) : nullptr;
+    if (e->ExceptionCheck()) e->ExceptionClear();
+    if (list) {
+        for (jsize i = 0, n = e->GetArrayLength(list); i < n; ++i) {
+            auto item = static_cast<jstring>(e->GetObjectArrayElement(list, i));
+            out.push_back(fromJava(e, item));
+            e->DeleteLocalRef(item);
+        }
+        e->DeleteLocalRef(list);
+    }
+    e->DeleteLocalRef(cls);
+    return out;
+}
 std::string applyUpdate(const std::string&, const std::vector<std::string>& files) {
     // (on the update's own thread: attached to the VM for the call)
     JNIEnv* e = nullptr;

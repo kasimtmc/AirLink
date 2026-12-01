@@ -150,6 +150,8 @@
 
         <!-- AirLink's own update: the package installer's answers (Updater.kt) -->
         <receiver android:name=".UpdateReceiver" android:exported="false" />
+        <!-- A file transfer's notification: its İptal (TransferNotifications.kt) -->
+        <receiver android:name=".TransferCancelReceiver" android:exported="false" />
 
         <!-- Calling companion, no UI of its own: in-call controls for paired computers -->
         <service

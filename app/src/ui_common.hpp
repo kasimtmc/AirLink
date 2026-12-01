@@ -155,6 +155,14 @@ inline std::string shareTitle(const std::vector<std::string>& files) {
     return files.size() == 1 ? trf("{} gönderilsin", fileName(files.front())) : trf("{} dosya gönderilsin", files.size());
 }
 
+// A transfer's line under its device in the tray panel: "3 dosya · 12 MB / 40 MB · %30".
+inline std::string trayTransferLine(const Transfer& t) {
+    std::string files = t.fileCount == 1 ? std::string(tr("1 dosya")) : trf("{} dosya", t.fileCount);
+    if (t.waiting) return files + " · " + tr("onay bekleniyor");
+    if (t.total <= 0) return files;
+    return files + " · " + humanSize(t.done) + " / " + humanSize(t.total) + " · %" + std::to_string(int(t.fraction() * 100.f));
+}
+
 // A phone app's right-click menu in the Apps tab.
 inline std::vector<kompoz::ContextMenuItem> appMenu(const App& app, const PhoneApp& a) {
     std::vector<kompoz::ContextMenuItem> items;
