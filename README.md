@@ -14,21 +14,23 @@
 </p>
 <p align="center"><b>English</b> · <a href="README.tr.md">Türkçe</a></p>
 
-<p align="center"><img src="AirLink_assets/ss/devices.png" width="760" alt="AirLink's Devices tab"></p>
+<table align="center"><tr><td align="center"><img src="AirLink_assets/framed/devices.png" width="440" alt="AirLink's Devices tab"></td><td align="center"><a href="AirLink_assets/video/panel-send.mp4"><img src="AirLink_assets/video/panel-send.webp" width="440" alt="Files sent from the tray panel, with the progress under the device"></a><br><sub>Sending from the tray panel (<a href="AirLink_assets/video/panel-send.mp4">video</a>)</sub></td></tr></table>
 
 <details>
 <summary><b>Take a look at the other screenshots</b></summary>
 <br>
 <table>
-<tr><td align="center"><a href="AirLink_assets/ss/transfers.png"><img src="AirLink_assets/ss/transfers.png" width="240" alt="Transfers"></a><br><sub>Transfers</sub></td><td align="center"><a href="AirLink_assets/ss/files.png"><img src="AirLink_assets/ss/files.png" width="240" alt="Phone files"></a><br><sub>Phone files</sub></td><td align="center"><a href="AirLink_assets/ss/gallery.png"><img src="AirLink_assets/ss/gallery.png" width="240" alt="Gallery"></a><br><sub>Gallery</sub></td></tr>
-<tr><td align="center"><a href="AirLink_assets/ss/messages.png"><img src="AirLink_assets/ss/messages.png" width="240" alt="Messages"></a><br><sub>Messages</sub></td><td align="center"><a href="AirLink_assets/ss/phone.png"><img src="AirLink_assets/ss/phone.png" width="240" alt="Calls"></a><br><sub>Calls</sub></td><td align="center"><a href="AirLink_assets/ss/apps.png"><img src="AirLink_assets/ss/apps.png" width="240" alt="Phone apps"></a><br><sub>Phone apps</sub></td></tr>
-<tr><td align="center"><a href="AirLink_assets/ss/cloud.png"><img src="AirLink_assets/ss/cloud.png" width="240" alt="Cloud drives"></a><br><sub>Cloud drives</sub></td><td align="center"><a href="AirLink_assets/ss/clipboard.png"><img src="AirLink_assets/ss/clipboard.png" width="240" alt="Clipboard"></a><br><sub>Clipboard</sub></td><td align="center"><a href="AirLink_assets/ss/settings.png"><img src="AirLink_assets/ss/settings.png" width="240" alt="Settings"></a><br><sub>Settings</sub></td></tr>
-<tr><td align="center"><a href="AirLink_assets/ss/tray.png"><img src="AirLink_assets/ss/tray.png" width="240" alt="Tray panel"></a><br><sub>Tray panel</sub></td><td align="center"><a href="AirLink_assets/ss/remote-touchpad.jpg"><img src="AirLink_assets/ss/remote-touchpad.jpg" width="150" alt="Touchpad"></a><br><sub>Touchpad</sub></td><td align="center"><a href="AirLink_assets/ss/remote-presenter.jpg"><img src="AirLink_assets/ss/remote-presenter.jpg" width="150" alt="Presenter"></a><br><sub>Presenter</sub></td></tr>
-<tr><td colspan="3" align="center"><a href="AirLink_assets/ss/remote-gamepad.jpg"><img src="AirLink_assets/ss/remote-gamepad.jpg" width="740" alt="Gamepad"></a><br><sub>Gamepad</sub></td></tr>
+<tr><td align="center"><a href="AirLink_assets/framed/transfers.png"><img src="AirLink_assets/framed/transfers.png" width="240" alt="Transfers"></a><br><sub>Transfers</sub></td><td align="center"><a href="AirLink_assets/framed/files.png"><img src="AirLink_assets/framed/files.png" width="240" alt="Phone files"></a><br><sub>Phone files</sub></td><td align="center"><a href="AirLink_assets/framed/gallery.webp"><img src="AirLink_assets/framed/gallery.webp" width="240" alt="Gallery"></a><br><sub>Gallery</sub></td></tr>
+<tr><td align="center"><a href="AirLink_assets/framed/messages.png"><img src="AirLink_assets/framed/messages.png" width="240" alt="Messages"></a><br><sub>Messages</sub></td><td align="center"><a href="AirLink_assets/framed/calls.png"><img src="AirLink_assets/framed/calls.png" width="240" alt="Calls"></a><br><sub>Calls</sub></td><td align="center"><a href="AirLink_assets/framed/apps.png"><img src="AirLink_assets/framed/apps.png" width="240" alt="Phone apps"></a><br><sub>Phone apps</sub></td></tr>
+<tr><td align="center"><a href="AirLink_assets/framed/cloud.png"><img src="AirLink_assets/framed/cloud.png" width="240" alt="Cloud drives"></a><br><sub>Cloud drives</sub></td><td align="center"><a href="AirLink_assets/framed/clipboard.png"><img src="AirLink_assets/framed/clipboard.png" width="240" alt="Clipboard"></a><br><sub>Clipboard</sub></td><td align="center"><a href="AirLink_assets/framed/settings.png"><img src="AirLink_assets/framed/settings.png" width="240" alt="Settings"></a><br><sub>Settings</sub></td></tr>
+<tr><td align="center"><a href="AirLink_assets/framed/tray.png"><img src="AirLink_assets/framed/tray.png" width="240" alt="Tray panel"></a><br><sub>Tray panel</sub></td><td align="center"><a href="AirLink_assets/framed/touchpad.png"><img src="AirLink_assets/framed/touchpad.png" width="150" alt="Touchpad"></a><br><sub>Touchpad</sub></td><td align="center"><a href="AirLink_assets/framed/presenter.png"><img src="AirLink_assets/framed/presenter.png" width="150" alt="Presenter"></a><br><sub>Presenter</sub></td></tr>
+<tr><td colspan="3" align="center"><a href="AirLink_assets/framed/gamepad.webp"><img src="AirLink_assets/framed/gamepad.webp" width="740" alt="Gamepad"></a><br><sub>Gamepad</sub></td></tr>
+<tr><td colspan="3" align="center"><a href="AirLink_assets/framed/desktop.webp"><img src="AirLink_assets/framed/desktop.webp" width="740" alt="AirLink and its tray panel on a KDE desktop"></a><br><sub>The window and the tray panel</sub></td></tr>
+<tr><td colspan="3" align="center"><img src="AirLink_assets/framed/tray-notifications.png" width="175" alt="Tray panel: notifications"> <img src="AirLink_assets/framed/tray-messages.png" width="175" alt="Tray panel: messages"> <img src="AirLink_assets/framed/tray-calls.png" width="175" alt="Tray panel: calls"> <img src="AirLink_assets/framed/tray-contacts.png" width="175" alt="Tray panel: contacts"><br><sub>The tray panel's tabs: notifications, messages, calls, contacts</sub></td></tr>
 </table>
 </details>
 
-**Contents:** [Features](#features) · [Status](#status) · [Download](#download) · [Building](#building) · [Command-line tool](#command-line-tool) · [License](#license)
+**Contents:** [Features](#features) · [Status](docs/releases/status.md) · [Download](#download) · [Building](#building) · [Command-line tool](#command-line-tool) · [License](#license)
 
 ## Features
 
@@ -53,7 +55,7 @@ A quick push of the phone, away from you and toward the computer, sends what you
 - A **trusted** device's files are saved without asking.
 - **Transfers** keeps the history: search, open, show in the folder, send on, delete; as a list or a grid with thumbnails.
 
-<img src="AirLink_assets/ss/transfers.png" width="760" alt="Transfers">
+<img src="AirLink_assets/framed/transfers.png" width="760" alt="Transfers">
 </details>
 
 <details>
@@ -66,8 +68,8 @@ A quick push of the phone, away from you and toward the computer, sends what you
 - **Gallery** shows the phone's photos and videos, newest first, with video lengths; open one or download a selection.
 - The phone asks once for **All files access**.
 
-<img src="AirLink_assets/ss/files.png" width="760" alt="Phone files">
-<img src="AirLink_assets/ss/gallery.png" width="760" alt="Gallery">
+<img src="AirLink_assets/framed/files.png" width="760" alt="Phone files">
+<img src="AirLink_assets/framed/gallery.webp" width="760" alt="Gallery">
 </details>
 
 <details>
@@ -103,10 +105,10 @@ Open a folder in **Files** and press its sync button, then choose a folder on th
 A trusted phone connects right away; another one asks on the computer first.
 
 <table><tr>
-<td><img src="AirLink_assets/ss/remote-touchpad.jpg" width="220" alt="Touchpad"></td>
-<td><img src="AirLink_assets/ss/remote-presenter.jpg" width="220" alt="Presenter"></td>
+<td><img src="AirLink_assets/framed/touchpad.png" width="220" alt="Touchpad"></td>
+<td><img src="AirLink_assets/framed/presenter.png" width="220" alt="Presenter"></td>
 </tr></table>
-<img src="AirLink_assets/ss/remote-gamepad.jpg" width="760" alt="Gamepad">
+<img src="AirLink_assets/framed/gamepad.webp" width="760" alt="Gamepad">
 </details>
 
 <details>
@@ -118,7 +120,7 @@ A trusted phone connects right away; another one asks on the computer first.
 - MMS pictures show in the conversation; click one to open it full size.
 - Opening a conversation on the computer marks it read on the phone too and clears its notification there (with advanced mode, AirLink may write the read state).
 
-<img src="AirLink_assets/ss/messages.png" width="760" alt="Messages">
+<img src="AirLink_assets/framed/messages.png" width="760" alt="Messages">
 </details>
 
 <details>
@@ -128,10 +130,10 @@ A trusted phone connects right away; another one asks on the computer first.
 
 - A ringing call shows on the computer: answer, decline, or decline with a message.
 - During a call: hang up, hold, mute, the keypad, speaker, Bluetooth or earpiece, and the volume. The tray panel's calls tab turns into a small call screen.
-- Talk from the computer: call audio goes over Bluetooth (HFP) to a paired Linux PC. See [phone audio](docs/hfp-audio.md).
+- Talk from the computer: call audio goes over Bluetooth (HFP) to a paired Linux PC.
 - The call log, contacts and a dialer.
 
-<img src="AirLink_assets/ss/phone.png" width="760" alt="Calls">
+<img src="AirLink_assets/framed/calls.png" width="760" alt="Calls">
 </details>
 
 <details>
@@ -146,7 +148,7 @@ A trusted phone connects right away; another one asks on the computer first.
 - **Lock when the phone leaves**: the computer locks itself once the phone has been off its network for the time you choose.
 - What's playing on the phone shows in the tray panel, with play, pause, next and previous.
 
-<img src="AirLink_assets/ss/settings.png" width="760" alt="Settings: battery alerts, lock when the phone leaves, folder sync">
+<img src="AirLink_assets/framed/settings.png" width="760" alt="Settings: battery alerts, lock when the phone leaves, folder sync">
 </details>
 
 <details>
@@ -159,7 +161,7 @@ A trusted phone connects right away; another one asks on the computer first.
 - **Control the computer from the phone**: the computer's screen on the phone, with touch as the mouse, keys and typing; the computer asks first.
 - Streams use H.264, with JPEG as a fallback.
 
-<img src="AirLink_assets/ss/apps.png" width="760" alt="Phone apps">
+<img src="AirLink_assets/framed/apps.png" width="760" alt="Phone apps">
 </details>
 
 <details>
@@ -169,9 +171,9 @@ A trusted phone connects right away; another one asks on the computer first.
 
 - Each account in a tab of its own, with its provider's mark: browse, search, download, upload (files and folders, in parts), make folders, rename, delete, and send a file straight to a paired device.
 - **Mount** shows a drive in Dolphin, GNOME Files or Explorer. Files are fetched only when opened, and the drive's own previews are used.
-- Sign-in is in your browser and kept in the system keyring; files go between your computer and the provider directly. See [cloud drives](docs/cloud-drives.md).
+- Sign-in is in your browser and kept in the system keyring; files go between your computer and the provider directly.
 
-<img src="AirLink_assets/ss/cloud.png" width="760" alt="Google Drive">
+<img src="AirLink_assets/framed/cloud.png" width="760" alt="Google Drive">
 </details>
 
 <details>
@@ -185,28 +187,14 @@ A trusted phone connects right away; another one asks on the computer first.
 - **Updates**: AirLink finds a new version and updates itself.
 - **Your names for devices**, trusted devices, starting at login, and English or Turkish, following the system.
 
-<img src="AirLink_assets/ss/tray.png" width="760" alt="Tray panel">
+<img src="AirLink_assets/framed/tray.png" width="760" alt="Tray panel">
 </details>
 
 Devices find each other with mDNS. You pair two devices once by comparing a 6-digit code shown on both screens; after that, all traffic goes over QUIC with mutual TLS.
 
-## Status
-
-| Phase | Scope | State |
-|---|---|---|
-| 1 | Discovery, secure pairing, encrypted QUIC connection, file transfer, clipboard | ✅ |
-| 2 | Notifications, SMS, contacts, calls | ✅ |
-| 3 | Phone screen and phone apps on the computer | ✅ (Android → PC) |
-| 4 | Controlling the PC from the phone, motion transfer by pushing the phone, call audio over Bluetooth | ⏳ (PC control and motion transfer done; Linux call audio tested, Windows call audio pending) |
-| 5 | UI improvements | ⏳ |
-
-Linux, Windows and Android are tested on real devices, including automatic discovery and file transfer with Windows. The Android app is written in Kotlin.
-
-Phone apps and screen sharing stream H.264 (Android MediaCodec, OpenH264 on the computer) and fall back to JPEG. See [development status](docs/development-status.md) for open items.
-
 ## Download
 
-Builds for Linux (AppImage, .deb, Flatpak, tar.gz), Windows (installer, portable zip) and Android (APK) are on the [Releases](https://github.com/kasimtmc/AirLink/releases) page. See [releasing](docs/releasing.md) for how they are made.
+Builds for Linux (AppImage, .deb, Flatpak, tar.gz), Windows (installer, portable zip) and Android (APK) are on the [Releases](https://github.com/kasimtmc/AirLink/releases) page.
 
 ## Layout
 
@@ -233,7 +221,7 @@ You need a Kompoz checkout next to AirLink at `../kompoz`. If it is somewhere el
 
 ### Linux
 
-Install the development packages for PipeWire and PulseAudio's simple API (`libpipewire-0.3-dev`, `libpulse-dev` on Debian-based systems), plus BlueZ, WirePlumber, `bluetoothctl` and `pactl` for call audio. See [phone audio](docs/hfp-audio.md).
+Install the development packages for PipeWire and PulseAudio's simple API (`libpipewire-0.3-dev`, `libpulse-dev` on Debian-based systems), plus BlueZ, WirePlumber, `bluetoothctl` and `pactl` for call audio.
 
 ```bash
 cmake -S app -B app/build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo && cmake --build app/build
@@ -293,7 +281,7 @@ rustup target add x86_64-pc-windows-gnu
 cmake -S app -B app/build-windows -G Ninja -DCMAKE_TOOLCHAIN_FILE=../kompoz/cmake/mingw-w64-x86_64.cmake -DCMAKE_BUILD_TYPE=Release && cmake --build app/build-windows
 ```
 
-Ship `airlink.exe` together with its `fonts/` and `licenses/` folders. For virtual machines and Remote Desktop sessions without Vulkan, run `python3 app/packaging/windows/package.py` to create `AirLink-Windows-ANGLE.zip` with ANGLE's Direct3D 11 libraries and license; see [Windows test steps](docs/windows-test.md). If multicast discovery cannot cross the virtual network, use **IP adresiyle eşleştir** in the Devices tab and enter the other device's IP and AirLink port. On first start, AirLink adds "AirLink ile gönder" (Send with AirLink) to Explorer's right-click menu and to the "Send to" menu, for the current user only. **Oturum açılınca başlat** (Start at login) in Settings adds AirLink to the current user's `Run` key with `--background`, so it starts in the tray; the packaged install starts through its `airlink-pkg` alias. `airlink.exe --unregister` removes the menus and the `Run` entry.
+Ship `airlink.exe` together with its `fonts/` and `licenses/` folders. For virtual machines and Remote Desktop sessions without Vulkan, run `python3 app/packaging/windows/package.py` to create `AirLink-Windows-ANGLE.zip` with ANGLE's Direct3D 11 libraries and license. If multicast discovery cannot cross the virtual network, use **IP adresiyle eşleştir** in the Devices tab and enter the other device's IP and AirLink port. On first start, AirLink adds "AirLink ile gönder" (Send with AirLink) to Explorer's right-click menu and to the "Send to" menu, for the current user only. **Oturum açılınca başlat** (Start at login) in Settings adds AirLink to the current user's `Run` key with `--background`, so it starts in the tray; the packaged install starts through its `airlink-pkg` alias. `airlink.exe --unregister` removes the menus and the `Run` entry.
 
 ### Android
 

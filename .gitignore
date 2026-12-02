@@ -12,3 +12,9 @@ app/build-*/
 
 # Promo drafts and media, kept local
 /docs/promo/
+
+# Working documents stay on this computer; only the wire protocol and the releases' documents
+# (notes, status) are published.
+/docs/*
+!/docs/protocol.md
+!/docs/releases/

@@ -14,21 +14,23 @@
 </p>
 <p align="center"><a href="README.md">English</a> · <b>Türkçe</b></p>
 
-<p align="center"><img src="AirLink_assets/ss/devices.png" width="760" alt="AirLink'in Cihazlar sekmesi"></p>
+<table align="center"><tr><td align="center"><img src="AirLink_assets/framed/devices.png" width="440" alt="AirLink'in Cihazlar sekmesi"></td><td align="center"><a href="AirLink_assets/video/panel-send.mp4"><img src="AirLink_assets/video/panel-send.webp" width="440" alt="Tepsi panelinden dosya gönderimi, ilerlemesi cihazın altında"></a><br><sub>Tepsi panelinden gönderme (<a href="AirLink_assets/video/panel-send.mp4">video</a>)</sub></td></tr></table>
 
 <details>
 <summary><b>Diğer ekran görüntülerine de göz atın</b></summary>
 <br>
 <table>
-<tr><td align="center"><a href="AirLink_assets/ss/transfers.png"><img src="AirLink_assets/ss/transfers.png" width="240" alt="Aktarımlar"></a><br><sub>Aktarımlar</sub></td><td align="center"><a href="AirLink_assets/ss/files.png"><img src="AirLink_assets/ss/files.png" width="240" alt="Telefonun dosyaları"></a><br><sub>Telefonun dosyaları</sub></td><td align="center"><a href="AirLink_assets/ss/gallery.png"><img src="AirLink_assets/ss/gallery.png" width="240" alt="Galeri"></a><br><sub>Galeri</sub></td></tr>
-<tr><td align="center"><a href="AirLink_assets/ss/messages.png"><img src="AirLink_assets/ss/messages.png" width="240" alt="Mesajlar"></a><br><sub>Mesajlar</sub></td><td align="center"><a href="AirLink_assets/ss/phone.png"><img src="AirLink_assets/ss/phone.png" width="240" alt="Aramalar"></a><br><sub>Aramalar</sub></td><td align="center"><a href="AirLink_assets/ss/apps.png"><img src="AirLink_assets/ss/apps.png" width="240" alt="Telefon uygulamaları"></a><br><sub>Telefon uygulamaları</sub></td></tr>
-<tr><td align="center"><a href="AirLink_assets/ss/cloud.png"><img src="AirLink_assets/ss/cloud.png" width="240" alt="Bulut sürücüler"></a><br><sub>Bulut sürücüler</sub></td><td align="center"><a href="AirLink_assets/ss/clipboard.png"><img src="AirLink_assets/ss/clipboard.png" width="240" alt="Pano"></a><br><sub>Pano</sub></td><td align="center"><a href="AirLink_assets/ss/settings.png"><img src="AirLink_assets/ss/settings.png" width="240" alt="Ayarlar"></a><br><sub>Ayarlar</sub></td></tr>
-<tr><td align="center"><a href="AirLink_assets/ss/tray.png"><img src="AirLink_assets/ss/tray.png" width="240" alt="Tepsi paneli"></a><br><sub>Tepsi paneli</sub></td><td align="center"><a href="AirLink_assets/ss/remote-touchpad.jpg"><img src="AirLink_assets/ss/remote-touchpad.jpg" width="150" alt="Dokunmatik yüzey"></a><br><sub>Dokunmatik yüzey</sub></td><td align="center"><a href="AirLink_assets/ss/remote-presenter.jpg"><img src="AirLink_assets/ss/remote-presenter.jpg" width="150" alt="Sunum kumandası"></a><br><sub>Sunum kumandası</sub></td></tr>
-<tr><td colspan="3" align="center"><a href="AirLink_assets/ss/remote-gamepad.jpg"><img src="AirLink_assets/ss/remote-gamepad.jpg" width="740" alt="Oyun kolu"></a><br><sub>Oyun kolu</sub></td></tr>
+<tr><td align="center"><a href="AirLink_assets/framed/transfers.png"><img src="AirLink_assets/framed/transfers.png" width="240" alt="Aktarımlar"></a><br><sub>Aktarımlar</sub></td><td align="center"><a href="AirLink_assets/framed/files.png"><img src="AirLink_assets/framed/files.png" width="240" alt="Telefonun dosyaları"></a><br><sub>Telefonun dosyaları</sub></td><td align="center"><a href="AirLink_assets/framed/gallery.webp"><img src="AirLink_assets/framed/gallery.webp" width="240" alt="Galeri"></a><br><sub>Galeri</sub></td></tr>
+<tr><td align="center"><a href="AirLink_assets/framed/messages.png"><img src="AirLink_assets/framed/messages.png" width="240" alt="Mesajlar"></a><br><sub>Mesajlar</sub></td><td align="center"><a href="AirLink_assets/framed/calls.png"><img src="AirLink_assets/framed/calls.png" width="240" alt="Aramalar"></a><br><sub>Aramalar</sub></td><td align="center"><a href="AirLink_assets/framed/apps.png"><img src="AirLink_assets/framed/apps.png" width="240" alt="Telefon uygulamaları"></a><br><sub>Telefon uygulamaları</sub></td></tr>
+<tr><td align="center"><a href="AirLink_assets/framed/cloud.png"><img src="AirLink_assets/framed/cloud.png" width="240" alt="Bulut sürücüler"></a><br><sub>Bulut sürücüler</sub></td><td align="center"><a href="AirLink_assets/framed/clipboard.png"><img src="AirLink_assets/framed/clipboard.png" width="240" alt="Pano"></a><br><sub>Pano</sub></td><td align="center"><a href="AirLink_assets/framed/settings.png"><img src="AirLink_assets/framed/settings.png" width="240" alt="Ayarlar"></a><br><sub>Ayarlar</sub></td></tr>
+<tr><td align="center"><a href="AirLink_assets/framed/tray.png"><img src="AirLink_assets/framed/tray.png" width="240" alt="Tepsi paneli"></a><br><sub>Tepsi paneli</sub></td><td align="center"><a href="AirLink_assets/framed/touchpad.png"><img src="AirLink_assets/framed/touchpad.png" width="150" alt="Dokunmatik yüzey"></a><br><sub>Dokunmatik yüzey</sub></td><td align="center"><a href="AirLink_assets/framed/presenter.png"><img src="AirLink_assets/framed/presenter.png" width="150" alt="Sunum kumandası"></a><br><sub>Sunum kumandası</sub></td></tr>
+<tr><td colspan="3" align="center"><a href="AirLink_assets/framed/gamepad.webp"><img src="AirLink_assets/framed/gamepad.webp" width="740" alt="Oyun kolu"></a><br><sub>Oyun kolu</sub></td></tr>
+<tr><td colspan="3" align="center"><a href="AirLink_assets/framed/desktop.webp"><img src="AirLink_assets/framed/desktop.webp" width="740" alt="KDE masaüstünde AirLink ve tepsi paneli"></a><br><sub>Pencere ve tepsi paneli</sub></td></tr>
+<tr><td colspan="3" align="center"><img src="AirLink_assets/framed/tray-notifications.png" width="175" alt="Tepsi paneli: bildirimler"> <img src="AirLink_assets/framed/tray-messages.png" width="175" alt="Tepsi paneli: mesajlar"> <img src="AirLink_assets/framed/tray-calls.png" width="175" alt="Tepsi paneli: çağrılar"> <img src="AirLink_assets/framed/tray-contacts.png" width="175" alt="Tepsi paneli: kişiler"><br><sub>Tepsi panelinin sekmeleri: bildirimler, mesajlar, çağrılar, kişiler</sub></td></tr>
 </table>
 </details>
 
-**İçindekiler:** [Özellikler](#özellikler) · [Durum](#durum) · [İndirme](#indirme) · [Derleme](#derleme) · [Komut satırı aracı](#komut-satırı-aracı) · [Lisans](#lisans)
+**İçindekiler:** [Özellikler](#özellikler) · [Durum](docs/releases/status.tr.md) · [İndirme](#indirme) · [Derleme](#derleme) · [Komut satırı aracı](#komut-satırı-aracı) · [Lisans](#lisans)
 
 ## Özellikler
 
@@ -53,7 +55,7 @@ Telefonu sizden uzağa, bilgisayara doğru hızlıca itmek o an baktığınız �
 - **Güvenilir** bir cihazın dosyaları sorulmadan kaydedilir.
 - **Aktarımlar** geçmişi tutar: arama, açma, klasörde gösterme, başka cihaza gönderme, silme; liste ya da küçük resimli ızgara.
 
-<img src="AirLink_assets/ss/transfers.png" width="760" alt="Aktarımlar">
+<img src="AirLink_assets/framed/transfers.png" width="760" alt="Aktarımlar">
 </details>
 
 <details>
@@ -66,8 +68,8 @@ Telefonu sizden uzağa, bilgisayara doğru hızlıca itmek o an baktığınız �
 - **Galeri** telefonun fotoğraf ve videolarını en yeniden başlayarak, videoların süresiyle gösterir; biri açılabilir ya da seçilenler indirilebilir.
 - Telefon bir kez **Tüm dosyalara erişim** izni ister.
 
-<img src="AirLink_assets/ss/files.png" width="760" alt="Telefon dosyaları">
-<img src="AirLink_assets/ss/gallery.png" width="760" alt="Galeri">
+<img src="AirLink_assets/framed/files.png" width="760" alt="Telefon dosyaları">
+<img src="AirLink_assets/framed/gallery.webp" width="760" alt="Galeri">
 </details>
 
 <details>
@@ -103,10 +105,10 @@ Bir bilgisayarın kartındaki **Kumanda** telefonu onun şunu yapar:
 Güvenilir telefon hemen bağlanır; diğerleri için önce bilgisayarda onay istenir.
 
 <table><tr>
-<td><img src="AirLink_assets/ss/remote-touchpad.jpg" width="220" alt="Dokunmatik yüzey"></td>
-<td><img src="AirLink_assets/ss/remote-presenter.jpg" width="220" alt="Sunum"></td>
+<td><img src="AirLink_assets/framed/touchpad.png" width="220" alt="Dokunmatik yüzey"></td>
+<td><img src="AirLink_assets/framed/presenter.png" width="220" alt="Sunum"></td>
 </tr></table>
-<img src="AirLink_assets/ss/remote-gamepad.jpg" width="760" alt="Oyun kumandası">
+<img src="AirLink_assets/framed/gamepad.webp" width="760" alt="Oyun kumandası">
 </details>
 
 <details>
@@ -118,7 +120,7 @@ Güvenilir telefon hemen bağlanır; diğerleri için önce bilgisayarda onay is
 - MMS resimleri konuşmada görünür; tıklayınca büyük hali açılır.
 - Bilgisayarda açılan konuşma telefonda da okundu olur ve oradaki bildirimi kalkar (gelişmiş modla AirLink okundu bilgisini yazabilir).
 
-<img src="AirLink_assets/ss/messages.png" width="760" alt="Mesajlar">
+<img src="AirLink_assets/framed/messages.png" width="760" alt="Mesajlar">
 </details>
 
 <details>
@@ -128,10 +130,10 @@ Güvenilir telefon hemen bağlanır; diğerleri için önce bilgisayarda onay is
 
 - Çalan arama bilgisayarda görünür: yanıtlayın, reddedin ya da mesajla reddedin.
 - Görüşmede: kapatma, bekletme, sessize alma, tuş takımı, hoparlör, Bluetooth ya da ahize ve ses düzeyi. Tepsi panelinin çağrılar sekmesi küçük bir arama ekranına dönüşür.
-- Bilgisayardan konuşun: görüşme sesi Bluetooth (HFP) ile eşleşmiş Linux bilgisayara gelir. Bkz. [telefon sesi](docs/hfp-audio.md).
+- Bilgisayardan konuşun: görüşme sesi Bluetooth (HFP) ile eşleşmiş Linux bilgisayara gelir.
 - Arama kaydı, rehber ve tuş takımı.
 
-<img src="AirLink_assets/ss/phone.png" width="760" alt="Aramalar">
+<img src="AirLink_assets/framed/calls.png" width="760" alt="Aramalar">
 </details>
 
 <details>
@@ -146,7 +148,7 @@ Güvenilir telefon hemen bağlanır; diğerleri için önce bilgisayarda onay is
 - **Telefon uzaklaşınca kilitle**: telefon seçtiğiniz süre boyunca ağdan ayrı kalınca bilgisayar kendini kilitler.
 - Telefonda çalan medya tepsi panelinde görünür; çal, duraklat, sonraki ve önceki.
 
-<img src="AirLink_assets/ss/settings.png" width="760" alt="Ayarlar: pil uyarıları, telefon uzaklaşınca kilitle, klasör eşitleme">
+<img src="AirLink_assets/framed/settings.png" width="760" alt="Ayarlar: pil uyarıları, telefon uzaklaşınca kilitle, klasör eşitleme">
 </details>
 
 <details>
@@ -159,7 +161,7 @@ Güvenilir telefon hemen bağlanır; diğerleri için önce bilgisayarda onay is
 - **Bilgisayarı telefondan kontrol**: bilgisayarın ekranı telefonda; dokunma fare olur, tuşlar ve yazı; bilgisayar önce sorar.
 - Akışlar H.264 kullanır, gerekirse JPEG'e döner.
 
-<img src="AirLink_assets/ss/apps.png" width="760" alt="Telefon uygulamaları">
+<img src="AirLink_assets/framed/apps.png" width="760" alt="Telefon uygulamaları">
 </details>
 
 <details>
@@ -169,9 +171,9 @@ Güvenilir telefon hemen bağlanır; diğerleri için önce bilgisayarda onay is
 
 - Her hesap sağlayıcısının simgesiyle kendi sekmesinde: gezinme, arama, indirme, yükleme (dosya ve klasör, parçalar hâlinde), klasör oluşturma, yeniden adlandırma, silme ve bir dosyayı doğrudan eşleşmiş bir cihaza gönderme.
 - **Bağla** sürücüyü Dolphin'de, GNOME Dosyalar'da ya da Explorer'da gösterir. Dosyalar yalnızca açılınca indirilir, önizlemeler sürücünün kendisinden gelir.
-- Giriş tarayıcıda yapılır ve sistemin anahtar zincirinde saklanır; dosyalar bilgisayarınızla sağlayıcı arasında doğrudan gider. Bkz. [bulut sürücüleri](docs/cloud-drives.md).
+- Giriş tarayıcıda yapılır ve sistemin anahtar zincirinde saklanır; dosyalar bilgisayarınızla sağlayıcı arasında doğrudan gider.
 
-<img src="AirLink_assets/ss/cloud.png" width="760" alt="Google Drive">
+<img src="AirLink_assets/framed/cloud.png" width="760" alt="Google Drive">
 </details>
 
 <details>
@@ -185,28 +187,14 @@ Güvenilir telefon hemen bağlanır; diğerleri için önce bilgisayarda onay is
 - **Güncellemeler**: AirLink yeni sürümü bulur ve kendini günceller.
 - Cihazlara **kendi verdiğiniz adlar**, güvenilir cihazlar, oturum açılınca başlama, sistemi izleyen Türkçe ya da İngilizce.
 
-<img src="AirLink_assets/ss/tray.png" width="760" alt="Tepsi paneli">
+<img src="AirLink_assets/framed/tray.png" width="760" alt="Tepsi paneli">
 </details>
 
 Cihazlar birbirini mDNS ile bulur. İki cihazı, iki ekranda da görünen 6 haneli kodu karşılaştırarak bir kez eşleştirirsiniz; sonrasında tüm trafik karşılıklı TLS ile QUIC üzerinden gider.
 
-## Durum
-
-| Faz | Kapsam | Durum |
-|---|---|---|
-| 1 | Keşif, güvenli eşleştirme, şifreli QUIC bağlantısı, dosya aktarımı, pano | ✅ |
-| 2 | Bildirimler, SMS, kişiler, aramalar | ✅ |
-| 3 | Telefon ekranı ve telefon uygulamaları bilgisayarda | ✅ (Android → PC) |
-| 4 | Bilgisayarı telefondan kontrol, telefonu iterek aktarım, Bluetooth ile arama sesi | ⏳ (bilgisayar kontrolü ve telefonu iterek aktarım tamam; Linux arama sesi denendi, Windows arama sesi bekliyor) |
-| 5 | Arayüz iyileştirmeleri | ⏳ |
-
-Linux, Windows ve Android gerçek cihazlarda denendi; Windows'la otomatik keşif ve dosya aktarımı da buna dahil. Android uygulaması Kotlin ile yazıldı.
-
-Telefon uygulamaları ve ekran paylaşımı H.264 ile akar (Android'de MediaCodec, bilgisayarda OpenH264); gerekirse JPEG'e döner. Açık işler için [geliştirme durumu](docs/development-status.md) belgesine bakın.
-
 ## İndirme
 
-Linux (AppImage, .deb, Flatpak, tar.gz), Windows (kurulum dosyası, taşınabilir zip) ve Android (APK) derlemeleri [Sürümler](https://github.com/kasimtmc/AirLink/releases) sayfasındadır. Nasıl hazırlandıkları için bkz. [sürüm çıkarma](docs/releasing.md).
+Linux (AppImage, .deb, Flatpak, tar.gz), Windows (kurulum dosyası, taşınabilir zip) ve Android (APK) derlemeleri [Sürümler](https://github.com/kasimtmc/AirLink/releases) sayfasındadır.
 
 ## Yapı
 
@@ -233,7 +221,7 @@ AirLink'in yanında `../kompoz` konumunda bir Kompoz kopyası gerekir. Başka bi
 
 ### Linux
 
-PipeWire ve PulseAudio simple API geliştirme paketlerini kurun (Debian tabanlı sistemlerde `libpipewire-0.3-dev`, `libpulse-dev`). Arama sesi için ayrıca BlueZ, WirePlumber, `bluetoothctl` ve `pactl` gerekir. Bkz. [telefon sesi](docs/hfp-audio.md).
+PipeWire ve PulseAudio simple API geliştirme paketlerini kurun (Debian tabanlı sistemlerde `libpipewire-0.3-dev`, `libpulse-dev`). Arama sesi için ayrıca BlueZ, WirePlumber, `bluetoothctl` ve `pactl` gerekir.
 
 ```bash
 cmake -S app -B app/build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo && cmake --build app/build
@@ -293,7 +281,7 @@ rustup target add x86_64-pc-windows-gnu
 cmake -S app -B app/build-windows -G Ninja -DCMAKE_TOOLCHAIN_FILE=../kompoz/cmake/mingw-w64-x86_64.cmake -DCMAKE_BUILD_TYPE=Release && cmake --build app/build-windows
 ```
 
-`airlink.exe` dosyasını `fonts/` ve `licenses/` klasörleriyle birlikte dağıtın. Vulkan olmayan sanal makineler ve Uzak Masaüstü oturumları için `python3 app/packaging/windows/package.py`, ANGLE'ın Direct3D 11 kitaplıklarını ve lisansını içeren `AirLink-Windows-ANGLE.zip` paketini oluşturur; bkz. [Windows deneme adımları](docs/windows-test.md). Çoklu yayın keşfi sanal ağı geçemiyorsa Cihazlar sekmesindeki **IP adresiyle eşleştir** alanına diğer cihazın IP adresini ve AirLink portunu girin. İlk açılışta, yalnızca o kullanıcı için, Explorer'ın sağ tık menüsüne ve "Gönder" menüsüne "AirLink ile gönder" ekler. Ayarlar'daki **Oturum açılınca başlat** anahtarı AirLink'i kullanıcının `Run` anahtarına `--background` ile ekler, böylece sistem tepsisinde başlar; paketli kurulum `airlink-pkg` kısayoluyla başlar. `airlink.exe --unregister` menüleri ve `Run` girdisini kaldırır.
+`airlink.exe` dosyasını `fonts/` ve `licenses/` klasörleriyle birlikte dağıtın. Vulkan olmayan sanal makineler ve Uzak Masaüstü oturumları için `python3 app/packaging/windows/package.py`, ANGLE'ın Direct3D 11 kitaplıklarını ve lisansını içeren `AirLink-Windows-ANGLE.zip` paketini oluşturur. Çoklu yayın keşfi sanal ağı geçemiyorsa Cihazlar sekmesindeki **IP adresiyle eşleştir** alanına diğer cihazın IP adresini ve AirLink portunu girin. İlk açılışta, yalnızca o kullanıcı için, Explorer'ın sağ tık menüsüne ve "Gönder" menüsüne "AirLink ile gönder" ekler. Ayarlar'daki **Oturum açılınca başlat** anahtarı AirLink'i kullanıcının `Run` anahtarına `--background` ile ekler, böylece sistem tepsisinde başlar; paketli kurulum `airlink-pkg` kısayoluyla başlar. `airlink.exe --unregister` menüleri ve `Run` girdisini kaldırır.
 
 ### Android
 

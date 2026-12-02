@@ -55,7 +55,9 @@ def main() -> None:
         for file in sorted((windows / "appx").rglob("*")):
             if file.is_file():
                 bundle.write(file, "AirLink/" + str(file.relative_to(windows / "appx")))
-        bundle.write(ROOT / "docs/windows-test.md", "AirLink/TEST.md")
+        # (the test steps are a local document, not in the repository: only where they are)
+        if (ROOT / "docs/windows-test.md").is_file():
+            bundle.write(ROOT / "docs/windows-test.md", "AirLink/TEST.md")
     with ZipFile(out) as bundle:
         if bad := bundle.testzip():
             raise SystemExit(f"Corrupt package entry: {bad}")
