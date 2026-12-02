@@ -112,10 +112,10 @@ TEXT = {
   dl=[("Linux", "AppImage, .deb, Flatpak, tar.gz, and a KDE Plasma panel widget."), ("Windows", "Per-user installer or a portable zip; Windows 10 1709 and later."), ("Android", "APK for Android 7.0 and later, 64-bit ARM.")],
   dl_btn="Get it",
   priv_h="Private by design", priv_p="There is no AirLink account and no AirLink server. Devices talk to each other directly, over QUIC with mutual TLS, after you compare a code on both screens once. When you connect a cloud drive, you sign in to its provider in your browser, and AirLink talks to the provider directly from your computer. See the <a href=\"privacy.html\">privacy policy</a> for exactly what is used and where it is kept.",
-  nav=[("https://github.com/kasimtmc/AirLink","GitHub")], legal=[("privacy.html","Privacy"),("terms.html","Terms")],
+  nav=[("https://github.com/kasimtmc/AirLink","GitHub")], legal=[("privacy.html","Privacy"),("terms.html","Terms of use")],
   langs='<span class="lang"><a href="tr/" hreflang="tr" lang="tr">TR</a><span aria-current="true">EN</span></span>',
   alt_link='<link rel="alternate" hreflang="tr" href="https://plyground.org/airlink/tr/">',
-  base="", footer='Copyright 2026 AirLink is made by Kasım Atmaca. Questions and problems: <a href="https://github.com/kasimtmc/AirLink/issues">GitHub issues</a>.',
+  base="", footer='Questions and problems: <a href="https://github.com/kasimtmc/AirLink/issues">GitHub issues</a>.',
   verify=True),
 "tr": dict(lang="tr", title="AirLink: cihazlarınız, kendi ağınızda birbirine bağlı",
   desc="AirLink, Linux, Windows ve Android cihazlarınızı kendi ağınızda birbirine bağlar: dosyalar, pano, bildirimler, SMS, aramalar, telefonun ekranı ve dosyaları, oyun kumandası ve bulut sürücüleriniz.",
@@ -129,10 +129,10 @@ TEXT = {
   dl=[("Linux", "AppImage, .deb, Flatpak, tar.gz ve KDE Plasma panel bileşeni."), ("Windows", "Kullanıcıya özel kurulum ya da taşınabilir zip; Windows 10 1709 ve sonrası."), ("Android", "Android 7.0 ve sonrası için APK, 64 bit ARM.")],
   dl_btn="İndir",
   priv_h="Gizlilik baştan", priv_p="AirLink hesabı da AirLink sunucusu da yok. Cihazlar, iki ekrandaki kodu bir kez karşılaştırdıktan sonra birbiriyle QUIC ve karşılıklı TLS üzerinden doğrudan konuşur. Bir bulut sürücüsü bağladığınızda sağlayıcısına tarayıcınızda giriş yaparsınız ve AirLink sağlayıcıyla bilgisayarınızdan doğrudan konuşur. Neyin kullanıldığı ve nerede tutulduğu için <a href=\"privacy.html\">gizlilik politikasına</a> bakın.",
-  nav=[("https://github.com/kasimtmc/AirLink","GitHub")], legal=[("privacy.html","Gizlilik"),("terms.html","Koşullar")],
+  nav=[("https://github.com/kasimtmc/AirLink","GitHub")], legal=[("privacy.html","Gizlilik"),("terms.html","Kullanım koşulları")],
   langs='<span class="lang"><span aria-current="true">TR</span><a href="../" hreflang="en" lang="en">EN</a></span>',
   alt_link='<link rel="alternate" hreflang="en" href="https://plyground.org/airlink/">',
-  base="../", footer='Telif hakkı 2026. AirLink\'i Kasım Atmaca geliştiriyor. Sorular ve sorunlar: <a href="https://github.com/kasimtmc/AirLink/issues">GitHub issues</a>.',
+  base="../", footer='Sorular ve sorunlar: <a href="https://github.com/kasimtmc/AirLink/issues">GitHub issues</a>.',
   verify=False),
 }
 
@@ -214,7 +214,7 @@ def page(l):
     <p>{t["priv_p"]}</p>
   </section>
 </main>
-<footer><nav class="legal">{legal}</nav><p>{t["footer"]}</p></footer>
+<footer><div class="legal"><span>© 2026 <a href="https://plyground.org/">plyGround</a></span>{legal}</div><p>{t["footer"]}</p></footer>
 <script>
 // The feature explorer: one panel at a time (all of them without this script), the arrow keys
 // moving between the tabs.
