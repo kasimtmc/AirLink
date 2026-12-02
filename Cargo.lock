@@ -67,7 +67,7 @@ dependencies = [
 
 [[package]]
 name = "airlink-adb"
-version = "0.5.2"
+version = "0.5.3"
 dependencies = [
  "anyhow",
  "libadb",
@@ -78,7 +78,7 @@ dependencies = [
 
 [[package]]
 name = "airlink-capi"
-version = "0.5.2"
+version = "0.5.3"
 dependencies = [
  "airlink-adb",
  "airlink-cloud",
@@ -103,7 +103,7 @@ dependencies = [
 
 [[package]]
 name = "airlink-cli"
-version = "0.5.2"
+version = "0.5.3"
 dependencies = [
  "airlink-core",
  "anyhow",
@@ -116,7 +116,7 @@ dependencies = [
 
 [[package]]
 name = "airlink-cloud"
-version = "0.5.2"
+version = "0.5.3"
 dependencies = [
  "anyhow",
  "base64",
@@ -138,7 +138,7 @@ dependencies = [
 
 [[package]]
 name = "airlink-core"
-version = "0.5.2"
+version = "0.5.3"
 dependencies = [
  "anyhow",
  "directories",
@@ -160,7 +160,7 @@ dependencies = [
 
 [[package]]
 name = "airlink-desktop"
-version = "0.5.2"
+version = "0.5.3"
 dependencies = [
  "anyhow",
  "ashpd",
@@ -176,7 +176,7 @@ dependencies = [
 
 [[package]]
 name = "airlink-mount"
-version = "0.5.2"
+version = "0.5.3"
 dependencies = [
  "airlink-cloud",
  "anyhow",
@@ -194,7 +194,7 @@ dependencies = [
 
 [[package]]
 name = "airlink-vinput"
-version = "0.5.2"
+version = "0.5.3"
 dependencies = [
  "anyhow",
  "libc",

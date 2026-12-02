@@ -3,7 +3,7 @@ resolver = "3"
 members = ["core/airlink-core", "core/airlink-cli", "core/airlink-capi", "core/airlink-adb", "core/airlink-desktop", "core/airlink-cloud", "core/airlink-mount", "core/airlink-vinput"]
 
 [workspace.package]
-version = "0.5.2"
+version = "0.5.3"
 edition = "2024"
 license-file = "LICENSE"
 
