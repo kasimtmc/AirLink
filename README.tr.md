@@ -9,7 +9,7 @@
 <p align="center">
   <a href="https://github.com/kasimtmc/AirLink/releases/latest"><img src="https://img.shields.io/github/v/release/kasimtmc/AirLink?label=indir&color=4f46e5" alt="İndir"></a>
   <img src="https://img.shields.io/badge/platformlar-Linux%20%C2%B7%20Windows%20%C2%B7%20Android-555" alt="Linux, Windows, Android">
-  <a href="https://kasimtmc.github.io/AirLink/tr/"><img src="https://img.shields.io/badge/site-kasimtmc.github.io%2FAirLink-555" alt="Site"></a>
+  <a href="https://plyground.org/airlink/tr/"><img src="https://img.shields.io/badge/site-plyground.org%2Fairlink-555" alt="Site"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/lisans-Sustainable%20Use%201.0-555" alt="Lisans"></a>
 </p>
 <p align="center"><a href="README.md">English</a> · <b>Türkçe</b></p>

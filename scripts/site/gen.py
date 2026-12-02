@@ -114,7 +114,7 @@ TEXT = {
   priv_h="Private by design", priv_p="There is no AirLink account and no AirLink server. Devices talk to each other directly, over QUIC with mutual TLS, after you compare a code on both screens once. When you connect a cloud drive, you sign in to its provider in your browser, and AirLink talks to the provider directly from your computer. See the <a href=\"privacy.html\">privacy policy</a> for exactly what is used and where it is kept.",
   nav=[("privacy.html","Privacy"),("terms.html","Terms"),("https://github.com/kasimtmc/AirLink","GitHub")],
   langs='<span class="lang"><a href="tr/" hreflang="tr" lang="tr">TR</a><span aria-current="true">EN</span></span>',
-  alt_link='<link rel="alternate" hreflang="tr" href="https://kasimtmc.github.io/AirLink/tr/">',
+  alt_link='<link rel="alternate" hreflang="tr" href="https://plyground.org/airlink/tr/">',
   base="", footer='Copyright 2026 AirLink is made by Kasım Atmaca. Questions and problems: <a href="https://github.com/kasimtmc/AirLink/issues">GitHub issues</a>.',
   verify=True),
 "tr": dict(lang="tr", title="AirLink: cihazlarınız, kendi ağınızda birbirine bağlı",
@@ -131,7 +131,7 @@ TEXT = {
   priv_h="Gizlilik baştan", priv_p="AirLink hesabı da AirLink sunucusu da yok. Cihazlar, iki ekrandaki kodu bir kez karşılaştırdıktan sonra birbiriyle QUIC ve karşılıklı TLS üzerinden doğrudan konuşur. Bir bulut sürücüsü bağladığınızda sağlayıcısına tarayıcınızda giriş yaparsınız ve AirLink sağlayıcıyla bilgisayarınızdan doğrudan konuşur. Neyin kullanıldığı ve nerede tutulduğu için <a href=\"privacy.html\">gizlilik politikasına</a> bakın.",
   nav=[("privacy.html","Gizlilik"),("terms.html","Koşullar"),("https://github.com/kasimtmc/AirLink","GitHub")],
   langs='<span class="lang"><span aria-current="true">TR</span><a href="../" hreflang="en" lang="en">EN</a></span>',
-  alt_link='<link rel="alternate" hreflang="en" href="https://kasimtmc.github.io/AirLink/">',
+  alt_link='<link rel="alternate" hreflang="en" href="https://plyground.org/airlink/">',
   base="../", footer='Telif hakkı 2026. AirLink\'i Kasım Atmaca geliştiriyor. Sorular ve sorunlar: <a href="https://github.com/kasimtmc/AirLink/issues">GitHub issues</a>.',
   verify=False),
 }
@@ -161,6 +161,7 @@ def page(l):
 <html lang="{t["lang"]}">
 <head>
 <meta charset="utf-8">
+<script>if (location.hostname.endsWith('github.io')) location.replace('https://plyground.org/airlink' + location.pathname.replace(/^\\/AirLink/i, '') + location.search + location.hash);</script>
 {verify}<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{E(t["title"])}</title>
 <meta name="description" content="{E(t["desc"])}">
