@@ -241,6 +241,7 @@ def page(l):
   show(0, false);
 }})();
 </script>
+<script src="{b}viewer.js" defer></script>
 </body>
 </html>
 '''
