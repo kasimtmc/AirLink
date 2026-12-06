@@ -43,7 +43,7 @@ fn endpoints(provider: Provider) -> Endpoints {
         Provider::Dropbox => Endpoints {
             authorize: "https://www.dropbox.com/oauth2/authorize",
             token: "https://api.dropboxapi.com/oauth2/token",
-            scope: "account_info.read files.metadata.read files.metadata.write files.content.read files.content.write",
+            scope: "account_info.read files.metadata.read files.content.read files.content.write",
         },
         Provider::Gdrive => Endpoints {
             authorize: "https://accounts.google.com/o/oauth2/v2/auth",
