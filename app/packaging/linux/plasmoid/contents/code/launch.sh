@@ -11,6 +11,13 @@ command -v airlink >/dev/null 2>&1 && exec airlink "$@"
 if command -v flatpak >/dev/null 2>&1 && flatpak info com.plyg.AirLink >/dev/null 2>&1; then
     exec flatpak run com.plyg.AirLink "$@"
 fi
-command -v notify-send >/dev/null 2>&1 &&
-    notify-send -a AirLink -i airlink "AirLink bulunamadı" "AirLink'i bir kez kendiniz başlatın; panel simgesi sonra onu açar."
+lang=
+for v in "${LANGUAGE:-}" "${LC_ALL:-}" "${LC_MESSAGES:-}" "${LANG:-}"; do
+    case $v in ""|C|POSIX) ;; *) lang=$v; break ;; esac
+done
+case $lang in
+    tr*) title="AirLink bulunamadı" body="AirLink'i bir kez kendiniz başlatın; panel simgesi sonra onu açar." ;;
+    *) title="AirLink not found" body="Start AirLink yourself once; the panel icon opens it after that." ;;
+esac
+command -v notify-send >/dev/null 2>&1 && notify-send -a AirLink -i airlink "$title" "$body"
 exit 1
