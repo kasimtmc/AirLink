@@ -231,7 +231,7 @@ cmake -S app -B app/build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo && cmake --
 ./app/build/airlink
 ```
 
-To add an application menu entry, "Open with" for any file, and "AirLink ile gönder" (Send with AirLink) to the Dolphin and GNOME Files menus:
+To add an application menu entry, "Open with" for any file, and "Send with AirLink" to the Dolphin and GNOME Files menus:
 
 ```bash
 app/packaging/linux/install.sh
@@ -239,7 +239,7 @@ app/packaging/linux/install.sh
 
 Run `install.sh --uninstall` to remove them again.
 
-To start AirLink when you log in, turn on **Oturum açılınca başlat** (Start at login) in Settings. It adds `~/.config/autostart/dev.airlink.AirLink.desktop`, which starts AirLink with `--background`: the window stays closed and AirLink waits in the tray.
+To start AirLink when you log in, turn on **Start at login** in Settings. It adds `~/.config/autostart/dev.airlink.AirLink.desktop`, which starts AirLink with `--background`: the window stays closed and AirLink waits in the tray.
 
 #### KDE Plasma panel widget
 
@@ -281,7 +281,7 @@ rustup target add x86_64-pc-windows-gnu
 cmake -S app -B app/build-windows -G Ninja -DCMAKE_TOOLCHAIN_FILE=../kompoz/cmake/mingw-w64-x86_64.cmake -DCMAKE_BUILD_TYPE=Release && cmake --build app/build-windows
 ```
 
-Ship `airlink.exe` together with its `fonts/` and `licenses/` folders. For virtual machines and Remote Desktop sessions without Vulkan, run `python3 app/packaging/windows/package.py` to create `AirLink-Windows-ANGLE.zip` with ANGLE's Direct3D 11 libraries and license. If multicast discovery cannot cross the virtual network, use **IP adresiyle eşleştir** in the Devices tab and enter the other device's IP and AirLink port. On first start, AirLink adds "AirLink ile gönder" (Send with AirLink) to Explorer's right-click menu and to the "Send to" menu, for the current user only. **Oturum açılınca başlat** (Start at login) in Settings adds AirLink to the current user's `Run` key with `--background`, so it starts in the tray; the packaged install starts through its `airlink-pkg` alias. `airlink.exe --unregister` removes the menus and the `Run` entry.
+Ship `airlink.exe` together with its `fonts/` and `licenses/` folders. For virtual machines and Remote Desktop sessions without Vulkan, run `python3 app/packaging/windows/package.py` to create `AirLink-Windows-ANGLE.zip` with ANGLE's Direct3D 11 libraries and license. If multicast discovery cannot cross the virtual network, use **Pair by IP address** in the Devices tab and enter the other device's IP and AirLink port. On first start, AirLink adds "Send with AirLink" to Explorer's right-click menu and to the "Send to" menu, for the current user only. **Start at login** in Settings adds AirLink to the current user's `Run` key with `--background`, so it starts in the tray; the packaged install starts through its `airlink-pkg` alias. `airlink.exe --unregister` removes the menus and the `Run` entry.
 
 ### Android
 
@@ -306,7 +306,7 @@ Permissions are asked for on the phone, each from its own card in the app:
 - accessibility, for touch on the shared screen
 - running without battery restrictions, so AirLink stays reachable with the screen off
 
-AirLink starts in the background when the phone has started and after it was updated; turn off **Telefon açılınca başlat** (Start when the phone starts) in Settings to stop that.
+AirLink starts in the background when the phone has started and after it was updated; turn off **Start when the phone starts** in Settings to stop that.
 
 #### Advanced mode
 
@@ -317,8 +317,8 @@ Opening phone apps on the computer needs more than an app is allowed to do: crea
 3. Enter the code in AirLink's notification.
 
 If AirLink cannot find the phone's own ADB mDNS service, enter the connection port shown on the
-phone's *Wireless debugging* screen in AirLink's **Gelişmiş mod → Kablosuz hata ayıklama portu** field,
-then tap **Dene**. During a new pairing, the notification also accepts `123456:PORT`, using the
+phone's *Wireless debugging* screen in AirLink's **Advanced mode → Wireless debugging port** field,
+then tap **Test**. During a new pairing, the notification also accepts `123456:PORT`, using the
 pairing port shown beside the six-digit code. The connection and pairing ports are different.
 
 AirLink then starts a small helper as the shell user. The helper opens each app on a display of its own, streams its frames and injects your input. Only AirLink can talk to the helper, which checks a token on a local socket. The helper stops when AirLink does.
