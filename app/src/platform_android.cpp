@@ -386,6 +386,26 @@ void setFlingActive(bool on) {
     if (e->ExceptionCheck()) e->ExceptionClear();
 }
 
+void setApiState(const std::string& state) {
+    JNIEnv* e = env();
+    if (!e || !activityClass) return;
+    jmethodID method = e->GetStaticMethodID(activityClass, "setApiState", "(Ljava/lang/String;)V");
+    jstring text = e->NewStringUTF(state.c_str());
+    if (method) e->CallStaticVoidMethod(activityClass, method, text);
+    if (e->ExceptionCheck()) e->ExceptionClear();
+    e->DeleteLocalRef(text);
+}
+
+void setApiTransfer(const std::string& row) {
+    JNIEnv* e = env();
+    if (!e || !activityClass) return;
+    jmethodID method = e->GetStaticMethodID(activityClass, "setApiTransfer", "(Ljava/lang/String;)V");
+    jstring text = e->NewStringUTF(row.c_str());
+    if (method) e->CallStaticVoidMethod(activityClass, method, text);
+    if (e->ExceptionCheck()) e->ExceptionClear();
+    e->DeleteLocalRef(text);
+}
+
 void setPlayerAudioTarget(const std::string& peerId) {
     JNIEnv* e = env();
     if (!e || !activityClass) return;
@@ -1078,4 +1098,15 @@ extern "C" JNIEXPORT jstring JNICALL Java_com_plyg_airlink_ForegroundContent_nat
 }
 extern "C" JNIEXPORT jstring JNICALL Java_com_plyg_airlink_ForegroundContent_nativeFlingText(JNIEnv* e, jclass, jstring text) {
     return e->NewStringUTF(airlink::App::get().flingText(fromJava(e, text)).c_str());
+}
+
+// plyGround's apps (AirLinkApi): on the main thread.
+extern "C" JNIEXPORT jstring JNICALL Java_com_plyg_airlink_AirLinkApi_nativeCheck(JNIEnv* e, jclass, jstring device) {
+    return e->NewStringUTF(airlink::App::get().apiCheck(fromJava(e, device)).c_str());
+}
+extern "C" JNIEXPORT jstring JNICALL Java_com_plyg_airlink_AirLinkApi_nativeSend(JNIEnv* e, jclass, jstring device, jobjectArray paths, jboolean fromFling) {
+    return e->NewStringUTF(airlink::App::get().apiSendFiles(fromJava(e, device), pathsOf(e, paths), fromFling).c_str());
+}
+extern "C" JNIEXPORT void JNICALL Java_com_plyg_airlink_AirLinkApi_nativeCancel(JNIEnv* e, jclass, jstring transfer) {
+    airlink::App::get().apiCancel(fromJava(e, transfer));
 }

@@ -177,6 +177,10 @@ bool flingEnabled();
 void setFlingEnabled(bool on);
 // A computer that takes flings is online: the motion sensors listen (none: left alone).
 void setFlingActive(bool on);
+// What plyGround's apps may read (Android: AirLinkApi): see App's publishApi.
+void setApiState(const std::string& state);
+// A send a plyGround app started, as it goes: one tab-separated row (App's publishApiTransfers).
+void setApiTransfer(const std::string& row);
 // Fling from another app: reading the photos, videos and songs (to find what is on screen).
 bool flingMediaAccess();
 void requestFlingMediaAccess();

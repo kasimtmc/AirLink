@@ -87,6 +87,10 @@ uint64_t airlink_confirm_pairing(AirlinkNode* node, uint64_t pairing, bool accep
 /* paths_json: ["/path/a", "/path/dir", ...]. Result: op_result (value = transfer id);
  * progress comes as transfer_* events. */
 uint64_t airlink_send_files(AirlinkNode* node, const char* peer_id, const char* paths_json);
+/* As airlink_send_files, under the transfer id the caller chose (unique, e.g. 16 random hex
+   digits): the caller can follow it from its first event. */
+uint64_t airlink_send_files_as(AirlinkNode* node, const char* peer_id, const char* paths_json,
+                               const char* transfer_id);
 /* Cancels a running transfer, sending or receiving. It ends with transfer_failed here (error
  * "cancelled") and on the other device ("cancelled by the other device"); unfinished files are
  * not kept. False if no transfer with that id is running. */

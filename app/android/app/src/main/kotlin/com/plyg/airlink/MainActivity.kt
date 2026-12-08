@@ -416,6 +416,10 @@ class MainActivity : KompozActivity() {
             currentActivity?.let { activity -> activity.runOnUiThread { PlayerBluetoothAudio.choosePlayers(activity, peer) } }
         }
 
+        /** What plyGround's apps read (AirLinkApi), from the core. */
+        @JvmStatic fun setApiState(state: String) = AirLinkApi.setState(state)
+        @JvmStatic fun setApiTransfer(row: String) = AirLinkApi.setTransfer(row)
+
         /** Fling detection runs while a computer that takes flings is online. */
         @JvmStatic fun setFlingActive(on: Boolean) {
             android.os.Handler(android.os.Looper.getMainLooper()).post { FlingDetector.setActive(on) }

@@ -454,7 +454,13 @@ impl Node {
     /// Sends files and/or directories to a trusted peer. Resolves when the
     /// receiver has verified everything. Returns the transfer id.
     pub async fn send_files(&self, peer_id: &str, paths: &[PathBuf]) -> Result<String> {
-        let transfer_id = hex::encode(rand::random::<[u8; 8]>());
+        self.send_files_as(peer_id, paths, &hex::encode(rand::random::<[u8; 8]>())).await
+    }
+
+    /// As `send_files`, under a transfer id the caller chose (one it can follow before the
+    /// transfer's first event: unique, e.g. 16 random hex digits).
+    pub async fn send_files_as(&self, peer_id: &str, paths: &[PathBuf], transfer_id: &str) -> Result<String> {
+        let transfer_id = transfer_id.to_owned();
         let res = self.inner.send_files(peer_id, paths, &transfer_id).await;
         match &res {
             Ok(files) => self.inner.emit(Event::TransferCompleted {

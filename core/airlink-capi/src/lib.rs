@@ -530,6 +530,41 @@ pub unsafe extern "C" fn airlink_send_files(
     })
 }
 
+/// As `airlink_send_files`, under the transfer id `transfer_id` (the caller's: unique, e.g. 16
+/// random hex digits), so the caller can follow it from its first event.
+///
+/// # Safety
+/// `node` as for `node_ref`; `peer_id`, `paths_json` and `transfer_id` valid C strings.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn airlink_send_files_as(
+    node: *mut AirlinkNode,
+    peer_id: *const c_char,
+    paths_json: *const c_char,
+    transfer_id: *const c_char,
+) -> u64 {
+    let (Some(n), Some(id), Some(paths), Some(transfer)) = (
+        unsafe { node_ref(node) },
+        unsafe { read_str(peer_id) },
+        unsafe { read_str(paths_json) },
+        unsafe { read_str(transfer_id) },
+    ) else {
+        return 0;
+    };
+    guard(0, || {
+        let op = n.shared.id();
+        let (node, shared) = (n.node.clone(), n.shared.clone());
+        n.rt.spawn(async move {
+            let res = async {
+                let paths: Vec<PathBuf> = serde_json::from_str(&paths)?;
+                node.send_files_as(&id, &paths, &transfer).await
+            }
+            .await;
+            shared.op_result(op, res);
+        });
+        op
+    })
+}
+
 /// Cancels a running transfer, sending or receiving (see `Node::cancel_transfer`).
 ///
 /// # Safety

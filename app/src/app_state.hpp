@@ -593,6 +593,13 @@ public:
     std::string flingPendingShare() const;
     std::string flingFiles(const std::vector<std::string>& paths) const;
     std::string flingText(const std::string& text) const;
+    // plyGround's apps (Android, AirLinkApi): why `deviceId` (empty: the fling target) can't take
+    // files now ("no_device", "device_offline", "not_paired"; "" if it can), and sending to it:
+    // "error:<why>" ("read_failed" too), else "<transfer id>\n<the note to show for a fling>"
+    // (followed: platform::setApiTransfer). apiCancel cancels one.
+    std::string apiCheck(const std::string& deviceId) const;
+    std::string apiSendFiles(const std::string& deviceId, const std::vector<std::string>& paths, bool fromFling) const;
+    void apiCancel(const std::string& transferId) const;
     void startAdvancedSetup() const;
     void advancedPair(const std::string& code) const;  // the code typed into the setup notification
     void advancedTest() const;                         // runs `id` over wireless debugging

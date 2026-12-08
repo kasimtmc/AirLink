@@ -917,6 +917,8 @@ bool canFling() { return false; }
 bool flingEnabled() { return false; }
 void setFlingEnabled(bool) {}
 void setFlingActive(bool) {}
+void setApiState(const std::string&) {}
+void setApiTransfer(const std::string&) {}
 bool flingMediaAccess() { return false; }
 void requestFlingMediaAccess() {}
 void startAdvancedSetup() {}

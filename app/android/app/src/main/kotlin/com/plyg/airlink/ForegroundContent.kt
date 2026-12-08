@@ -30,6 +30,7 @@ import java.util.Locale
  *     if no file matches, the app's Send button as in 2;
  *  4. what plays: a local file as the file, a stream as "artist – title" and a search link;
  *  5. else a note that there was nothing to send.
+ * plyGround's own apps (AirLinkApi.APPS) say what they show instead of 2 and 3.
  * It reads the screen through AirLink's accessibility service and only when the user flings.
  */
 object ForegroundContent {
@@ -66,6 +67,26 @@ object ForegroundContent {
 
         val service = AirLinkAccessibility.service()
         val root = service?.rootInActiveWindow
+        val shownApp = root?.packageName?.toString()
+        if (service != null && shownApp != null && shownApp in AirLinkApi.APPS) {
+            // A plyGround app: it says what it shows (an older one without that: its screen, as for any app).
+            Thread({
+                val shown = AirLinkApi.shown(app, shownApp)
+                handler.post {
+                    when {
+                        shown == null -> fromScreen(app, service, service.rootInActiveWindow)
+                        shown.uris.isEmpty() -> mediaOrNothing(app)
+                        else -> sendUris(app, shown.uris)
+                    }
+                }
+            }, "airlink-fling-app").start()
+            return
+        }
+        fromScreen(app, service, root)
+    }
+
+    /** What the app on screen shows, read from its screen (the list in the class's comment, 2-5). */
+    private fun fromScreen(app: Context, service: AccessibilityService?, root: AccessibilityNodeInfo?) {
         if (service != null && root != null) {
             val shareApp = root.packageName?.toString() in SHARE_APPS
             if (shareApp && selecting(root)) {

@@ -54,8 +54,18 @@
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="29" />
 
+    <!-- plyGround's own apps (Gallery, later Player and File Manager), signed with AirLink's key:
+         their "Send to computer", AirLink's computers, and what they show when the phone is flung
+         (AirLinkApi.kt). No other app gets it. -->
+    <permission
+        android:name="com.plyg.permission.AIRLINK_API"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="com.plyg.permission.AIRLINK_API" />
+
     <!-- Advanced mode: the computer lists this phone's apps (Android 11+ package visibility) -->
     <queries>
+        <!-- plyGround's apps: what they show, asked when the phone is flung over them -->
+        <provider android:authorities="com.plyg.airgallery.airlink" />
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
@@ -100,6 +110,42 @@
                 <data android:mimeType="*/*" />
             </intent-filter>
         </activity>
+
+        <!-- plyGround's apps' "Send to computer" (AirLinkApi.kt): invisible -->
+        <activity
+            android:name=".AirLinkApiSendActivity"
+            android:exported="true"
+            android:permission="com.plyg.permission.AIRLINK_API"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="com.plyg.airlink.action.SEND_TO_DEVICE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <!-- plyGround's apps cancel a send they started (AirLinkApi.kt): invisible -->
+        <activity
+            android:name=".AirLinkApiCancelActivity"
+            android:exported="true"
+            android:permission="com.plyg.permission.AIRLINK_API"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="com.plyg.airlink.action.CANCEL_TRANSFER" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <!-- What plyGround's apps read: AirLink's status and computers (AirLinkApi.kt) -->
+        <provider
+            android:name=".AirLinkApiProvider"
+            android:authorities="com.plyg.airlink.api"
+            android:exported="true"
+            android:readPermission="com.plyg.permission.AIRLINK_API"
+            android:writePermission="com.plyg.permission.AIRLINK_API" />
 
         <service
             android:name=".AirLinkService"

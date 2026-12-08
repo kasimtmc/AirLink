@@ -19,6 +19,7 @@
 #include <functional>
 #include <map>
 #include <optional>
+#include <random>
 #include <set>
 #include <sys/stat.h>
 #include <mutex>
@@ -1206,7 +1207,116 @@ struct App::Impl {
             flingListening = on;
             platform::setFlingActive(on);
         }
+        publishApi();
 #endif
+    }
+
+    // What plyGround's apps read (AirLinkApi's provider): the fling target, then one line per
+    // paired computer (id, name, platform, online, takes flings), tab-separated. Told when it changes.
+    std::string apiState;
+    void publishApi() {
+#if defined(__ANDROID__)
+        auto clean = [](std::string s) {
+            for (char& c : s)
+                if (c == '\t' || c == '\n' || c == '\r') c = ' ';
+            return s;
+        };
+        std::string out = flingTarget() + "\n";
+        for (const Peer& p : peers.peek())
+            if (p.paired && p.platform != "android")
+                out += clean(p.id) + "\t" + clean(peerNameOf(p.id)) + "\t" + clean(p.platform) + "\t" +
+                       (p.online ? "1" : "0") + "\t" + (deviceFlag(p.id, "fling") ? "1" : "0") + "\n";
+        if (out == apiState) return;
+        apiState = out;
+        platform::setApiState(out);
+#endif
+    }
+
+    // Sends plyGround's apps started (AirLinkApi), followed until they end: one tab-separated row
+    // each (id, device, the file going now, files done, files, bytes done, bytes, state, error),
+    // told as it changes, at most four times a second while it runs.
+    struct ApiTransfer {
+        std::string device;
+        std::vector<std::pair<std::string, int64_t>> files;  // (name, size), in the order sent
+        std::string told;
+        int64_t toldAt = 0;
+    };
+    std::map<std::string, ApiTransfer> apiTransfers;
+    void publishApiTransfers() {
+#if defined(__ANDROID__)
+        if (apiTransfers.empty()) return;
+        int64_t now = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+        auto clean = [](std::string s) {
+            for (char& c : s)
+                if (c == '\t' || c == '\n' || c == '\r') c = ' ';
+            return s;
+        };
+        for (auto it = apiTransfers.begin(); it != apiTransfers.end();) {
+            const std::string& id = it->first;
+            ApiTransfer& a = it->second;
+            int64_t sizes = 0;
+            for (const auto& f : a.files) sizes += f.second;
+            int64_t done = 0, total = sizes;
+            std::string state = "queued", error;
+            const auto& list = transfers.peek();
+            auto t = std::find_if(list.begin(), list.end(), [&](const Transfer& t) { return t.id == id; });
+            if (t != list.end()) {
+                if (t->total > 0) total = t->total;
+                done = t->done;
+                if (t->completed) {
+                    state = "done";
+                    done = total;
+                } else if (!t->error.empty()) {
+                    state = t->error == tr("İptal edildi") ? "cancelled" : "failed";
+                    error = t->error;
+                } else if (!t->waiting) {
+                    state = "running";
+                }
+            }
+            // The file going now, and how many are done: where the bytes sent fall among the files.
+            int64_t at = total > 0 && sizes > 0 ? int64_t(double(done) * double(sizes) / double(total)) : 0;
+            size_t filesDone = 0;
+            int64_t end = 0;
+            for (const auto& f : a.files) {
+                end += f.second;
+                if (at < end) break;
+                ++filesDone;
+            }
+            if (state == "done") filesDone = a.files.size();
+            std::string name = a.files.empty() ? std::string() : a.files[std::min(filesDone, a.files.size() - 1)].first;
+            bool ended = state == "done" || state == "failed" || state == "cancelled";
+            std::string row = clean(id) + "\t" + clean(a.device) + "\t" + clean(name) + "\t" + std::to_string(filesDone) + "\t" +
+                              std::to_string(a.files.size()) + "\t" + std::to_string(done) + "\t" + std::to_string(total) + "\t" +
+                              state + "\t" + clean(error);
+            if (row != a.told && (ended || now - a.toldAt >= 250)) {
+                platform::setApiTransfer(row);
+                a.told = row;
+                a.toldAt = now;
+            }
+            if (ended && row == a.told) it = apiTransfers.erase(it);  // (AirLinkApi keeps its row a minute)
+            else ++it;
+        }
+#endif
+    }
+
+    // A plyGround app's "Send to computer" (AirLinkApi): the computer it names, else the fling
+    // target; "" with `error` set when it can't take files now.
+    std::string apiTarget(const std::string& deviceId, std::string& error) const {
+        if (deviceId.empty()) {
+            std::string target = flingTarget();
+            if (target.empty()) error = "no_device";
+            return target;
+        }
+        for (const Peer& p : peers.peek())
+            if (p.id == deviceId && p.paired && p.platform != "android") {
+                if (!p.online) {
+                    error = "device_offline";
+                    return {};
+                }
+                return p.id;
+            }
+        error = "not_paired";
+        return {};
     }
 
     // A phone's audio settings follow the computer its audio goes to (its own settings, else Settings').
@@ -2276,6 +2386,7 @@ void App::pump() const {
     Drives::get().pump();
     Updates::get().pump();
     s.updateTransferNotes();
+    s.publishApiTransfers();
     for (auto& request : platform::takePhoneAppRequests()) {
         if (s.pendingApps.empty()) s.pendingSince = nowMillis();
         s.pendingApps.push_back(std::move(request));
@@ -2757,6 +2868,47 @@ std::string App::flingText(const std::string& text) const {
     if (text.empty()) return {};
     sendClipboard(target, text);
     return trf("Metin {} cihazının panosuna gönderildi", impl_->peerNameOf(target));
+}
+
+std::string App::apiCheck(const std::string& deviceId) const {
+    std::string error;
+    impl_->apiTarget(deviceId, error);
+    return error;
+}
+
+std::string App::apiSendFiles(const std::string& deviceId, const std::vector<std::string>& paths, bool fromFling) const {
+    std::string error;
+    std::string target = impl_->apiTarget(deviceId, error);
+    if (target.empty()) return "error:" + error;
+    if (paths.empty()) return "error:read_failed";
+    static const char* hex = "0123456789abcdef";
+    std::random_device random;
+    std::string transferId;
+    for (int i = 0; i < 16; ++i) transferId += hex[random() % 16];
+    Impl::ApiTransfer followed{.device = target};
+    std::string list = "[";
+    for (const auto& p : paths) {
+        list += (list.size() > 1 ? "," : "") + json::quote(p);
+        std::error_code ec;
+        auto path = std::filesystem::path(std::u8string(p.begin(), p.end()));
+        auto size = std::filesystem::file_size(path, ec);
+        auto name = path.filename().u8string();
+        followed.files.emplace_back(std::string(name.begin(), name.end()), ec ? 0 : int64_t(size));
+    }
+    list += "]";
+    impl_->noteComputer(target);
+    impl_->apiTransfers[transferId] = std::move(followed);
+    impl_->track(airlink_send_files_as(impl_->node, target.c_str(), list.c_str(), transferId.c_str()), OpKind::SendFiles);
+    std::string note;
+    if (fromFling) {
+        note = trf("{} dosya {} cihazına fırlatıldı", paths.size(), impl_->peerNameOf(target));
+        impl_->notices.push_back(note);
+    }
+    return transferId + "\n" + note;
+}
+
+void App::apiCancel(const std::string& transferId) const {
+    if (impl_->node) airlink_cancel_transfer(impl_->node, transferId.c_str());
 }
 
 bool App::canUseAdvancedMode() const { return platform::canUseAdvancedMode(); }

@@ -76,6 +76,7 @@ object FlingDetector : SensorEventListener {
     @JvmStatic
     fun setEnabled(context: Context, on: Boolean) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY, on).apply()
+        AirLinkApi.changed(context)
     }
 
     /** A computer that takes flings is online (the core tells it as devices come and go). */
