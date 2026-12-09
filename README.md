@@ -4,7 +4,7 @@
 <h1 align="center">AirLink</h1>
 <p align="center">
   <b>Your Linux, Windows and Android devices, linked on your own network.</b><br>
-  No account, no cloud of ours: devices find each other, pair once with a six-digit code, and talk directly over an encrypted connection.
+  No account, no cloud: devices find each other, pair once with a six-digit code, and talk directly over an encrypted connection.
 </p>
 <p align="center">
   <a href="https://github.com/kasimtmc/AirLink/releases/latest"><img src="https://img.shields.io/github/v/release/kasimtmc/AirLink?label=download&color=4f46e5" alt="Download"></a>
