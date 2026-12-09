@@ -13,6 +13,10 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Sustainable%20Use%201.0-555" alt="License"></a>
 </p>
 <p align="center"><b>English</b> · <a href="README.tr.md">Türkçe</a></p>
+<p align="center">
+  <sub>Also from me: <b>Gallery</b>, a photo and video gallery. It plays almost any video, edits photos and videos, and has on-device AI tools (background and object removal, enhance, search by what is in a photo), beautify, layers, watermarks and collages. Works together with AirLink. Android first; Linux and Windows to follow.</sub><br>
+  <a href="https://github.com/kasimtmc/Gallery"><img src="https://img.shields.io/badge/GitHub-kasimtmc%2FGallery-181717?logo=github" alt="Gallery on GitHub"></a>
+</p>
 
 <table align="center"><tr><td align="center"><img src="AirLink_assets/framed/devices.png" width="440" alt="AirLink's Devices tab"></td><td align="center"><a href="AirLink_assets/video/panel-send.mp4"><img src="AirLink_assets/video/panel-send.webp" width="440" alt="Files sent from the tray panel, with the progress under the device"></a><br><sub>Sending from the tray panel (<a href="AirLink_assets/video/panel-send.mp4">video</a>)</sub></td></tr></table>
 

@@ -13,6 +13,10 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/lisans-Sustainable%20Use%201.0-555" alt="Lisans"></a>
 </p>
 <p align="center"><a href="README.md">English</a> · <b>Türkçe</b></p>
+<p align="center">
+  <sub>Bir de <b>Gallery</b> var: fotoğraf ve video galerisi. Neredeyse her videoyu oynatır, fotoğraf ve videoları düzenler; cihazda çalışan yapay zekâ araçları (arka plan ve nesne silme, iyileştirme, fotoğrafın içeriğine göre arama), güzelleştirme, katmanlar, filigranlar ve kolajlar sunar. AirLink ile birlikte çalışır. Önce Android; Linux ve Windows arkasından gelecek.</sub><br>
+  <a href="https://github.com/kasimtmc/Gallery/blob/main/README.tr.md"><img src="https://img.shields.io/badge/GitHub-kasimtmc%2FGallery-181717?logo=github" alt="Gallery GitHub'da"></a>
+</p>
 
 <table align="center"><tr><td align="center"><img src="AirLink_assets/framed/devices.png" width="440" alt="AirLink'in Cihazlar sekmesi"></td><td align="center"><a href="AirLink_assets/video/panel-send.mp4"><img src="AirLink_assets/video/panel-send.webp" width="440" alt="Tepsi panelinden dosya gönderimi, ilerlemesi cihazın altında"></a><br><sub>Tepsi panelinden gönderme (<a href="AirLink_assets/video/panel-send.mp4">video</a>)</sub></td></tr></table>
 
