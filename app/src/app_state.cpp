@@ -1232,9 +1232,11 @@ struct App::Impl {
 #endif
     }
 
-    // Sends plyGround's apps started (AirLinkApi), followed until they end: one tab-separated row
-    // each (id, device, the file going now, files done, files, bytes done, bytes, state, error),
-    // told as it changes, at most four times a second while it runs.
+    // Transfers for plyGround's apps (AirLinkApi's /transfers), told as they change, at most four
+    // times a second while they run: one tab-separated row each (id, device, the file going now,
+    // files done, files, bytes done, bytes, state, error, direction, origin). The sends those apps
+    // started (origin "api") are followed file by file; the rest (AirLink's own sends and incoming
+    // files, origin "airlink") by bytes and file count.
     struct ApiTransfer {
         std::string device;
         std::vector<std::pair<std::string, int64_t>> files;  // (name, size), in the order sent
@@ -1242,9 +1244,9 @@ struct App::Impl {
         int64_t toldAt = 0;
     };
     std::map<std::string, ApiTransfer> apiTransfers;
+    std::map<std::string, std::pair<std::string, int64_t>> otherTransfersTold;  // id: (row, when)
     void publishApiTransfers() {
 #if defined(__ANDROID__)
-        if (apiTransfers.empty()) return;
         int64_t now = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
         auto clean = [](std::string s) {
             for (char& c : s)
@@ -1287,7 +1289,7 @@ struct App::Impl {
             bool ended = state == "done" || state == "failed" || state == "cancelled";
             std::string row = clean(id) + "\t" + clean(a.device) + "\t" + clean(name) + "\t" + std::to_string(filesDone) + "\t" +
                               std::to_string(a.files.size()) + "\t" + std::to_string(done) + "\t" + std::to_string(total) + "\t" +
-                              state + "\t" + clean(error);
+                              state + "\t" + clean(error) + "\toutgoing\tapi";
             if (row != a.told && (ended || now - a.toldAt >= 250)) {
                 platform::setApiTransfer(row);
                 a.told = row;
@@ -1295,6 +1297,23 @@ struct App::Impl {
             }
             if (ended && row == a.told) it = apiTransfers.erase(it);  // (AirLinkApi keeps its row a minute)
             else ++it;
+        }
+        for (const Transfer& t : transfers.peek()) {
+            if (apiTransfers.count(t.id)) continue;
+            auto& [told, toldAt] = otherTransfersTold[t.id];
+            std::string state = t.completed ? "done"
+                              : !t.error.empty() ? (t.error == tr("İptal edildi") ? "cancelled" : "failed")
+                              : t.waiting ? "queued" : "running";
+            bool ended = !t.active();
+            std::string row = clean(t.id) + "\t" + clean(t.peerId) + "\t\t" + std::to_string(t.completed ? t.fileCount : 0) + "\t" +
+                              std::to_string(t.fileCount) + "\t" + std::to_string(t.completed ? t.total : t.done) + "\t" +
+                              std::to_string(t.total) + "\t" + state + "\t" + clean(t.error) + "\t" +
+                              (t.incoming ? "incoming" : "outgoing") + "\tairlink";
+            if (row != told && (ended || now - toldAt >= 250)) {
+                platform::setApiTransfer(row);
+                told = row;
+                toldAt = now;
+            }
         }
 #endif
     }
@@ -2887,13 +2906,34 @@ std::string App::apiSendFiles(const std::string& deviceId, const std::vector<std
     for (int i = 0; i < 16; ++i) transferId += hex[random() % 16];
     Impl::ApiTransfer followed{.device = target};
     std::string list = "[";
+    // The files as the core sends them (collect_files): a folder's files by name, depth first,
+    // under the folder's own name; links and special files left out.
+    std::function<void(const std::filesystem::path&, const std::string&)> walk =
+        [&](const std::filesystem::path& dir, const std::string& rel) {
+            std::error_code ec;
+            std::vector<std::filesystem::directory_entry> entries;
+            for (std::filesystem::directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec)) entries.push_back(*it);
+            std::sort(entries.begin(), entries.end(), [](const auto& a, const auto& b) { return a.path().filename() < b.path().filename(); });
+            for (const auto& e : entries) {
+                auto u = e.path().filename().u8string();
+                std::string child = rel + "/" + std::string(u.begin(), u.end());
+                if (e.is_symlink(ec)) continue;
+                if (e.is_directory(ec)) walk(e.path(), child);
+                else if (e.is_regular_file(ec)) followed.files.emplace_back(child, int64_t(e.file_size(ec)));
+            }
+        };
     for (const auto& p : paths) {
         list += (list.size() > 1 ? "," : "") + json::quote(p);
         std::error_code ec;
         auto path = std::filesystem::path(std::u8string(p.begin(), p.end()));
+        auto u = path.filename().u8string();
+        std::string name(u.begin(), u.end());
+        if (std::filesystem::is_directory(path, ec)) {
+            walk(path, name);
+            continue;
+        }
         auto size = std::filesystem::file_size(path, ec);
-        auto name = path.filename().u8string();
-        followed.files.emplace_back(std::string(name.begin(), name.end()), ec ? 0 : int64_t(size));
+        followed.files.emplace_back(name, ec ? 0 : int64_t(size));
     }
     list += "]";
     impl_->noteComputer(target);

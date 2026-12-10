@@ -65,7 +65,8 @@
     <!-- Advanced mode: the computer lists this phone's apps (Android 11+ package visibility) -->
     <queries>
         <!-- plyGround's apps: what they show, asked when the phone is flung over them -->
-        <provider android:authorities="com.plyg.airgallery.airlink" />
+        <provider android:authorities="com.plyg.sergi.airlink" />
+        <provider android:authorities="com.plyg.raf.airlink" />
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />

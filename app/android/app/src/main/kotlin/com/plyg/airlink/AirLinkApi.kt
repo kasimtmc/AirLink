@@ -22,7 +22,7 @@ import android.view.WindowManager
  * The contract: Gallery's docs/airlink-contract.md (v1, with §3a's progress: api_version 2).
  */
 object AirLinkApi {
-    const val VERSION = 2
+    const val VERSION = 3
     const val AUTHORITY = "com.plyg.airlink.api"
     const val ACTION_SEND = "com.plyg.airlink.action.SEND_TO_DEVICE"
     const val EXTRA_DEVICE_ID = "com.plyg.airlink.extra.DEVICE_ID"
@@ -30,10 +30,13 @@ object AirLinkApi {
     const val EXTRA_ERROR = "com.plyg.airlink.extra.ERROR"
     const val ACTION_CANCEL = "com.plyg.airlink.action.CANCEL_TRANSFER"
     const val EXTRA_TRANSFER_ID = "com.plyg.airlink.extra.TRANSFER_ID"
+    /** SEND_TO_DEVICE: files and folders by path, sent as they are (no copy), for a caller with
+     *  All-files access; AirLink needs it too. */
+    const val EXTRA_PATHS = "com.plyg.airlink.extra.PATHS"
     private const val KEEP_ENDED_MS = 60_000L
 
     /** plyGround's apps that tell AirLink what they show (`content://<package>.airlink/shown`). */
-    val APPS = setOf("com.plyg.airgallery")
+    val APPS = setOf("com.plyg.sergi", "com.plyg.raf")
 
     class Device(val id: String, val name: String, val platform: String, val online: Boolean, val takesFling: Boolean)
 
@@ -55,9 +58,11 @@ object AirLinkApi {
         AirLinkService.appContext?.let(::changed)
     }
 
-    /** A send an app started, as the core last told it (publishApiTransfers). */
+    /** A transfer as the core last told it (publishApiTransfers): a send an app started (origin
+     *  "api"), or AirLink's own send or incoming files (origin "airlink"). */
     class Transfer(val id: String, val device: String, val name: String, val filesDone: Int, val filesTotal: Int,
-                   val bytesDone: Long, val bytesTotal: Long, val state: String, val error: String?, val endedAt: Long)
+                   val bytesDone: Long, val bytesTotal: Long, val state: String, val error: String?, val endedAt: Long,
+                   val direction: String, val origin: String)
 
     private val transfers = java.util.concurrent.ConcurrentHashMap<String, Transfer>()
 
@@ -69,23 +74,42 @@ object AirLinkApi {
         val ended = f[7] == "done" || f[7] == "failed" || f[7] == "cancelled"
         transfers[f[0]] = Transfer(f[0], f[1], f[2], f[3].toIntOrNull() ?: 0, f[4].toIntOrNull() ?: 0,
                                    f[5].toLongOrNull() ?: 0, f[6].toLongOrNull() ?: 0, f[7], f[8].ifEmpty { null },
-                                   if (ended) now else 0L)
+                                   if (ended) now else 0L, f.getOrNull(9) ?: "outgoing", f.getOrNull(10) ?: "api")
         transfers.values.removeIf { it.endedAt != 0L && now - it.endedAt > KEEP_ENDED_MS }
         try {
             AirLinkService.appContext?.contentResolver?.notifyChange(Uri.parse("content://$AUTHORITY/transfers/${f[0]}"), null)
         } catch (_: Exception) { }
     }
 
-    /** A send's progress; null if unknown or ended over a minute ago. */
-    fun transfer(id: String): Transfer? = transfers[id]?.takeIf {
-        it.endedAt == 0L || android.os.SystemClock.elapsedRealtime() - it.endedAt <= KEEP_ENDED_MS
-    }
+    /** A transfer's progress; null if unknown or ended over a minute ago. */
+    fun transfer(id: String): Transfer? = transfers[id]?.takeIf(::current)
+
+    /** Every transfer running, or ended within the last minute. */
+    fun transfers(): List<Transfer> = transfers.values.filter(::current)
+
+    private fun current(t: Transfer) = t.endedAt == 0L || android.os.SystemClock.elapsedRealtime() - t.endedAt <= KEEP_ENDED_MS
 
     @JvmStatic
     fun changed(context: Context) {
         try {
             context.contentResolver.notifyChange(Uri.parse("content://$AUTHORITY/"), null)
         } catch (_: Exception) { }
+    }
+
+    /** Whether `pkg` (a caller) has All-files access (Android 11+), or storage read before. */
+    fun hasAllFiles(context: Context, pkg: String?): Boolean {
+        if (pkg.isNullOrEmpty()) return false
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val uid = context.packageManager.getApplicationInfo(pkg, 0).uid
+                val ops = context.getSystemService(android.app.AppOpsManager::class.java)
+                ops.unsafeCheckOpNoThrow("android:manage_external_storage", uid, pkg) ==
+                    android.app.AppOpsManager.MODE_ALLOWED
+            } else {
+                context.packageManager.checkPermission(android.Manifest.permission.READ_EXTERNAL_STORAGE, pkg) ==
+                    android.content.pm.PackageManager.PERMISSION_GRANTED
+            }
+        } catch (_: Exception) { false }
     }
 
     // ---- Fling while a plyGround app is on screen ---------------------------------------------
@@ -137,9 +161,13 @@ class AirLinkApiProvider : ContentProvider() {
             "devices" -> MatrixCursor(arrayOf("id", "name", "platform", "online", "takes_fling")).apply {
                 for (d in AirLinkApi.devices) addRow(arrayOf<Any?>(d.id, d.name, d.platform, if (d.online) 1 else 0, if (d.takesFling) 1 else 0))
             }
-            "transfers" -> uri.pathSegments.getOrNull(1)?.let(AirLinkApi::transfer).let { t ->
-                MatrixCursor(arrayOf("id", "device_id", "name", "files_done", "files_total", "bytes_done", "bytes_total", "state", "error")).apply {
-                    if (t != null) addRow(arrayOf<Any?>(t.id, t.device, t.name, t.filesDone, t.filesTotal, t.bytesDone, t.bytesTotal, t.state, t.error))
+            "transfers" -> {
+                val id = uri.pathSegments.getOrNull(1)
+                val rows = if (id == null) AirLinkApi.transfers() else listOfNotNull(AirLinkApi.transfer(id))
+                MatrixCursor(arrayOf("id", "device_id", "name", "files_done", "files_total", "bytes_done", "bytes_total", "state", "error",
+                                     "direction", "origin")).apply {
+                    for (t in rows) addRow(arrayOf<Any?>(t.id, t.device, t.name, t.filesDone, t.filesTotal, t.bytesDone, t.bytesTotal,
+                                                         t.state, t.error, t.direction, t.origin))
                 }
             }
             else -> null
@@ -164,28 +192,46 @@ class AirLinkApiSendActivity : Activity() {
         val device = intent.getStringExtra(AirLinkApi.EXTRA_DEVICE_ID).orEmpty()
         val fromFling = intent.getBooleanExtra(AirLinkApi.EXTRA_FROM_FLING, false)
         val uris = sentUris(intent)
+        val rawPaths = intent.getStringArrayExtra(AirLinkApi.EXTRA_PATHS)?.filter { it.isNotEmpty() }.orEmpty()
         if (intent.action != AirLinkApi.ACTION_SEND || !MainActivity.nativeReady) return fail("no_device")
         AirLinkApi.nativeCheck(device).takeIf { it.isNotEmpty() }?.let { return fail(it) }
+        if (rawPaths.isNotEmpty()) return sendPaths(device, rawPaths, fromFling)
         if (uris.isEmpty()) return fail("read_failed")
         Thread({
             val paths = Staging.copy(this, uris).toTypedArray()
             runOnUiThread {
-                val answer = if (paths.isEmpty()) "error:read_failed" else AirLinkApi.nativeSend(device, paths, fromFling)
-                if (answer.startsWith("error:")) {
-                    paths.forEach(Staging::release)
-                    fail(answer.removePrefix("error:"))
-                } else {
-                    val transfer = answer.substringBefore('\n')
-                    val note = answer.substringAfter('\n', "")
-                    if (fromFling) {
-                        vibrate()
-                        ForegroundContent.report(this, note)
-                    }
-                    setResult(RESULT_OK, Intent().putExtra(AirLinkApi.EXTRA_TRANSFER_ID, transfer))
-                    finish()
-                }
+                done(if (paths.isEmpty()) "error:read_failed" else AirLinkApi.nativeSend(device, paths, fromFling), paths)
             }
         }, "airlink-api-send").start()
+    }
+
+    /** EXTRA_PATHS: the caller and AirLink both need All-files access; paths inside AirLink's own
+     *  data are refused. Sent in place, folders with their structure. */
+    private fun sendPaths(device: String, raw: List<String>, fromFling: Boolean) {
+        if (!PhoneFiles.granted(this) || !AirLinkApi.hasAllFiles(this, callingPackage)) return fail("no_storage_access")
+        val own = listOfNotNull(applicationInfo.dataDir, cacheDir.parent, externalCacheDir?.parentFile?.absolutePath)
+            .map { java.io.File(it).canonicalPath + "/" }
+        val paths = raw.mapNotNull { p ->
+            val f = try { java.io.File(p).canonicalFile } catch (_: Exception) { null }
+            f?.takeIf { it.exists() && it.canRead() && own.none { o -> (it.path + "/").startsWith(o) } }?.path
+        }
+        if (paths.size != raw.size) return fail("read_failed")
+        done(AirLinkApi.nativeSend(device, paths.toTypedArray(), fromFling), emptyArray())
+    }
+
+    private fun done(answer: String, staged: Array<String>) {
+        if (answer.startsWith("error:")) {
+            staged.forEach(Staging::release)
+            return fail(answer.removePrefix("error:"))
+        }
+        val transfer = answer.substringBefore('\n')
+        val note = answer.substringAfter('\n', "")
+        if (intent.getBooleanExtra(AirLinkApi.EXTRA_FROM_FLING, false)) {
+            vibrate()
+            ForegroundContent.report(this, note)
+        }
+        setResult(RESULT_OK, Intent().putExtra(AirLinkApi.EXTRA_TRANSFER_ID, transfer))
+        finish()
     }
 
     private fun fail(error: String) {
