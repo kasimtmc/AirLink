@@ -281,9 +281,6 @@ fun Home() {
                 if (!callOpen && !(app.ready() && !isDesktop() && app.remotePeer().isNotEmpty())) TopAppBar(
                     title = { Text(if (cloudIndex >= 0) cloudTitle(cloudAccounts[cloudIndex]) else tabTitle(tab)) },
                     actions = {
-                        if (tab == TAB_DEVICES && app.transfers().any { !it.active() }) {
-                            TextButton(onClick = { app.clearFinishedTransfers() }) { Text(tr("Temizle")) }
-                        }
                         if (tab == TAB_TRANSFERS && app.fileHistory().isNotEmpty()) {
                             TextButton(onClick = { app.clearFileHistory() }) { Text(tr("Geçmişi temizle")) }
                         }

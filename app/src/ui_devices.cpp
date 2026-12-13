@@ -171,6 +171,35 @@ fun DeviceSettingRow(title: String, text: String, checked: Boolean, onChange: (B
     }
 }
 
+// The main screen's Aktarımlar / Bildirimler tabs, and clearing the shown one beside them.
+@Kompozable
+fun ActivityTabs(selected: Int, canClear: Boolean, onSelect: (Int) -> Unit, onClear: () -> Unit) {
+    Row(modifier = Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        PrimaryTabRow(selectedTabIndex = selected, modifier = Modifier.weight(1f)) {
+            Tab(selected = selected == 0, onClick = { onSelect(0) }, text = { Text(tr("Aktarımlar")) })
+            Tab(selected = selected == 1, onClick = { onSelect(1) }, text = { Text(tr("Bildirimler")) })
+        }
+        if (canClear) {
+            IconButton(onClick = onClear) {
+                Icon(AppIcons.ClearAll, contentDescription = tr("Tümünü temizle"), tint = MaterialTheme.colorScheme.primary)
+            }
+        }
+    }
+}
+
+@Preview(widthDp = 560, heightDp = 200)
+@Kompozable
+fun ActivityTabsPreview() {
+    MaterialTheme(colorScheme = darkColorScheme()) {
+        Surface {
+            Column(modifier = Modifier.padding(16.dp)) {
+                ActivityTabs(1, true, onSelect = {}, onClear = {})
+                ActivityTabs(0, false, onSelect = {}, onClear = {})
+            }
+        }
+    }
+}
+
 @Kompozable
 fun DeviceList(app: App, clipboard: ClipboardManager, onOpenSettings: () -> Unit) {
     val transfers = app.transfers()
@@ -184,6 +213,7 @@ fun DeviceList(app: App, clipboard: ClipboardManager, onOpenSettings: () -> Unit
     var manualAddress by remember { mutableStateOf("") }
     var pairByAddress by remember { mutableStateOf(false) }
     var allTransfers by remember { mutableStateOf(false) }
+    var activityTab by remember { mutableStateOf(0) }  // 0 transfers, 1 notifications
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().wrapContentWidth().widthIn(0.dp, 760.dp),
@@ -218,24 +248,35 @@ fun DeviceList(app: App, clipboard: ClipboardManager, onOpenSettings: () -> Unit
             }
         }
 
-        // The running ones and the latest few finished ones; the rest on request.
-        if (transfers.isNotEmpty()) {
-            val shown = if (allTransfers) transfers else recentTransfers(transfers, 3)
-            item { SectionTitle(tr("Aktarımlar")) }
-            items(shown) { t -> TransferRow(t, app.peerName(t.peerId), onCancel = { app.cancelTransfer(t.id) }) }
-            if (shown.size < transfers.size) {
-                item {
-                    TextButton(onClick = { allTransfers = true }) { Text(trf("Tümünü göster ({})", transfers.size)) }
-                }
+        // Transfers and the phone's notifications, as two tabs; beside them, clearing the shown one
+        // (the finished transfers; every notification, on the phone too).
+        if (transfers.isNotEmpty() || notifications.isNotEmpty()) {
+            val shownTab = if (activityTab == 0 && transfers.isEmpty()) 1
+                           else if (activityTab == 1 && notifications.isEmpty() && transfers.isNotEmpty()) 0
+                           else activityTab
+            item {
+                ActivityTabs(shownTab,
+                             canClear = if (shownTab == 0) transfers.any { !it.active() } else notifications.isNotEmpty(),
+                             onSelect = { activityTab = it },
+                             onClear = { if (shownTab == 0) app.clearFinishedTransfers() else app.dismissAllPhoneNotifications() })
             }
-        }
-
-        if (notifications.isNotEmpty()) {
-            item { SectionTitle(tr("Telefon bildirimleri")) }
-            items(notifications) { n ->
-                PhoneNotificationCard(n, app.peerName(n.peerId),
-                    onDismiss = { app.dismissPhoneNotification(n) },
-                    onReply = { replyTo = n })
+            if (shownTab == 0) {
+                // The running ones and the latest few finished ones; the rest on request.
+                val shown = if (allTransfers) transfers else recentTransfers(transfers, 3)
+                if (transfers.isEmpty()) item { Hint(tr("Aktarım yok"), loading = false) }
+                items(shown) { t -> TransferRow(t, app.peerName(t.peerId), onCancel = { app.cancelTransfer(t.id) }) }
+                if (shown.size < transfers.size) {
+                    item {
+                        TextButton(onClick = { allTransfers = true }) { Text(trf("Tümünü göster ({})", transfers.size)) }
+                    }
+                }
+            } else {
+                if (notifications.isEmpty()) item { Hint(tr("Telefonda bildirim yok"), loading = false) }
+                items(notifications) { n ->
+                    PhoneNotificationCard(n, app.peerName(n.peerId),
+                        onDismiss = { app.dismissPhoneNotification(n) },
+                        onReply = { replyTo = n })
+                }
             }
         }
 
