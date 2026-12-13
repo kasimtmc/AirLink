@@ -1,0 +1,3 @@
+// airlink.exe's icon (Explorer, the Start menu, the taskbar, the menus' AirLink entries; the tray's
+// when the app gives none): resource 1, the first.
+1 ICON "../packaging/windows/airlink.ico"
