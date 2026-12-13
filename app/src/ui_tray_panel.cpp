@@ -24,6 +24,7 @@ fun TrayPanel(app: App, onOpenApp: () -> Unit) {
     }
     var query by remember { mutableStateOf("") }
     var replyThread by remember { mutableStateOf("") }
+    var replyKey by remember { mutableStateOf("") }  // the notification being answered
     var replyText by remember { mutableStateOf("") }
     // Ctrl+V sends what is copied (files, else text) to the chosen device: the panel closes when
     // anything else is clicked, so dragging onto it can't work.
@@ -163,17 +164,35 @@ fun TrayPanel(app: App, onOpenApp: () -> Unit) {
         if (shownTab == TRAY_NOTIFICATIONS) {
             if (notifications.isEmpty()) item { TrayEmpty(tr("Telefonda bildirim yok")) }
             items(notifications.take(8)) { n ->
-                Row(modifier = Modifier.fillMaxWidth().padding(4.dp, 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("${n.app} · ${clockTime(n.time)}", style = MaterialTheme.typography.labelSmall, color = cs.primary)
-                        Text(if (n.title.isEmpty()) n.text else n.title, style = MaterialTheme.typography.labelLarge, maxLines = 1,
-                             overflow = TextOverflow.Ellipsis)
-                        if (n.title.isNotEmpty() && n.text.isNotEmpty()) {
-                            Text(n.text, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 2,
+                // A message's notification that takes a reply (any app's: its own reply action): a tap
+                // opens the reply field under it, as for a conversation.
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Row(modifier = Modifier.fillMaxWidth().clickable(enabled = n.canReply, onClick = {
+                            replyKey = if (replyKey == n.key) "" else n.key
+                            replyText = ""
+                        }).padding(4.dp, 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("${n.app} · ${clockTime(n.time)}", style = MaterialTheme.typography.labelSmall, color = cs.primary)
+                            Text(if (n.title.isEmpty()) n.text else n.title, style = MaterialTheme.typography.labelLarge, maxLines = 1,
                                  overflow = TextOverflow.Ellipsis)
+                            if (n.title.isNotEmpty() && n.text.isNotEmpty()) {
+                                Text(n.text, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 2,
+                                     overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                        IconButton(onClick = { app.dismissPhoneNotification(n) }) { Icon(Icons.Filled.Close, contentDescription = tr("Kapat")) }
+                    }
+                    if (n.canReply && replyKey == n.key) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            OutlinedTextField(value = replyText, onValueChange = { replyText = it }, singleLine = true, label = tr("Yanıt"),
+                                              modifier = Modifier.weight(1f))
+                            IconButton(onClick = {
+                                    app.replyPhoneNotification(n, replyText)
+                                    replyKey = ""
+                                    replyText = ""
+                                }, enabled = replyText.isNotBlank()) { Icon(Icons.Filled.Send, contentDescription = tr("Gönder")) }
                         }
                     }
-                    IconButton(onClick = { app.dismissPhoneNotification(n) }) { Icon(Icons.Filled.Close, contentDescription = tr("Kapat")) }
                 }
             }
         }

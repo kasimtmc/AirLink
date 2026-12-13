@@ -66,8 +66,17 @@ class AirLinkNotificationListener : NotificationListenerService() {
         @Volatile
         private var instance: AirLinkNotificationListener? = null
 
-        private fun replyAction(notification: Notification): Notification.Action? =
-            notification.actions?.firstOrNull { action -> action.remoteInputs?.any { it.allowFreeFormInput } == true }
+        /** A message's reply: the notification's own action that takes typed text, else the one it
+         *  gives watches (some messengers put it only there). */
+        private fun replyAction(notification: Notification): Notification.Action? {
+            fun takesText(action: Notification.Action) = action.remoteInputs?.any { it.allowFreeFormInput } == true
+            notification.actions?.firstOrNull(::takesText)?.let { return it }
+            return try {
+                Notification.WearableExtender(notification).actions.firstOrNull(::takesText)
+            } catch (_: Exception) {
+                null
+            }
+        }
 
         private fun broadcast(kind: String, body: String) {
             android.util.Log.d("AirLink", "notification $kind (native ready: ${MainActivity.nativeReady})")
