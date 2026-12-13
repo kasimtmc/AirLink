@@ -61,6 +61,13 @@ void waitKeysReleased();
 // Puts text on the system clipboard at once, from any thread (Windows; false elsewhere, where the
 // window's clipboard or the Wayland watch does it). `secret`: kept off clipboard histories.
 bool setClipboardNow(const std::string& text, bool secret);
+// The system clipboard's files (a file manager's copy; none for anything else), and a number that
+// changes with each copy (Windows' sequence, the Wayland watch's serial; 0 where neither is seen).
+std::vector<std::string> clipboardFiles();
+uint64_t clipboardSerial();
+// Files put on the clipboard as a file manager's copy does (Explorer, Dolphin, Nautilus paste
+// them): false where it can't.
+bool setClipboardFiles(const std::vector<std::string>& paths);
 // AirLink's global shortcuts (id "paste-text": --paste-text's), keys as "Ctrl+Alt+V" ("": none).
 // Where they are kept: "app" (AirLink registers them, Windows: the app gives them at each start),
 // "kde" (Plasma's global shortcuts keep them), "" (not set from AirLink here).

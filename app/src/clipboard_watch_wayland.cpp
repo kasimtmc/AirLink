@@ -15,6 +15,8 @@
 #include <unistd.h>
 
 #include <atomic>
+#include <cctype>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <map>
@@ -47,7 +49,35 @@ struct Watch {
     ext_data_control_offer_v1* selection = nullptr;
     ext_data_control_source_v1* source = nullptr;  // the text we put there (under `mutex`)
     std::string ownText;
+    std::vector<std::string> ownFiles;  // (ownText's when they are files: the paths)
 };
+
+// "file:///home/x/a%20b" → "/home/x/a b"; "" for what isn't a local file.
+std::string fromFileUri(std::string uri) {
+    while (!uri.empty() && (uri.back() == '\r' || uri.back() == '\n')) uri.pop_back();
+    if (uri.starts_with("file://localhost/")) uri.erase(7, 9);
+    if (!uri.starts_with("file:///")) return {};
+    std::string path;
+    for (size_t i = 7; i < uri.size(); ++i) {
+        if (uri[i] == '%' && i + 2 < uri.size() && std::isxdigit((unsigned char)uri[i + 1]) && std::isxdigit((unsigned char)uri[i + 2])) {
+            path += char(std::stoi(uri.substr(i + 1, 2), nullptr, 16));
+            i += 2;
+        } else path += uri[i];
+    }
+    return path;
+}
+std::string toFileUri(const std::string& path) {
+    std::string uri = "file://";
+    for (unsigned char c : path) {
+        if (std::isalnum(c) || std::strchr("/-._~", c)) uri += char(c);
+        else {
+            char hex[4];
+            std::snprintf(hex, sizeof hex, "%%%02X", c);
+            uri += hex;
+        }
+    }
+    return uri;
+}
 
 // Our own selection's extra type: seen coming back, it is read from memory, not through a pipe
 // (which this thread, blocked reading, couldn't feed itself).
@@ -97,16 +127,31 @@ void onSelection(ext_data_control_offer_v1* offer) {
         }
     if (types.count(kOwnType)) {
         std::lock_guard lock(w.mutex);
-        w.latest = WatchedClipboard{.text = w.ownText, .sensitive = types.count("x-kde-passwordManagerHint") > 0, .serial = w.latest.serial + 1};
+        w.latest = WatchedClipboard{.text = w.ownText, .sensitive = types.count("x-kde-passwordManagerHint") > 0, .serial = w.latest.serial + 1,
+                                    .files = w.ownFiles};
         return;
     }
-    if (!type) return;  // files, an image: Kompoz's clipboard reads those as the window shows
+    // A file manager's copy: its files too.
+    std::vector<std::string> files;
+    if (types.count("text/uri-list")) {
+        std::string list = receive(offer, "text/uri-list");
+        size_t start = 0;
+        while (start < list.size()) {
+            size_t end = list.find('\n', start);
+            std::string line = list.substr(start, end == std::string::npos ? std::string::npos : end - start);
+            if (!line.empty() && line[0] != '#')
+                if (std::string path = fromFileUri(line); !path.empty()) files.push_back(path);
+            if (end == std::string::npos) break;
+            start = end + 1;
+        }
+    }
+    if (!type && files.empty()) return;  // an image: Kompoz's clipboard reads it as the window shows
     // A password manager marks its copies (KDE's hint; Windows' and macOS' ones as KeePassXC sets them).
     bool sensitive = types.count("x-kde-passwordManagerHint") || types.count("ExcludeClipboardContentFromMonitorProcessing") ||
                      types.count("org.nspasteboard.ConcealedType");
-    std::string text = receive(offer, type);
+    std::string text = type ? receive(offer, type) : std::string();
     std::lock_guard lock(w.mutex);
-    w.latest = WatchedClipboard{.text = std::move(text), .sensitive = sensitive, .serial = w.latest.serial + 1};
+    w.latest = WatchedClipboard{.text = std::move(text), .sensitive = sensitive, .serial = w.latest.serial + 1, .files = std::move(files)};
 }
 
 const ext_data_control_offer_v1_listener offerListener = {
@@ -132,7 +177,12 @@ const ext_data_control_source_v1_listener sourceListener = {
         std::string text;
         {
             std::lock_guard lock(w.mutex);
-            text = std::strcmp(type, "x-kde-passwordManagerHint") == 0 ? std::string("secret") : w.ownText;
+            if (std::strcmp(type, "x-kde-passwordManagerHint") == 0) text = "secret";
+            else if (!w.ownFiles.empty() && (std::strcmp(type, "text/uri-list") == 0 || std::strcmp(type, "x-special/gnome-copied-files") == 0)) {
+                if (type[0] == 'x') text = "copy";
+                for (const auto& f : w.ownFiles) text += (text.empty() ? "" : type[0] == 'x' ? "\n" : "\r\n") + toFileUri(f);
+                if (type[0] == 't') text += "\r\n";
+            } else text = w.ownText;
         }
         size_t done = 0;
         while (done < text.size()) {
@@ -208,6 +258,7 @@ bool writeClipboard(const std::string& text, bool sensitive) {
     if (!w.running) return false;
     std::lock_guard lock(w.mutex);
     w.ownText = text;
+    w.ownFiles.clear();
     // (the one before goes as the compositor cancels it, on the watch's thread)
     w.source = ext_data_control_manager_v1_create_data_source(w.manager);
     ext_data_control_source_v1_add_listener(w.source, &sourceListener, nullptr);
@@ -215,6 +266,22 @@ bool writeClipboard(const std::string& text, bool sensitive) {
         ext_data_control_source_v1_offer(w.source, type);
     // A password: clipboard managers (Klipper) leave it out of their history.
     if (sensitive) ext_data_control_source_v1_offer(w.source, "x-kde-passwordManagerHint");
+    ext_data_control_device_v1_set_selection(w.device, w.source);
+    wl_display_flush(w.display);
+    return true;
+}
+
+bool writeClipboardFiles(const std::vector<std::string>& paths) {
+    Watch& w = watch();
+    if (!w.running || paths.empty()) return false;
+    std::lock_guard lock(w.mutex);
+    w.ownFiles = paths;
+    w.ownText.clear();
+    for (const auto& p : paths) w.ownText += (w.ownText.empty() ? "" : "\n") + p;
+    w.source = ext_data_control_manager_v1_create_data_source(w.manager);
+    ext_data_control_source_v1_add_listener(w.source, &sourceListener, nullptr);
+    for (const char* type : {"text/uri-list", "x-special/gnome-copied-files", "text/plain;charset=utf-8", "text/plain", "UTF8_STRING", kOwnType})
+        ext_data_control_source_v1_offer(w.source, type);
     ext_data_control_device_v1_set_selection(w.device, w.source);
     wl_display_flush(w.display);
     return true;

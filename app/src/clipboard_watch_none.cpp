@@ -7,6 +7,7 @@ namespace airlink::platform {
 
 bool startClipboardWatch() { return false; }
 bool writeClipboard(const std::string&, bool) { return false; }
+bool writeClipboardFiles(const std::vector<std::string>&) { return false; }
 std::optional<WatchedClipboard> watchedClipboard() { return std::nullopt; }
 
 }  // namespace airlink::platform

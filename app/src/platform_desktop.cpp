@@ -1,6 +1,7 @@
 // Linux and Windows.
 
 #include "platform.hpp"
+#include "clipboard_watch.hpp"
 
 #include "i18n.hpp"
 
@@ -287,10 +288,18 @@ std::optional<std::pair<std::string, std::string>> phoneAppArgs(int argc, char**
     return std::nullopt;
 }
 
+std::vector<std::string> filesFromArgs(int argc, char** argv);  // (below)
+
 std::optional<std::string> pasteArgs(int argc, char** argv) {
     for (int i = 1; i < argc; ++i) {
         std::string_view a = argv[i];
         if (a == "--paste-text") return std::string();
+        if (a == "--copy-files") {
+            // (Ctrl+Alt+C's: no folder is that) With files after it: those, not the selection.
+            std::string request = "\x1e" "copy";
+            for (const auto& f : filesFromArgs(argc, argv)) request += "\t" + f;
+            return request;
+        }
         if (a != "--paste-here" || i + 1 >= argc) continue;
 #if defined(_WIN32)
         // (argv is in the ANSI code page: the folder's name comes from the wide command line)
@@ -376,7 +385,7 @@ std::vector<std::string> filesFromArgs(int argc, char** argv) {
             skip = 2;  // (its component and label)
             continue;
         }
-        if (arg == "--send" || arg == "--paste-text") continue;
+        if (arg == "--send" || arg == "--paste-text" || arg == "--copy-files") continue;
         if (arg == "--paste-here") {
             skip = 1;  // (its folder)
             continue;
@@ -520,6 +529,7 @@ void handleLaunch(int argc, char** argv) {
     auto panel = panelArgs(argc, argv);
     auto phoneApp = phoneAppArgs(argc, argv);
     auto paste = pasteArgs(argc, argv);
+    if (paste && paste->starts_with("\x1e" "copy")) files.clear();  // (--copy-files': copied, not sent)
     // A shortcut's app opens in its own window, without AirLink's; so does a paste.
     if (phoneApp || paste) backgroundLaunch = true;
     // Scripted (headless) runs stay apart from a real instance unless a test names a socket.
@@ -696,6 +706,7 @@ void startHotkeys() {
         SetEvent(ready);
         while (GetMessageW(&msg, nullptr, 0, 0) > 0) {
             if (msg.message == WM_HOTKEY && msg.wParam == 1) deliverPaste("");
+            if (msg.message == WM_HOTKEY && msg.wParam == 2) deliverPaste("\x1e" "copy");
             if (msg.message != kHotkeyChange) continue;
             auto* change = reinterpret_cast<HotkeyChange*>(msg.lParam);
             UnregisterHotKey(nullptr, change->id);
@@ -720,6 +731,7 @@ void handleLaunch(int argc, char** argv) {
     std::vector<std::string> files = filesFromArgs(argc, argv);
     auto phoneApp = phoneAppArgs(argc, argv);
     auto paste = pasteArgs(argc, argv);
+    if (paste && paste->starts_with("\x1e" "copy")) files.clear();  // (--copy-files': copied, not sent)
     if (phoneApp || paste) backgroundLaunch = true;  // (its own window, without AirLink's)
     if (std::getenv("KOMPOZ_HEADLESS")) return deliverShared(std::move(files));
     std::vector<std::string> lines = files;
@@ -973,8 +985,9 @@ std::string qtName(int code) {
 const char* kKdeComponent = "dev.airlink.AirLink.paste.desktop";
 // kglobalaccel's action id for one of AirLink's: [component, action, the names shown].
 std::string kdeActionId(const std::string& id) {
-    if (id != "paste-text") return {};
-    return std::string("['") + kKdeComponent + "','pasteText','AirLink','" + tr("Son gelen metni yapıştır") + "']";
+    if (id == "paste-text") return std::string("['") + kKdeComponent + "','pasteText','AirLink','" + tr("Son gelen metni yapıştır") + "']";
+    if (id == "copy-files") return std::string("['") + kKdeComponent + "','copyFiles','AirLink','" + tr("Seçili dosyaları kopyala") + "']";
+    return {};
 }
 std::vector<std::string> kga(const std::string& method) {
     return {"gdbus", "call", "--session", "--dest", "org.kde.kglobalaccel", "--object-path", "/kglobalaccel", "--method",
@@ -998,7 +1011,10 @@ void ensureKdeDesktopFile() {
     if (data.empty()) return;
     std::string path = data + "/kglobalaccel/" + kKdeComponent;
     std::error_code ec;
-    if (std::filesystem::exists(path, ec)) return;
+    if (std::ifstream in(path); in) {  // (kept: install.sh's, or one written before; made again without copyFiles)
+        std::string all((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        if (all.find("copyFiles") != std::string::npos) return;
+    }
     char exe[4096];
     ssize_t n = readlink("/proc/self/exe", exe, sizeof exe - 1);
     if (n <= 0) return;
@@ -1006,8 +1022,10 @@ void ensureKdeDesktopFile() {
     if (const char* image = std::getenv("APPIMAGE")) bin = image;
     std::filesystem::create_directories(data + "/kglobalaccel", ec);
     std::ofstream(path) << "[Desktop Entry]\nType=Application\nName=AirLink\nIcon=airlink\nExec=\"" << bin
-                        << "\"\nNoDisplay=true\nActions=pasteText\n\n[Desktop Action pasteText]\nName=Paste the text that came last\n"
-                        << "Name[tr]=Son gelen metni yapıştır\nExec=\"" << bin << "\" --paste-text\nX-KDE-Shortcuts=Ctrl+Alt+V\n";
+                        << "\"\nNoDisplay=true\nActions=pasteText;copyFiles\n\n[Desktop Action pasteText]\nName=Paste the text that came last\n"
+                        << "Name[tr]=Son gelen metni yapıştır\nExec=\"" << bin << "\" --paste-text\nX-KDE-Shortcuts=Ctrl+Alt+V\n\n"
+                        << "[Desktop Action copyFiles]\nName=Copy the selected files\nName[tr]=Seçili dosyaları kopyala\nExec=\"" << bin
+                        << "\" --copy-files\nX-KDE-Shortcuts=Ctrl+Alt+C\n";
 }
 #endif
 
@@ -1044,19 +1062,19 @@ std::string setShortcutKeys(const std::string& id, const std::string& keys) {
     std::optional<Combo> combo;
     if (!keys.empty() && !(combo = parseCombo(keys))) return "bad_keys";
 #if defined(_WIN32)
-    if (id != "paste-text") return "unknown";
+    int hotkey = id == "paste-text" ? 1 : id == "copy-files" ? 2 : 0;
+    if (!hotkey) return "unknown";
     UINT vk = combo ? windowsKey(combo->key) : 0;
     if (combo && vk == 0) return "bad_keys";
     DWORD thread = hotkeyThread;
     if (!thread) return "unsupported";
-    HotkeyChange change{.id = 1, .vk = vk, .done = CreateEventW(nullptr, TRUE, FALSE, nullptr)};
+    HotkeyChange change{.id = hotkey, .vk = vk, .done = CreateEventW(nullptr, TRUE, FALSE, nullptr)};
     if (combo) change.mods = (combo->ctrl ? MOD_CONTROL : 0) | (combo->alt ? MOD_ALT : 0) | (combo->shift ? MOD_SHIFT : 0);
     bool sent = PostThreadMessageW(thread, kHotkeyChange, 0, reinterpret_cast<LPARAM>(&change)) &&
                 WaitForSingleObject(change.done, 3000) == WAIT_OBJECT_0;
     CloseHandle(change.done);
     if (!sent) return "unsupported";
     if (!change.ok) {
-        UnregisterHotKey(nullptr, 1);
         std::lock_guard lock(shortcutMutex);
         windowsShortcuts[id] = "";
         return "taken";
@@ -1129,6 +1147,82 @@ bool setClipboardNow(const std::string& text, bool secret) {
     return ok;
 #else
     (void)text, (void)secret;
+    return false;
+#endif
+}
+
+std::vector<std::string> clipboardFiles() {
+#if defined(_WIN32)
+    std::vector<std::string> files;
+    if (!IsClipboardFormatAvailable(CF_HDROP) || !OpenClipboard(nullptr)) return files;
+    if (HANDLE data = GetClipboardData(CF_HDROP)) {
+        auto drop = static_cast<HDROP>(GlobalLock(data));
+        if (drop) {
+            UINT count = DragQueryFileW(drop, 0xFFFFFFFF, nullptr, 0);
+            for (UINT i = 0; i < count; ++i) {
+                std::wstring name(DragQueryFileW(drop, i, nullptr, 0) + 1, L'\0');
+                name.resize(DragQueryFileW(drop, i, name.data(), UINT(name.size())));
+                files.push_back(toUtf8(name.c_str()));
+            }
+            GlobalUnlock(data);
+        }
+    }
+    CloseClipboard();
+    return files;
+#elif defined(__linux__)
+    auto w = watchedClipboard();
+    return w ? w->files : std::vector<std::string>{};
+#else
+    return {};
+#endif
+}
+
+uint64_t clipboardSerial() {
+#if defined(_WIN32)
+    return GetClipboardSequenceNumber();
+#elif defined(__linux__)
+    auto w = watchedClipboard();
+    return w ? w->serial : 0;
+#else
+    return 0;
+#endif
+}
+
+bool setClipboardFiles(const std::vector<std::string>& paths) {
+#if defined(_WIN32)
+    if (paths.empty()) return false;
+    // DROPFILES, then the paths (wide), each ended by a NUL, and one more NUL.
+    std::wstring list;
+    for (const auto& p : paths) list += std::filesystem::path(std::u8string(p.begin(), p.end())).wstring() + L'\0';
+    list += L'\0';
+    HGLOBAL mem = GlobalAlloc(GMEM_MOVEABLE | GMEM_ZEROINIT, sizeof(DROPFILES) + list.size() * sizeof(wchar_t));
+    if (!mem) return false;
+    auto* drop = static_cast<DROPFILES*>(GlobalLock(mem));
+    drop->pFiles = sizeof(DROPFILES);
+    drop->fWide = TRUE;
+    std::memcpy(reinterpret_cast<char*>(drop) + sizeof(DROPFILES), list.data(), list.size() * sizeof(wchar_t));
+    GlobalUnlock(mem);
+    bool open = false;
+    for (int i = 0; i < 20 && !(open = OpenClipboard(nullptr)); ++i) Sleep(25);
+    if (!open) {
+        GlobalFree(mem);
+        return false;
+    }
+    EmptyClipboard();
+    bool ok = SetClipboardData(CF_HDROP, mem) != nullptr;
+    if (!ok) GlobalFree(mem);
+    // A copy, not a cut.
+    if (HGLOBAL effect = GlobalAlloc(GMEM_MOVEABLE, sizeof(DWORD))) {
+        *static_cast<DWORD*>(GlobalLock(effect)) = DROPEFFECT_COPY;
+        GlobalUnlock(effect);
+        if (!SetClipboardData(RegisterClipboardFormatW(L"Preferred DropEffect"), effect)) GlobalFree(effect);
+    }
+    CloseClipboard();
+    return ok;
+#elif defined(__linux__)
+    return writeClipboardFiles(paths);
+#else
+    (void)paths;
     return false;
 #endif
 }

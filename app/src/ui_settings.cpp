@@ -70,7 +70,11 @@ fun ShortcutsCard(app: App) {
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(tr("AirLink'in kısayolları her uygulamada çalışır. Başka bir kısayolla çakışırsa ya da başka tuşlar isterseniz değiştirin."),
                  style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
-            ShortcutRow(app, "paste-text", tr("Son gelen metni yapıştır"), tr("AirLink'e son gelen metni imlecin olduğu yere yapıştırır."),
+            ShortcutRow(app, "copy-files", tr("Seçili dosyaları kopyala"),
+                        tr("Dosya yöneticisinde seçili dosyaları başka bir bilgisayarda yapıştırmak için kopyalar."),
+                        onEdit = { editing = "copy-files" })
+            ShortcutRow(app, "paste-text", tr("Yapıştır"),
+                        tr("Başka bir bilgisayarda kopyalanan dosyaları açık klasöre, ya da AirLink'e son gelen metni imlecin olduğu yere yapıştırır; hangisi daha yeniyse."),
                         onEdit = { editing = "paste-text" })
         }
     }

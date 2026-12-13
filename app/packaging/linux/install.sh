@@ -43,8 +43,10 @@ if [ "${1:-}" = "--uninstall" ]; then
     rm -f "$desktop_file" "$service_menu" "$paste_menu" "$shortcut_file" "$scripts/Send with AirLink" "$scripts/AirLink ile gönder" \
         "$scripts/Paste from AirLink" "$scripts/AirLink'ten yapıştır" "$icon" "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/dev.airlink.AirLink.desktop"
     command -v kpackagetool6 >/dev/null 2>&1 && kpackagetool6 --type Plasma/Applet --remove dev.airlink.panel >/dev/null 2>&1 || true
-    command -v gdbus >/dev/null 2>&1 && gdbus call --session --dest org.kde.kglobalaccel --object-path /kglobalaccel \
-        --method org.kde.KGlobalAccel.unregister dev.airlink.AirLink.paste.desktop pasteText >/dev/null 2>&1 || true
+    for action in pasteText copyFiles; do
+        command -v gdbus >/dev/null 2>&1 && gdbus call --session --dest org.kde.kglobalaccel --object-path /kglobalaccel \
+            --method org.kde.KGlobalAccel.unregister dev.airlink.AirLink.paste.desktop $action >/dev/null 2>&1 || true
+    done
     refresh
     echo "AirLink desktop integration removed."
     exit 0
@@ -121,25 +123,39 @@ Name=AirLink
 Icon=airlink
 Exec="$bin"
 NoDisplay=true
-Actions=pasteText
+Actions=pasteText;copyFiles
 
 [Desktop Action pasteText]
 Name=Paste the text that came last
 Name[tr]=Son gelen metni yapıştır
 Exec="$bin" --paste-text
 X-KDE-Shortcuts=Ctrl+Alt+V
+
+[Desktop Action copyFiles]
+Name=Copy the selected files
+Name[tr]=Seçili dosyaları kopyala
+Exec="$bin" --copy-files
+X-KDE-Shortcuts=Ctrl+Alt+C
 SHORTCUT
 # (Plasma reads that file at its next start: registered now too, where it runs.
 # 201326678: Qt's Ctrl+Alt+V. A shortcut the user changed is kept: SetPresent only.)
 if command -v gdbus >/dev/null 2>&1; then
-    case $lang in tr*) paste_text_label="Son gelen metni yapıştır" ;; *) paste_text_label="Paste the text that came last" ;; esac
-    id="['dev.airlink.AirLink.paste.desktop','pasteText','AirLink','$paste_text_label']"
+    case $lang in
+        tr*) paste_text_label="Son gelen metni yapıştır" copy_files_label="Seçili dosyaları kopyala" ;;
+        *) paste_text_label="Paste the text that came last" copy_files_label="Copy the selected files" ;;
+    esac
     kga() { m=$1; shift; gdbus call --session --dest org.kde.kglobalaccel --object-path /kglobalaccel --method "org.kde.KGlobalAccel.$m" "$@" >/dev/null 2>&1; }
-    if kga doRegister "$id"; then
-        current=$(gdbus call --session --dest org.kde.kglobalaccel --object-path /kglobalaccel \
-            --method org.kde.KGlobalAccel.shortcutKeys "$id" 2>/dev/null || true)
-        case $current in *"[]"*|"") kga setShortcutKeys "$id" "[([201326678,0,0,0],)]" 2 || true ;; esac
-    fi
+    # (201326678, 201326659: Qt's Ctrl+Alt+V, Ctrl+Alt+C)
+    for entry in "pasteText|$paste_text_label|201326678" "copyFiles|$copy_files_label|201326659"; do
+        action=${entry%%|*} rest=${entry#*|}
+        label=${rest%%|*} code=${rest#*|}
+        id="['dev.airlink.AirLink.paste.desktop','$action','AirLink','$label']"
+        if kga doRegister "$id"; then
+            current=$(gdbus call --session --dest org.kde.kglobalaccel --object-path /kglobalaccel \
+                --method org.kde.KGlobalAccel.shortcutKeys "$id" 2>/dev/null || true)
+            case $current in *"[]"*|"") kga setShortcutKeys "$id" "[([$code,0,0,0],)]" 2 || true ;; esac
+        fi
+    done
 fi
 
 rm -f "$scripts/Send with AirLink" "$scripts/AirLink ile gönder"  # (one in the other language, from before)
@@ -184,5 +200,5 @@ echo "AirLink desktop integration installed for $bin"
 echo "  Dolphin: right-click a file > $send_label"
 echo "  Dolphin: right-click a folder or a folder's empty space > $paste_label"
 echo "  Files (Nautilus): right-click > Scripts > $send_label, $paste_label"
-echo "  KDE Plasma: Ctrl+Alt+V pastes the text that came last"
+echo "  KDE Plasma: Ctrl+Alt+C copies the selected files for another computer; Ctrl+Alt+V pastes there (or the text that came last)"
 [ -n "${plasmoid_note:-}" ] && echo "$plasmoid_note" || true

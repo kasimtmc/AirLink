@@ -443,8 +443,21 @@ struct App::Impl {
         std::string from, to, dir, temp;
         std::vector<std::string> paths;
         bool cut = false, sent = false;
+        bool clip = false;  // Ctrl+Alt+V's: when they are here, put on the clipboard and pasted
     };
     std::vector<Relay> relays;
+    // Ctrl+Alt+C: the files copied here last, which paired devices may then get (also unshared,
+    // and outside the home folder); and the files another computer copied last.
+    std::set<std::string> offeredFiles;
+    struct RemoteClip {
+        std::string peerId;
+        std::vector<std::string> paths;
+        int64_t at = 0;
+    };
+    RemoteClip remoteClip;
+    int64_t lastIncomingAt = 0;  // when lastIncomingText came
+    std::mutex copiedMutex;
+    std::vector<std::vector<std::string>> copied;  // (under copiedMutex) Ctrl+Alt+C's results
     MutableState<DeviceClip> deviceClipState = mutableStateOf(DeviceClip{});
     int relayCount = 0;
     std::vector<Pull> pulls;
@@ -719,12 +732,24 @@ struct App::Impl {
             answer(kind == "files.list" ? "files.listing" : "files.error",
                    "{\"path\":" + json::quote(path) + ",\"error\":" + json::quote(error) + "}");
         };
+        std::error_code ec;
+#if !defined(__ANDROID__)
+        // What Ctrl+Alt+C copied here goes to whoever asks for it (and only that), shared or not.
+        if (kind == "files.get" && !body["paths"].array().empty() &&
+            std::all_of(body["paths"].array().begin(), body["paths"].array().end(), [&](const json::Value& p) { return offeredFiles.count(p.str()) > 0; })) {
+            std::string list = "[";
+            for (const auto& p : body["paths"].array())
+                if (fs::exists(u8path(p.str()), ec)) list += (list.size() > 1 ? "," : "") + json::quote(p.str());
+            if (list.size() == 1) return failed({}, "not_found");
+            track(airlink_send_files(node, peerId.c_str(), (list + "]").c_str()), OpKind::SendFiles);
+            return;
+        }
+#endif
 #if defined(__ANDROID__)
         if (!platform::filesAccessGranted()) return failed(body["path"].str(), "no_permission");
 #else
         if (!shareFilesState.peek()) return failed(body["path"].str(), "not_shared");
 #endif
-        std::error_code ec;
         if (kind == "files.list") {
             auto dir = inStorage(body["path"].str());
             if (!dir || !fs::is_directory(*dir, ec)) return failed(body["path"].str(), "not_found");
@@ -1125,6 +1150,15 @@ struct App::Impl {
                 names += (names.size() > 1 ? "," : "") + json::quote(u8str(d.path().filename()));
             }
             if (files.empty() || !node) return;
+            if (r.clip) {  // (Ctrl+Alt+V's: on the clipboard, then pasted where the focus is)
+                relays.erase(relays.begin() + (&r - relays.data()));
+                notices.push_back(trf("{} öğe yapıştırılıyor…", files.size()));
+                std::thread([files] {
+                    if (!std::getenv("KOMPOZ_HEADLESS")) platform::setClipboardFiles(files);
+                    pressCtrl("v");
+                }).detach();
+                return;
+            }
             if (r.to.empty()) {  // (pasted in a folder of this computer's)
                 std::vector<std::string> paths = r.paths;
                 std::string from = r.from, dir = r.dir;
@@ -1236,12 +1270,101 @@ struct App::Impl {
                 std::string keys = fallback;
                 if (std::ifstream in(settingPath(("shortcut-" + id).c_str())); in) std::getline(in, keys);
                 platform::setShortcutKeys(id, keys);
+            } else if (auto marker = settingPath(("shortcut-given-" + id).c_str()); !marker.empty() && !std::filesystem::exists(marker)) {
+                // Plasma keeps them; given once (the default, unless it has keys for it already),
+                // then left to the user.
+                std::string keys = platform::shortcutKeys(id);
+                if (platform::setShortcutKeys(id, keys.empty() ? fallback : keys).empty()) std::ofstream(marker) << 1;
             }
             now[id] = platform::shortcutKeys(id);
         }
         shortcutsState.set(now);
     }
-    static std::vector<std::pair<std::string, std::string>> shortcutDefaults() { return {{"paste-text", "Ctrl+Alt+V"}}; }
+    static std::vector<std::pair<std::string, std::string>> shortcutDefaults() {
+        return {{"paste-text", "Ctrl+Alt+V"}, {"copy-files", "Ctrl+Alt+C"}};
+    }
+
+    // Ctrl and a key pressed where the focus is (a virtual keyboard's), once the shortcut's own
+    // keys are let go. On a thread of its own: it waits.
+    static void pressCtrl(const char* key) {
+        if (std::getenv("KOMPOZ_HEADLESS")) return;  // (a scripted run's: no keys pressed on the desktop)
+        // (the virtual keyboard: made at the first press, then kept; a moment for the system to take it in)
+        if (char* e = airlink_remote_message("airlink-paste", "remote.key", "{\"key\":\"\",\"down\":false}")) airlink_free_string(e);
+        std::this_thread::sleep_for(std::chrono::milliseconds(300));
+        platform::waitKeysReleased();
+        std::string body = std::string("{\"key\":\"") + key + "\",\"modifiers\":[\"Control\"]}";
+        if (char* e = airlink_remote_message("airlink-paste", "remote.key", body.c_str())) airlink_free_string(e);
+    }
+
+    // Ctrl+Alt+C: the file manager's selection copied (its Ctrl+C), then told to paired computers.
+    void copySelectedFiles() {
+        std::thread([this] {
+            uint64_t before = platform::clipboardSerial();
+            pressCtrl("c");
+            std::vector<std::string> files;
+            for (int i = 0; i < 40; ++i) {  // (up to 2 s for the file manager's copy)
+                std::this_thread::sleep_for(std::chrono::milliseconds(50));
+                if (platform::clipboardSerial() != before) {
+                    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+                    files = platform::clipboardFiles();
+                    break;
+                }
+            }
+            std::lock_guard lock(copiedMutex);
+            copied.push_back(std::move(files));
+        }).detach();
+    }
+    void announceCopied(const std::vector<std::string>& files) {
+        if (files.empty()) {
+            notices.push_back(tr("Kopyalanacak dosya yok: dosya yöneticisinde dosyaları seçip yeniden deneyin"));
+            platform::notifyReceived("AirLink", {}, tr("Kopyalanacak dosya yok: dosya yöneticisinde dosyaları seçip yeniden deneyin"));
+            return;
+        }
+        offeredFiles = std::set<std::string>(files.begin(), files.end());
+        std::string list = "[";
+        for (const auto& f : files) list += (list.size() > 1 ? "," : "") + json::quote(f);
+        std::string body = "{\"paths\":" + list + "]}";
+        int told = 0;
+        for (const Peer& p : peers.peek())
+            if (p.paired && p.online && p.platform != "android" && node) {
+                airlink_send_message(node, p.id.c_str(), "files.clip", body.c_str());
+                ++told;
+            }
+        auto keys = shortcutsState.peek().find("paste-text");
+        std::string paste = keys == shortcutsState.peek().end() || keys->second.empty() ? std::string("Ctrl+Alt+V") : keys->second;
+        std::string text = told ? trf("{} öğe kopyalandı: başka bir bilgisayarda {} ile yapıştırın", files.size(), paste)
+                                : tr("Kopyalandı, ama bağlı başka bir bilgisayar yok");
+        notices.push_back(text);
+        platform::notifyReceived("AirLink", {}, text);
+    }
+    // Ctrl+Alt+V with another computer's copy the newest: its files fetched, then pasted.
+    bool pasteRemoteClip() {
+        if (remoteClip.paths.empty() || remoteClip.at < lastIncomingAt || !node) return false;
+        bool online = std::any_of(peers.peek().begin(), peers.peek().end(), [&](const Peer& p) { return p.id == remoteClip.peerId && p.online; });
+        std::string data = me.peek().dataDir;
+        if (!online || data.empty()) {
+            notices.push_back(tr("Kopyalanan dosyaların cihazı bağlı değil"));
+            platform::notifyReceived("AirLink", {}, tr("Kopyalanan dosyaların cihazı bağlı değil"));
+            return true;
+        }
+        {  // (the ones pasted before stay while a clipboard may hold them: a day)
+            namespace fs = std::filesystem;
+            std::error_code ec;
+            auto old = fs::file_time_type::clock::now() - std::chrono::hours(24);
+            for (const auto& d : fs::directory_iterator(u8path(data + "/relay"), ec))
+                if (d.last_write_time(ec) < old && !ec) fs::remove_all(d.path(), ec);
+        }
+        std::string list = "[";
+        for (const auto& p : remoteClip.paths) list += (list.size() > 1 ? "," : "") + json::quote(p);
+        std::string temp = data + "/relay/" + std::to_string(nowMillis()) + "-" + std::to_string(++relayCount);
+        Pull pull{.peerId = remoteClip.peerId, .dest = temp, .relay = true};
+        for (const auto& p : remoteClip.paths) pull.names.insert(p.substr(p.find_last_of("/\\") + 1));
+        pulls.push_back(std::move(pull));
+        relays.push_back(Relay{.from = remoteClip.peerId, .dir = "", .temp = temp, .paths = remoteClip.paths, .clip = true});
+        airlink_send_message(node, remoteClip.peerId.c_str(), "files.get", ("{\"paths\":" + list + "]}").c_str());
+        notices.push_back(trf("{} öğe alınıyor…", remoteClip.paths.size()));
+        return true;
+    }
 
     // A device said a folder changed: a paste sent there is in (its copy here goes; a cut's
     // files are deleted where they were).
@@ -2152,6 +2275,7 @@ struct App::Impl {
             incomingClipboard.push_back(e["text"].str());
             lastIncomingText = e["text"].str();
             lastIncomingSecret = secret;
+            lastIncomingAt = nowMillis();
             // (now, not when the screen takes it: a phone in the background puts it on the
             // clipboard itself, and its helper's watch must not send it back)
             lastClipboard = e["text"].str();
@@ -2382,6 +2506,16 @@ struct App::Impl {
                 gamepadLightState.set((body["r"].i64() << 16) | (body["g"].i64() << 8) | body["b"].i64());
         } else if (kind == "gamepad.rumble") {
             if (peerId == remotePeerState.peek()) platform::vibrate(int(body["strong"].i64()), int(body["weak"].i64()));
+        } else if (kind == "files.clip") {
+#if !defined(__ANDROID__)
+            // Another computer's Ctrl+Alt+C: Ctrl+Alt+V here pastes them.
+            RemoteClip clip{.peerId = peerId, .at = nowMillis()};
+            for (const auto& p : body["paths"].array()) clip.paths.push_back(p.str());
+            if (!clip.paths.empty()) {
+                remoteClip = std::move(clip);
+                notices.push_back(trf("{}: {} öğe kopyalandı", peerNameOf(peerId), remoteClip.paths.size()));
+            }
+#endif
         } else if (kind == "files.list" || kind == "files.get" || kind == "files.delete" || kind == "files.rename" ||
                    kind == "files.copy" || kind == "files.move" ||
                    kind == "files.mkdir" || kind == "files.upload" || kind == "files.tree") {
@@ -2901,13 +3035,31 @@ void App::pump() const {
         s.panelRequest.set(PanelRequest{.serial = serial, .x = at->first, .y = at->second});
     }
     for (auto& dir : platform::takePasteRequests()) {
-        if (dir.empty()) ++s.pasteTextAsked;
+        if (dir.starts_with("\x1e" "copy\t")) {  // (`airlink --copy-files FILE…`: those)
+            std::vector<std::string> files;
+            for (size_t at = 6; at <= dir.size();) {
+                size_t tab = dir.find('\t', at);
+                files.push_back(dir.substr(at, tab == std::string::npos ? std::string::npos : tab - at));
+                if (tab == std::string::npos) break;
+                at = tab + 1;
+            }
+            s.announceCopied(files);
+        } else if (dir == "\x1e" "copy") s.copySelectedFiles();
+        else if (dir.empty()) {
+            if (!s.pasteRemoteClip()) ++s.pasteTextAsked;
+        }
         else s.pasteHere(dir);
     }
     {
         std::lock_guard lock(s.pasteMutex);
         for (auto& n : std::exchange(s.pasteNotices, {})) s.notices.push_back(std::move(n));
     }
+    std::vector<std::vector<std::string>> copied;
+    {
+        std::lock_guard lock(s.copiedMutex);
+        copied = std::exchange(s.copied, {});
+    }
+    for (const auto& files : copied) s.announceCopied(files);
     if (!s.node) {
         if (!s.startAttempted && platform::config()) s.start();
         return;
@@ -3838,12 +3990,7 @@ void App::pasteKeys(const std::string& text) const {
         // (Windows: the window's clipboard may think it holds this already, having been given it
         // when it came, and leave the clipboard as another app since set it)
         platform::setClipboardNow(text, secret);
-        // A virtual keyboard (made at the first paste, then kept): a moment for the system to
-        // take it in, and for the shortcut's keys to be let go.
-        if (char* e = airlink_remote_message("airlink-paste", "remote.key", "{\"key\":\"\",\"down\":false}")) airlink_free_string(e);
-        std::this_thread::sleep_for(std::chrono::milliseconds(300));
-        platform::waitKeysReleased();
-        if (char* e = airlink_remote_message("airlink-paste", "remote.key", "{\"key\":\"v\",\"modifiers\":[\"Control\"]}")) airlink_free_string(e);
+        Impl::pressCtrl("v");
     }).detach();
 }
 
