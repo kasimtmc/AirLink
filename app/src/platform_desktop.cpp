@@ -259,6 +259,10 @@ std::optional<std::pair<int, int>> panelRequest;
 bool backgroundLaunch = false;  // `--background`: started at login
 std::vector<std::pair<std::string, std::string>> phoneAppRequests;  // `--phone-app COMPONENT LABEL`
 constexpr std::string_view kAppLine = "\x1f" "app ";  // + component, a tab, the label
+// `--paste-here FOLDER` (a file manager's "AirLink'ten yapıştır") and `--paste-text` (its shortcut):
+// a folder to paste in, or "" for the text that came last, typed where the focus is.
+std::vector<std::string> pasteRequests;
+constexpr std::string_view kPasteLine = "\x1f" "paste ";  // + the folder (none: the text)
 
 bool hasArg(int argc, char** argv, std::string_view arg) {
     for (int i = 1; i < argc; ++i)
@@ -280,6 +284,49 @@ std::optional<std::pair<std::string, std::string>> phoneAppArgs(int argc, char**
     for (int i = 1; i + 1 < argc; ++i)
         if (std::string_view(argv[i]) == "--phone-app") return std::pair{std::string(argv[i + 1]), std::string(i + 2 < argc ? argv[i + 2] : "")};
     return std::nullopt;
+}
+
+std::optional<std::string> pasteArgs(int argc, char** argv) {
+    for (int i = 1; i < argc; ++i) {
+        std::string_view a = argv[i];
+        if (a == "--paste-text") return std::string();
+        if (a != "--paste-here" || i + 1 >= argc) continue;
+#if defined(_WIN32)
+        // (argv is in the ANSI code page: the folder's name comes from the wide command line)
+        int n = 0;
+        std::string dir;
+        if (LPWSTR* wide = CommandLineToArgvW(GetCommandLineW(), &n)) {
+            if (i + 1 < n) dir = toUtf8(wide[i + 1]);
+            LocalFree(wide);
+        }
+#else
+        std::string dir = argv[i + 1];
+        if (dir.starts_with("file://")) {  // (Nautilus' folder shown: a URI, %-escaped)
+            std::string plain;
+            for (size_t k = 7; k < dir.size(); ++k) {
+                if (dir[k] == '%' && k + 2 < dir.size() && std::isxdigit((unsigned char)dir[k + 1]) && std::isxdigit((unsigned char)dir[k + 2])) {
+                    plain += char(std::stoi(dir.substr(k + 1, 2), nullptr, 16));
+                    k += 2;
+                } else plain += dir[k];
+            }
+            dir = plain;
+        }
+#endif
+        // Explorer gives a drive's root as "C:\" and its quote then comes along: `C:"`
+        while (dir.size() > 1 && (dir.back() == '"' || dir.back() == ' ')) dir.pop_back();
+        if (dir.size() == 2 && dir[1] == ':') dir += '\\';  // (a drive's root: "C:" alone is its current folder)
+        std::error_code ec;
+        auto absolute = std::filesystem::absolute(std::filesystem::path(std::u8string(dir.begin(), dir.end())), ec);
+        if (ec || !std::filesystem::is_directory(absolute, ec)) return std::nullopt;
+        std::u8string utf8 = absolute.u8string();
+        return std::string(utf8.begin(), utf8.end());
+    }
+    return std::nullopt;
+}
+
+void deliverPaste(std::string dir) {
+    std::lock_guard lock(shareMutex);
+    pasteRequests.push_back(std::move(dir));
 }
 
 void deliverPhoneApp(std::string line) {
@@ -328,7 +375,11 @@ std::vector<std::string> filesFromArgs(int argc, char** argv) {
             skip = 2;  // (its component and label)
             continue;
         }
-        if (arg == "--send") continue;
+        if (arg == "--send" || arg == "--paste-text") continue;
+        if (arg == "--paste-here") {
+            skip = 1;  // (its folder)
+            continue;
+        }
         if (arg.starts_with("file://")) arg = arg.substr(7);  // (%U from some file managers)
         if (arg.starts_with("--")) continue;
         std::error_code ec;
@@ -451,6 +502,8 @@ void serve() {
                     deliverPanel({x, y});
                 } else if (line.starts_with(kAppLine)) {
                     deliverPhoneApp(line.substr(kAppLine.size()));
+                } else if (line.starts_with(kPasteLine)) {
+                    deliverPaste(line.substr(kPasteLine.size()));
                 } else if (!line.empty()) files.push_back(line);
             }
             deliverShared(std::move(files));
@@ -465,14 +518,16 @@ void handleLaunch(int argc, char** argv) {
     std::vector<std::string> files = filesFromArgs(argc, argv);
     auto panel = panelArgs(argc, argv);
     auto phoneApp = phoneAppArgs(argc, argv);
-    // A shortcut's app opens in its own window, without AirLink's.
-    if (phoneApp) backgroundLaunch = true;
+    auto paste = pasteArgs(argc, argv);
+    // A shortcut's app opens in its own window, without AirLink's; so does a paste.
+    if (phoneApp || paste) backgroundLaunch = true;
     // Scripted (headless) runs stay apart from a real instance unless a test names a socket.
     if (std::getenv("KOMPOZ_HEADLESS") && !std::getenv("AIRLINK_SOCKET")) return deliverShared(std::move(files));
     // One instance: a second one would run the same device identity twice.
     std::vector<std::string> lines = files;
     if (panel) lines.push_back(std::string(kPanelLine) + std::to_string(panel->first) + " " + std::to_string(panel->second));
     if (phoneApp) lines.push_back(std::string(kAppLine) + phoneApp->first + "\t" + phoneApp->second);
+    if (paste) lines.push_back(std::string(kPasteLine) + *paste);
     if (forward(lines)) {
         if (lines.empty()) std::fprintf(stderr, "AirLink is already running.\n");
         std::exit(0);
@@ -482,6 +537,7 @@ void handleLaunch(int argc, char** argv) {
     if (startAtLogin()) setStartAtLogin(true);  // (kept pointing at this binary)
     if (panel) deliverPanel(*panel);
     if (phoneApp) deliverPhoneApp(phoneApp->first + "\t" + phoneApp->second);
+    if (paste) deliverPaste(*paste);
     deliverShared(std::move(files));
 }
 
@@ -537,6 +593,7 @@ void serve() {
                 for (size_t end; (end = data.find('\n', start)) != std::string::npos; start = end + 1) {
                     std::string line = data.substr(start, end - start);
                     if (line.starts_with(kAppLine)) deliverPhoneApp(line.substr(kAppLine.size()));
+                    else if (line.starts_with(kPasteLine)) deliverPaste(line.substr(kPasteLine.size()));
                     else if (!line.empty()) files.push_back(line);
                 }
                 deliverShared(std::move(files));
@@ -578,6 +635,16 @@ void registerShell() {
         setRegistryString(HKEY_CURRENT_USER, key, L"Icon", std::wstring(exe) + L",0");
         setRegistryString(HKEY_CURRENT_USER, key + L"\\command", nullptr, command);
     }
+    // "AirLink'ten yapıştır": on a folder's or the desktop's empty space (%V: the folder shown) and
+    // on a folder.
+    std::string pasteText = tr("AirLink'ten yapıştır");
+    std::wstring pasteLabel = std::filesystem::path(std::u8string(pasteText.begin(), pasteText.end())).wstring();
+    for (auto [type, arg] : {std::pair{L"Directory\\Background", L"%V"}, std::pair{L"DesktopBackground", L"%V"}, std::pair{L"Directory", L"%1"}}) {
+        std::wstring key = std::wstring(L"Software\\Classes\\") + type + L"\\shell\\AirLinkPaste";
+        setRegistryString(HKEY_CURRENT_USER, key, nullptr, pasteLabel);
+        setRegistryString(HKEY_CURRENT_USER, key, L"Icon", std::wstring(exe) + L",0");
+        setRegistryString(HKEY_CURRENT_USER, key + L"\\command", nullptr, L"\"" + std::wstring(exe) + L"\" --paste-here \"" + arg + L"\"");
+    }
     // Send To gives all the selected files to one launch.
     std::wstring link = sendToShortcut();
     if (link.empty() || FAILED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED))) return;
@@ -599,6 +666,8 @@ void registerShell() {
 void unregisterShell() {
     for (const wchar_t* type : {L"*", L"Directory"})
         RegDeleteTreeW(HKEY_CURRENT_USER, (std::wstring(L"Software\\Classes\\") + type + L"\\shell\\AirLink").c_str());
+    for (const wchar_t* type : {L"Directory\\Background", L"DesktopBackground", L"Directory"})
+        RegDeleteTreeW(HKEY_CURRENT_USER, (std::wstring(L"Software\\Classes\\") + type + L"\\shell\\AirLinkPaste").c_str());
     if (std::wstring link = sendToShortcut(); !link.empty()) DeleteFileW(link.c_str());
 }
 
@@ -614,10 +683,12 @@ void handleLaunch(int argc, char** argv) {
     backgroundLaunch = hasArg(argc, argv, "--background");
     std::vector<std::string> files = filesFromArgs(argc, argv);
     auto phoneApp = phoneAppArgs(argc, argv);
-    if (phoneApp) backgroundLaunch = true;  // (its own window, without AirLink's)
+    auto paste = pasteArgs(argc, argv);
+    if (phoneApp || paste) backgroundLaunch = true;  // (its own window, without AirLink's)
     if (std::getenv("KOMPOZ_HEADLESS")) return deliverShared(std::move(files));
     std::vector<std::string> lines = files;
     if (phoneApp) lines.push_back(std::string(kAppLine) + phoneApp->first + "\t" + phoneApp->second);
+    if (paste) lines.push_back(std::string(kPasteLine) + *paste);
     // One instance. Explorer starts one process per selected file at once: the first takes the
     // mutex and serves; the others wait for its pipe and hand it their file.
     CreateMutexW(nullptr, TRUE, (L"Local\\AirLink-" + userName()).c_str());
@@ -631,8 +702,16 @@ void handleLaunch(int argc, char** argv) {
     if (another) std::exit(0);  // it never answered; don't run the same identity twice
     serve();
     registerShell();
+    // Ctrl+Alt+V anywhere: the text that came last, pasted where the focus is (--paste-text's).
+    std::thread([] {
+        if (!RegisterHotKey(nullptr, 1, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, 'V')) return;  // (another app has it)
+        MSG msg;
+        while (GetMessageW(&msg, nullptr, 0, 0) > 0)
+            if (msg.message == WM_HOTKEY) deliverPaste("");
+    }).detach();
     if (startAtLogin()) setStartAtLogin(true);  // (kept pointing at this .exe)
     if (phoneApp) deliverPhoneApp(phoneApp->first + "\t" + phoneApp->second);
+    if (paste) deliverPaste(*paste);
     deliverShared(std::move(files));
 }
 
@@ -783,6 +862,54 @@ std::optional<std::pair<int, int>> takePanelRequest() {
 std::vector<std::pair<std::string, std::string>> takePhoneAppRequests() {
     std::lock_guard lock(shareMutex);
     return std::exchange(phoneAppRequests, {});
+}
+
+std::vector<std::string> takePasteRequests() {
+    std::lock_guard lock(shareMutex);
+    return std::exchange(pasteRequests, {});
+}
+
+bool setClipboardNow(const std::string& text, bool secret) {
+#if defined(_WIN32)
+    std::wstring wide = std::filesystem::path(std::u8string(text.begin(), text.end())).wstring();
+    bool open = false;
+    for (int i = 0; i < 20 && !(open = OpenClipboard(nullptr)); ++i) Sleep(25);  // (another app may hold it)
+    if (!open) return false;
+    EmptyClipboard();
+    bool ok = false;
+    if (HGLOBAL mem = GlobalAlloc(GMEM_MOVEABLE, (wide.size() + 1) * sizeof(wchar_t))) {
+        std::memcpy(GlobalLock(mem), wide.c_str(), (wide.size() + 1) * sizeof(wchar_t));
+        GlobalUnlock(mem);
+        ok = SetClipboardData(CF_UNICODETEXT, mem) != nullptr;
+        if (!ok) GlobalFree(mem);
+    }
+    if (ok && secret) {
+        UINT exclude = RegisterClipboardFormatW(L"ExcludeClipboardContentFromMonitorProcessing");
+        if (HGLOBAL flag = GlobalAlloc(GMEM_MOVEABLE, sizeof(DWORD))) {
+            *static_cast<DWORD*>(GlobalLock(flag)) = 0;
+            GlobalUnlock(flag);
+            if (!SetClipboardData(exclude, flag)) GlobalFree(flag);
+        }
+    }
+    CloseClipboard();
+    return ok;
+#else
+    (void)text, (void)secret;
+    return false;
+#endif
+}
+
+void waitKeysReleased() {
+#if defined(_WIN32)
+    for (int i = 0; i < 60; ++i) {
+        bool held = false;
+        for (int key : {VK_CONTROL, VK_MENU, VK_SHIFT, VK_LWIN, VK_RWIN}) held |= (GetAsyncKeyState(key) & 0x8000) != 0;
+        if (!held) return;
+        Sleep(50);
+    }
+#else
+    std::this_thread::sleep_for(std::chrono::milliseconds(250));
+#endif
 }
 
 void nodeStarted(void*) {}

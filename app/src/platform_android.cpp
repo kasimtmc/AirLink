@@ -123,6 +123,9 @@ void handleLaunch(int, char**) {}  // Android: shares come as intents (MainActiv
 
 std::optional<std::pair<int, int>> takePanelRequest() { return std::nullopt; }
 std::vector<std::pair<std::string, std::string>> takePhoneAppRequests() { return {}; }
+std::vector<std::string> takePasteRequests() { return {}; }
+void waitKeysReleased() {}
+bool setClipboardNow(const std::string&, bool) { return false; }
 std::string updateKind() { return "android"; }
 
 void showTransferProgress(const std::string& transferId, const std::string& title, const std::string& text, int percent, bool ended) {

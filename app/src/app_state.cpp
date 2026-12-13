@@ -379,6 +379,15 @@ struct App::Impl {
     }
     MutableState<App::PanelRequest> panelRequest = mutableStateOf(App::PanelRequest{});
     std::string lastClipboard;   // this device's clipboard as last seen or set
+    std::string lastIncomingText;  // the text another device sent last (for --paste-text)
+    bool lastIncomingSecret = false;
+    int pasteTextAsked = 0;
+    int64_t pasteTextAt = 0;  // when the shortcut last pasted (its own Ctrl+V must not ask again)
+    // The files that came last (their top items, for --paste-here), and when.
+    std::vector<std::string> lastReceivedTops;
+    int64_t lastReceivedAt = 0;
+    std::mutex pasteMutex;
+    std::vector<std::string> pasteNotices;  // (under pasteMutex) from a paste's copying thread
     bool lastClipboardSensitive = false;
     MutableState<bool> passwordPrivacy = mutableStateOf(true);
     MutableState<bool> filesGrid = mutableStateOf(false);
@@ -1113,6 +1122,22 @@ struct App::Impl {
                 names += (names.size() > 1 ? "," : "") + json::quote(u8str(d.path().filename()));
             }
             if (files.empty() || !node) return;
+            if (r.to.empty()) {  // (pasted in a folder of this computer's)
+                std::vector<std::string> paths = r.paths;
+                std::string from = r.from, dir = r.dir;
+                bool cut = r.cut;
+                int count = 0;
+                for (const auto& f : files) count += placeInto(u8path(f), u8path(dir), true) ? 1 : 0;
+                fs::remove_all(u8path(temp), ec);
+                relays.erase(relays.begin() + (&r - relays.data()));
+                if (cut && count > 0) {
+                    std::string list = "[";
+                    for (const auto& p : paths) list += (list.size() > 1 ? "," : "") + json::quote(p);
+                    airlink_send_message(node, from.c_str(), "files.delete", ("{\"paths\":" + list + "]}").c_str());
+                }
+                notices.push_back(count > 0 ? tr("Yapıştırıldı") : tr("Yapıştırılamadı"));
+                return;
+            }
             r.sent = true;
             airlink_send_message(node, r.to.c_str(), "files.upload", ("{\"dir\":" + json::quote(r.dir) + ",\"names\":" + names + "]}").c_str());
             std::string list = "[";
@@ -1121,6 +1146,82 @@ struct App::Impl {
             return;
         }
     }
+    // `from` (a file or folder) into `dir`, a name taken there getting " (2)" …; moved or copied.
+    static bool placeInto(const std::filesystem::path& from, const std::filesystem::path& dir, bool move) {
+        namespace fs = std::filesystem;
+        std::error_code ec;
+        std::string stem = u8str(from.filename().stem()), ext = u8str(from.filename().extension());
+        if (fs::is_directory(from, ec)) stem = u8str(from.filename()), ext.clear();
+        fs::path to = dir / from.filename();
+        for (int n = 2; fs::exists(to, ec); ++n) to = dir / u8path(stem + " (" + std::to_string(n) + ")" + ext);
+        ec.clear();
+        if (move) {
+            fs::rename(from, to, ec);
+            if (!ec) return true;
+            ec.clear();
+        }
+        fs::copy(from, to, fs::copy_options::recursive, ec);
+        if (ec) return false;
+        if (move) fs::remove_all(from, ec);
+        return true;
+    }
+    // Files that came (saved paths): their top items under the download folder, for a paste.
+    void rememberReceived(const std::vector<std::string>& files) {
+        namespace fs = std::filesystem;
+        fs::path base = u8path(me.peek().downloadDir);
+        std::vector<std::string> tops;
+        for (const auto& f : files) {
+            fs::path rel = u8path(f).lexically_relative(base);
+            std::string top = rel.empty() || *rel.begin() == ".." ? f : u8str(base / *rel.begin());
+            if (std::find(tops.begin(), tops.end(), top) == tops.end()) tops.push_back(top);
+        }
+        if (tops.empty()) return;
+        lastReceivedTops = std::move(tops);
+        lastReceivedAt = nowMillis();
+    }
+    // "AirLink'ten yapıştır" in a folder of this computer's: the files copied or cut in AirLink's
+    // Files (fetched from their device), or else the files that came last, whichever is newer.
+    void pasteHere(const std::string& dir) {
+        namespace fs = std::filesystem;
+        DeviceClip clip = deviceClipState.peek();
+        if (!clip.paths.empty() && clip.at >= lastReceivedAt) {
+            bool online = std::any_of(peers.peek().begin(), peers.peek().end(), [&](const Peer& p) { return p.id == clip.peerId && p.online; });
+            std::string data = me.peek().dataDir;
+            if (!online || !node || data.empty()) {
+                notices.push_back(tr("Kopyalanan dosyaların cihazı bağlı değil"));
+                platform::notifyReceived("AirLink", {}, tr("Kopyalanan dosyaların cihazı bağlı değil"));
+                return;
+            }
+            std::string list = "[";
+            for (const auto& p : clip.paths) list += (list.size() > 1 ? "," : "") + json::quote(p);
+            std::string temp = data + "/relay/" + std::to_string(nowMillis()) + "-" + std::to_string(++relayCount);
+            Pull pull{.peerId = clip.peerId, .dest = temp, .relay = true};
+            for (const auto& p : clip.paths) pull.names.insert(p.substr(p.find_last_of("/\\") + 1));
+            pulls.push_back(std::move(pull));
+            relays.push_back(Relay{.from = clip.peerId, .to = "", .dir = dir, .temp = temp, .paths = clip.paths, .cut = clip.cut});
+            airlink_send_message(node, clip.peerId.c_str(), "files.get", (("{\"paths\":" + list) + "]}").c_str());
+            notices.push_back(trf("{} öğe yapıştırılıyor…", clip.paths.size()));
+            if (clip.cut) deviceClipState.set(DeviceClip{});
+            return;
+        }
+        std::vector<std::string> tops;
+        std::error_code ec;
+        for (const auto& t : lastReceivedTops)
+            if (fs::exists(u8path(t), ec)) tops.push_back(t);
+        if (tops.empty()) {
+            notices.push_back(tr("Yapıştırılacak bir şey yok"));
+            platform::notifyReceived("AirLink", {}, tr("Yapıştırılacak bir şey yok: AirLink'te dosya kopyalayın ya da bir dosya alın"));
+            return;
+        }
+        // (copied apart: a large file mustn't hold the window)
+        std::thread([this, tops, dir] {
+            int count = 0;
+            for (const auto& t : tops) count += placeInto(u8path(t), u8path(dir), false) ? 1 : 0;
+            std::lock_guard lock(pasteMutex);
+            pasteNotices.push_back(count > 0 ? trf("{} öğe yapıştırıldı", count) : tr("Yapıştırılamadı"));
+        }).detach();
+    }
+
     // A device said a folder changed: a paste sent there is in (its copy here goes; a cut's
     // files are deleted where they were).
     void relayLanded(const std::string& peerId, const std::string& dir) {
@@ -1983,6 +2084,7 @@ struct App::Impl {
                 t.fileCount = int(files.size());
             });
             if (quiet) return;
+            if (incoming) rememberReceived(files);
             notices.push_back(incoming ? trf("{} dosya alındı", files.size()) : trf("{} dosya gönderildi", files.size()));
             recordFiles(e["peer_id"].str(), files, incoming);
             if (incoming) {
@@ -2027,6 +2129,8 @@ struct App::Impl {
         } else if (kind == "clipboard_received") {
             bool secret = e["sensitive"].boolean();
             incomingClipboard.push_back(e["text"].str());
+            lastIncomingText = e["text"].str();
+            lastIncomingSecret = secret;
             // (now, not when the screen takes it: a phone in the background puts it on the
             // clipboard itself, and its helper's watch must not send it back)
             lastClipboard = e["text"].str();
@@ -2774,6 +2878,14 @@ void App::pump() const {
     if (auto at = platform::takePanelRequest()) {
         int serial = s.panelRequest.peek().serial + 1;
         s.panelRequest.set(PanelRequest{.serial = serial, .x = at->first, .y = at->second});
+    }
+    for (auto& dir : platform::takePasteRequests()) {
+        if (dir.empty()) ++s.pasteTextAsked;
+        else s.pasteHere(dir);
+    }
+    {
+        std::lock_guard lock(s.pasteMutex);
+        for (auto& n : std::exchange(s.pasteNotices, {})) s.notices.push_back(std::move(n));
     }
     if (!s.node) {
         if (!s.startAttempted && platform::config()) s.start();
@@ -3683,6 +3795,37 @@ std::vector<std::string> App::takeIncomingClipboard() const {
 
 bool App::incomingClipboardSecret() const { return impl_->lastClipboardSensitive; }
 
+std::optional<std::string> App::takePasteText() const {
+    auto& s = *impl_;
+    if (s.pasteTextAsked == 0) return std::nullopt;
+    s.pasteTextAsked = 0;
+    // (the shortcut's own Ctrl+V, with its Alt still held, may come back as the shortcut)
+    if (nowMillis() - s.pasteTextAt < 1500) return std::nullopt;
+    if (s.lastIncomingText.empty()) {
+        s.notices.push_back(tr("Yapıştırılacak bir şey yok"));
+        return std::nullopt;
+    }
+    s.pasteTextAt = nowMillis();
+    s.lastClipboard = s.lastIncomingText;  // (not to be sent back)
+    s.lastClipboardSensitive = s.lastIncomingSecret;
+    return s.lastIncomingText;
+}
+
+void App::pasteKeys(const std::string& text) const {
+    bool secret = impl_->lastIncomingSecret;
+    std::thread([text, secret] {
+        // (Windows: the window's clipboard may think it holds this already, having been given it
+        // when it came, and leave the clipboard as another app since set it)
+        platform::setClipboardNow(text, secret);
+        // A virtual keyboard (made at the first paste, then kept): a moment for the system to
+        // take it in, and for the shortcut's keys to be let go.
+        if (char* e = airlink_remote_message("airlink-paste", "remote.key", "{\"key\":\"\",\"down\":false}")) airlink_free_string(e);
+        std::this_thread::sleep_for(std::chrono::milliseconds(300));
+        platform::waitKeysReleased();
+        if (char* e = airlink_remote_message("airlink-paste", "remote.key", "{\"key\":\"v\",\"modifiers\":[\"Control\"]}")) airlink_free_string(e);
+    }).detach();
+}
+
 void App::syncClipboard(const std::string& text, bool sensitive) const {
     auto& s = *impl_;
     if (!s.node || text.empty() || text == s.lastClipboard) return;
@@ -4286,7 +4429,7 @@ void App::copyDeviceFiles(const std::vector<std::string>& paths, bool cut) const
     auto& s = *impl_;
     s.syncFilesPeer();
     if (paths.empty() || s.filesPeerShown.peek().empty()) return;
-    s.deviceClipState.set(DeviceClip{.peerId = s.filesPeerShown.peek(), .paths = paths, .cut = cut});
+    s.deviceClipState.set(DeviceClip{.peerId = s.filesPeerShown.peek(), .paths = paths, .cut = cut, .at = nowMillis()});
     s.notices.push_back(cut ? trf("{} öğe kesildi: yapıştırmak için bir klasöre gidin", paths.size())
                             : trf("{} öğe kopyalandı: yapıştırmak için bir klasöre gidin", paths.size()));
 }

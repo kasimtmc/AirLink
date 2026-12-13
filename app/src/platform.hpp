@@ -52,6 +52,15 @@ std::optional<std::pair<int, int>> takePanelRequest();
 // `airlink --phone-app COMPONENT LABEL` (a phone app's shortcut): the apps to open, each in its
 // own window, taken once by the app's loop (component, label). Computers only.
 std::vector<std::pair<std::string, std::string>> takePhoneAppRequests();
+// `airlink --paste-here FOLDER` / `--paste-text` (a file manager's "AirLink'ten yapıştır", its
+// shortcut): the folders to paste in, "" for the text that came last. Computers only.
+std::vector<std::string> takePasteRequests();
+// Waits (a while at most) until Ctrl, Alt, Shift and the Windows key are let go (Windows; elsewhere
+// it can't be seen, and it waits a moment).
+void waitKeysReleased();
+// Puts text on the system clipboard at once, from any thread (Windows; false elsewhere, where the
+// window's clipboard or the Wayland watch does it). `secret`: kept off clipboard histories.
+bool setClipboardNow(const std::string& text, bool secret);
 // A phone app's shortcut that starts it that way: in the applications menu (Linux: a .desktop
 // entry; Windows: the Start menu), or on the desktop. Empty when made, else why not.
 bool canMakeAppShortcuts();

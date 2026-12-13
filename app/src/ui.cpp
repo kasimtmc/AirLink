@@ -210,6 +210,11 @@ fun Home() {
         while (true) {
             app.pump()
             for (text in app.takeIncomingClipboard()) putOnClipboard(clipboard, text, app.incomingClipboardSecret())
+            val pasteText = app.takePasteText()
+            if (pasteText != null) {
+                putOnClipboard(clipboard, pasteText, app.incomingClipboardSecret())
+                app.pasteKeys(pasteText)
+            }
             if (++clipboardTicks % 20 == 0) app.syncClipboard(clipboardText(clipboard), clipboardSensitive(clipEntries))
             for (message in app.takeNotices()) scope.launch { snackbar.showSnackbar(message) }
             delay(50)

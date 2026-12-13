@@ -2,7 +2,10 @@
 # Installs AirLink's desktop integration for the current user (no root):
 #   - an application menu entry (and "Open with" for any file)
 #   - "Send with AirLink" ("AirLink ile gönder" in Turkish) in Dolphin's (KDE) right-click menu
-#   - a script of that name in Files' (GNOME Nautilus) Scripts menu, in the system's language
+#   - "Paste from AirLink" ("AirLink'ten yapıştır") there on a folder and a folder's empty space:
+#     the files copied in AirLink, or else the files that came last, pasted in that folder
+#   - scripts of those names in Files' (GNOME Nautilus) Scripts menu, in the system's language
+#   - Ctrl+Alt+V (KDE Plasma): the text that came last, pasted where you type
 #   - the icon
 #   - an "AirLink" panel widget (KDE Plasma 6): AirLink's tray panel from an icon of its own
 # Usage: install.sh [/path/to/airlink]     (default: the release archive's airlink next to this
@@ -14,15 +17,21 @@ here=$(cd "$(dirname "$0")" && pwd)
 data=${XDG_DATA_HOME:-$HOME/.local/share}
 desktop_file=$data/applications/dev.airlink.AirLink.desktop
 service_menu=$data/kio/servicemenus/airlink-send.desktop
+paste_menu=$data/kio/servicemenus/airlink-paste.desktop
+shortcut_file=$data/kglobalaccel/dev.airlink.AirLink.paste.desktop
 # The system's language, as AirLink reads it: Turkish, else English. Nautilus names a script by
 # its file, so that one is in the system's language; the .desktop files carry both.
 lang=
 for v in "${LANGUAGE:-}" "${LC_ALL:-}" "${LC_MESSAGES:-}" "${LANG:-}"; do
     case $v in ""|C|POSIX) ;; *) lang=$v; break ;; esac
 done
-case $lang in tr*) send_label="AirLink ile gönder" ;; *) send_label="Send with AirLink" ;; esac
+case $lang in
+    tr*) send_label="AirLink ile gönder" paste_label="AirLink'ten yapıştır" ;;
+    *) send_label="Send with AirLink" paste_label="Paste from AirLink" ;;
+esac
 scripts=$data/nautilus/scripts
 nautilus_script="$scripts/$send_label"
+nautilus_paste="$scripts/$paste_label"
 icon=$data/icons/hicolor/scalable/apps/airlink.svg
 
 refresh() {
@@ -31,8 +40,11 @@ refresh() {
 }
 
 if [ "${1:-}" = "--uninstall" ]; then
-    rm -f "$desktop_file" "$service_menu" "$scripts/Send with AirLink" "$scripts/AirLink ile gönder" "$icon" "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/dev.airlink.AirLink.desktop"
+    rm -f "$desktop_file" "$service_menu" "$paste_menu" "$shortcut_file" "$scripts/Send with AirLink" "$scripts/AirLink ile gönder" \
+        "$scripts/Paste from AirLink" "$scripts/AirLink'ten yapıştır" "$icon" "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/dev.airlink.AirLink.desktop"
     command -v kpackagetool6 >/dev/null 2>&1 && kpackagetool6 --type Plasma/Applet --remove dev.airlink.panel >/dev/null 2>&1 || true
+    command -v gdbus >/dev/null 2>&1 && gdbus call --session --dest org.kde.kglobalaccel --object-path /kglobalaccel \
+        --method org.kde.KGlobalAccel.unregister dev.airlink.AirLink.paste.desktop pasteText >/dev/null 2>&1 || true
     refresh
     echo "AirLink desktop integration removed."
     exit 0
@@ -49,7 +61,8 @@ dir=$(dirname "$bin")
 [ -d "$dir" ] && [ -x "$bin" ] || { echo "AirLink binary not found: $bin (pass its path: install.sh /path/to/airlink)" >&2; exit 1; }
 bin=$(cd "$dir" && pwd)/$(basename "$bin")
 
-mkdir -p "$(dirname "$desktop_file")" "$(dirname "$service_menu")" "$(dirname "$nautilus_script")" "$(dirname "$icon")"
+mkdir -p "$(dirname "$desktop_file")" "$(dirname "$service_menu")" "$(dirname "$nautilus_script")" "$(dirname "$icon")" \
+    "$(dirname "$shortcut_file")"
 cp "$here/airlink.svg" "$icon"
 
 cat > "$desktop_file" <<DESKTOP
@@ -84,6 +97,51 @@ Exec="$bin" --send %F
 MENU
 chmod +x "$service_menu"
 
+# On a folder, and on the empty space of the folder shown (Dolphin gives it that folder).
+cat > "$paste_menu" <<MENU
+[Desktop Entry]
+Type=Service
+MimeType=inode/directory;
+Actions=pasteFromAirLink
+X-KDE-Priority=TopLevel
+
+[Desktop Action pasteFromAirLink]
+Name=Paste from AirLink
+Name[tr]=AirLink'ten yapıştır
+Icon=airlink
+Exec="$bin" --paste-here %f
+MENU
+chmod +x "$paste_menu"
+
+# KDE Plasma's global shortcuts (System Settings > Shortcuts > AirLink can change it).
+cat > "$shortcut_file" <<SHORTCUT
+[Desktop Entry]
+Type=Application
+Name=AirLink
+Icon=airlink
+Exec="$bin"
+NoDisplay=true
+Actions=pasteText
+
+[Desktop Action pasteText]
+Name=Paste the text that came last
+Name[tr]=Son gelen metni yapıştır
+Exec="$bin" --paste-text
+X-KDE-Shortcuts=Ctrl+Alt+V
+SHORTCUT
+# (Plasma reads that file at its next start: registered now too, where it runs.
+# 201326678: Qt's Ctrl+Alt+V. A shortcut the user changed is kept: SetPresent only.)
+if command -v gdbus >/dev/null 2>&1; then
+    case $lang in tr*) paste_text_label="Son gelen metni yapıştır" ;; *) paste_text_label="Paste the text that came last" ;; esac
+    id="['dev.airlink.AirLink.paste.desktop','pasteText','AirLink','$paste_text_label']"
+    kga() { m=$1; shift; gdbus call --session --dest org.kde.kglobalaccel --object-path /kglobalaccel --method "org.kde.KGlobalAccel.$m" "$@" >/dev/null 2>&1; }
+    if kga doRegister "$id"; then
+        current=$(gdbus call --session --dest org.kde.kglobalaccel --object-path /kglobalaccel \
+            --method org.kde.KGlobalAccel.shortcutKeys "$id" 2>/dev/null || true)
+        case $current in *"[]"*|"") kga setShortcutKeys "$id" "[([201326678,0,0,0],)]" 2 || true ;; esac
+    fi
+fi
+
 rm -f "$scripts/Send with AirLink" "$scripts/AirLink ile gönder"  # (one in the other language, from before)
 cat > "$nautilus_script" <<SCRIPT
 #!/bin/sh
@@ -93,6 +151,16 @@ IFS='
 exec "$bin" --send \$NAUTILUS_SCRIPT_SELECTED_FILE_PATHS
 SCRIPT
 chmod +x "$nautilus_script"
+
+rm -f "$scripts/Paste from AirLink" "$scripts/AirLink'ten yapıştır"
+cat > "$nautilus_paste" <<SCRIPT
+#!/bin/sh
+# A folder chosen, else the folder shown (a file:// URI).
+dir=\$(printf '%s' "\$NAUTILUS_SCRIPT_SELECTED_FILE_PATHS" | head -n 1)
+[ -d "\$dir" ] || dir=\$NAUTILUS_SCRIPT_CURRENT_URI
+exec "$bin" --paste-here "\$dir"
+SCRIPT
+chmod +x "$nautilus_paste"
 
 # Plasma 6 panel widget: its click runs this binary with --panel X Y (the path goes into QML in
 # single quotes: one with a quote or backslash is left out).
@@ -114,5 +182,7 @@ fi
 refresh
 echo "AirLink desktop integration installed for $bin"
 echo "  Dolphin: right-click a file > $send_label"
-echo "  Files (Nautilus): right-click > Scripts > $send_label"
+echo "  Dolphin: right-click a folder or a folder's empty space > $paste_label"
+echo "  Files (Nautilus): right-click > Scripts > $send_label, $paste_label"
+echo "  KDE Plasma: Ctrl+Alt+V pastes the text that came last"
 [ -n "${plasmoid_note:-}" ] && echo "$plasmoid_note" || true

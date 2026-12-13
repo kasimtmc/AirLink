@@ -182,6 +182,7 @@ struct DeviceClip {
     std::string peerId;
     std::vector<std::string> paths;
     bool cut = false;
+    int64_t at = 0;  // when (ms): a paste takes the latest of this and the last files that came
     bool operator==(const DeviceClip&) const = default;
 };
 
@@ -437,6 +438,12 @@ public:
     std::vector<std::string> takeNotices() const;
     std::vector<std::string> takeIncomingClipboard() const;
     bool incomingClipboardSecret() const;  // the latest of them is a password
+    // "AirLink'ten yapıştır"'s shortcut (`airlink --paste-text`): the text that came last, to put
+    // on the clipboard before pasteKeys() (none: nothing came, or it was asked again too soon).
+    std::optional<std::string> takePasteText() const;
+    // `text` put on the clipboard, then Ctrl+V pressed where the focus is (a moment later: the
+    // shortcut's keys let go first).
+    void pasteKeys(const std::string& text) const;
     std::vector<ClipboardItem> clipboardHistory() const;
     // A paired device's name on this device (empty, or its own name: back to that); kept in
     // <data dir>/device-names.json.
