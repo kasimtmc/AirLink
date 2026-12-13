@@ -126,6 +126,9 @@ std::vector<std::pair<std::string, std::string>> takePhoneAppRequests() { return
 std::vector<std::string> takePasteRequests() { return {}; }
 void waitKeysReleased() {}
 bool setClipboardNow(const std::string&, bool) { return false; }
+std::string shortcutBackend() { return {}; }
+std::string shortcutKeys(const std::string&) { return {}; }
+std::string setShortcutKeys(const std::string&, const std::string&) { return "unsupported"; }
 std::string updateKind() { return "android"; }
 
 void showTransferProgress(const std::string& transferId, const std::string& title, const std::string& text, int percent, bool ended) {

@@ -61,6 +61,15 @@ void waitKeysReleased();
 // Puts text on the system clipboard at once, from any thread (Windows; false elsewhere, where the
 // window's clipboard or the Wayland watch does it). `secret`: kept off clipboard histories.
 bool setClipboardNow(const std::string& text, bool secret);
+// AirLink's global shortcuts (id "paste-text": --paste-text's), keys as "Ctrl+Alt+V" ("": none).
+// Where they are kept: "app" (AirLink registers them, Windows: the app gives them at each start),
+// "kde" (Plasma's global shortcuts keep them), "" (not set from AirLink here).
+std::string shortcutBackend();
+// The keys one has now, as the system has them.
+std::string shortcutKeys(const std::string& id);
+// Gives it these keys: "" done, else why not ("taken": another app or shortcut has them,
+// "bad_keys", "unsupported").
+std::string setShortcutKeys(const std::string& id, const std::string& keys);
 // A phone app's shortcut that starts it that way: in the applications menu (Linux: a .desktop
 // entry; Windows: the Start menu), or on the desktop. Empty when made, else why not.
 bool canMakeAppShortcuts();

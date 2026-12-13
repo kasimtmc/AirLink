@@ -61,6 +61,82 @@ fun ShareFilesCard(app: App) {
     }
 }
 
+// AirLink's global shortcuts, each with its keys and a button to change them.
+@Kompozable
+fun ShortcutsCard(app: App) {
+    val cs = MaterialTheme.colorScheme
+    var editing by remember { mutableStateOf("") }  // the shortcut being changed
+    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(tr("AirLink'in kısayolları her uygulamada çalışır. Başka bir kısayolla çakışırsa ya da başka tuşlar isterseniz değiştirin."),
+                 style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+            ShortcutRow(app, "paste-text", tr("Son gelen metni yapıştır"), tr("AirLink'e son gelen metni imlecin olduğu yere yapıştırır."),
+                        onEdit = { editing = "paste-text" })
+        }
+    }
+    if (editing.isNotEmpty()) ShortcutDialog(app, editing, onDone = { editing = "" })
+}
+
+@Kompozable
+fun ShortcutRow(app: App, id: String, label: String, detail: String, onEdit: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    val keys = app.shortcutKeys(id)
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Filled.Keyboard, contentDescription = null, tint = cs.primary)
+        Spacer(modifier = Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(label, style = MaterialTheme.typography.titleMedium)
+            Text(detail, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+        }
+        Spacer(modifier = Modifier.width(12.dp))
+        Text(if (keys.isEmpty()) tr("Yok") else keys, style = MaterialTheme.typography.labelLarge, color = if (keys.isEmpty()) cs.onSurfaceVariant else cs.primary)
+        Spacer(modifier = Modifier.width(12.dp))
+        OutlinedButton(onClick = onEdit) { Text(tr("Değiştir")) }
+    }
+}
+
+@Kompozable
+fun ShortcutDialog(app: App, id: String, onDone: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    var keys by remember { mutableStateOf(app.shortcutKeys(id)) }
+    var error by remember { mutableStateOf("") }
+    val press = pressedKeys()
+    LaunchedEffect(press.serial) {
+        if (press.serial > 0) {
+            keys = press.keys
+            error = ""
+        }
+    }
+    AlertDialog(
+        onDismissRequest = onDone,
+        title = { Text(tr("Kısayolu değiştir")) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(tr("Yeni tuşlara basın: Ctrl ya da Alt ile bir harf, rakam ya da F tuşu."), style = MaterialTheme.typography.bodyMedium)
+                Text(if (keys.isEmpty()) tr("Yok") else keys, style = MaterialTheme.typography.headlineSmall, color = cs.primary)
+                if (error.isNotEmpty()) Text(error, style = MaterialTheme.typography.bodySmall, color = cs.error)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = {
+                        keys = app.defaultShortcutKeys(id)
+                        error = ""
+                    }) { Text(tr("Varsayılan")) }
+                    TextButton(onClick = {
+                        keys = ""
+                        error = ""
+                    }) { Text(tr("Kaldır")) }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val failed = app.setShortcut(id, keys)
+                if (failed.isEmpty()) onDone() else error = shortcutErrorText(failed)
+            }) { Text(tr("Kaydet")) }
+        },
+        dismissButton = { TextButton(onClick = onDone) { Text(tr("İptal")) } },
+    )
+}
+
 // A computer: notifications of a paired phone's low (20%, 10%) or full battery.
 @Kompozable
 fun BatteryAlertsCard(app: App) {
@@ -328,6 +404,10 @@ fun SettingsScreen(app: App) {
         if (isDesktop()) item { ShareFilesCard(app) }
         item { UpdatesCard() }
         if (canStartAtLogin()) item { StartAtLoginCard() }
+        if (app.canSetShortcuts()) {
+            item { SectionTitle(tr("Kısayollar")) }
+            item { ShortcutsCard(app) }
+        }
         if (permissions) {
             item { SectionTitle(tr("İzinler")) }
             if (app.batteryRestricted()) item { BatteryRestrictionCard() }

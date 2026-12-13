@@ -12,6 +12,7 @@
 #include <filesystem>
 #include <fstream>
 #include <map>
+#include <optional>
 #include <deque>
 #include <condition_variable>
 #include <mutex>
@@ -673,6 +674,41 @@ void unregisterShell() {
 
 }  // namespace
 
+namespace {
+
+// AirLink's global shortcuts: registered on a thread of their own (RegisterHotKey's are the
+// thread's), which also hears them. Changed by a message to it.
+struct HotkeyChange {
+    int id = 0;
+    UINT mods = 0, vk = 0;  // vk 0: none
+    bool ok = false;
+    HANDLE done = nullptr;
+};
+std::atomic<DWORD> hotkeyThread{0};
+constexpr UINT kHotkeyChange = WM_APP + 1;
+
+void startHotkeys() {
+    HANDLE ready = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    std::thread([ready] {
+        MSG msg;
+        PeekMessageW(&msg, nullptr, WM_USER, WM_USER, PM_NOREMOVE);  // (its queue, before anyone posts)
+        hotkeyThread = GetCurrentThreadId();
+        SetEvent(ready);
+        while (GetMessageW(&msg, nullptr, 0, 0) > 0) {
+            if (msg.message == WM_HOTKEY && msg.wParam == 1) deliverPaste("");
+            if (msg.message != kHotkeyChange) continue;
+            auto* change = reinterpret_cast<HotkeyChange*>(msg.lParam);
+            UnregisterHotKey(nullptr, change->id);
+            change->ok = change->vk == 0 || RegisterHotKey(nullptr, change->id, change->mods | MOD_NOREPEAT, change->vk);
+            SetEvent(change->done);
+        }
+    }).detach();
+    WaitForSingleObject(ready, 2000);
+    CloseHandle(ready);
+}
+
+}  // namespace
+
 void handleLaunch(int argc, char** argv) {
     for (int i = 1; i < argc; ++i)
         if (std::string(argv[i]) == "--unregister") {
@@ -702,13 +738,7 @@ void handleLaunch(int argc, char** argv) {
     if (another) std::exit(0);  // it never answered; don't run the same identity twice
     serve();
     registerShell();
-    // Ctrl+Alt+V anywhere: the text that came last, pasted where the focus is (--paste-text's).
-    std::thread([] {
-        if (!RegisterHotKey(nullptr, 1, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, 'V')) return;  // (another app has it)
-        MSG msg;
-        while (GetMessageW(&msg, nullptr, 0, 0) > 0)
-            if (msg.message == WM_HOTKEY) deliverPaste("");
-    }).detach();
+    startHotkeys();  // (the app sets their keys: setShortcutKeys)
     if (startAtLogin()) setStartAtLogin(true);  // (kept pointing at this .exe)
     if (phoneApp) deliverPhoneApp(phoneApp->first + "\t" + phoneApp->second);
     if (paste) deliverPaste(*paste);
@@ -862,6 +892,210 @@ std::optional<std::pair<int, int>> takePanelRequest() {
 std::vector<std::pair<std::string, std::string>> takePhoneAppRequests() {
     std::lock_guard lock(shareMutex);
     return std::exchange(phoneAppRequests, {});
+}
+
+// ---- AirLink's global shortcuts ---------------------------------------------------------------
+
+namespace {
+
+// "Ctrl+Alt+V" → its modifiers and key: Ctrl, Alt, Shift and one of A–Z, 0–9, F1–F12, Space,
+// Delete, Home, End, PageUp, PageDown, Left, Right, Up, Down.
+struct Combo {
+    bool ctrl = false, alt = false, shift = false;
+    std::string key;
+};
+std::optional<Combo> parseCombo(const std::string& text) {
+    Combo c;
+    size_t start = 0;
+    while (start <= text.size()) {
+        size_t plus = text.find('+', start);
+        std::string part = text.substr(start, plus == std::string::npos ? std::string::npos : plus - start);
+        if (part == "Ctrl") c.ctrl = true;
+        else if (part == "Alt") c.alt = true;
+        else if (part == "Shift") c.shift = true;
+        else if (!part.empty() && c.key.empty()) c.key = part;
+        else return std::nullopt;
+        if (plus == std::string::npos) break;
+        start = plus + 1;
+    }
+    if (c.key.empty()) return std::nullopt;
+    return c;
+}
+
+#if defined(_WIN32)
+UINT windowsKey(const std::string& k) {
+    if (k.size() == 1 && ((k[0] >= 'A' && k[0] <= 'Z') || (k[0] >= '0' && k[0] <= '9'))) return UINT(k[0]);
+    if (k.size() >= 2 && k[0] == 'F' && std::isdigit((unsigned char)k[1])) {
+        int n = std::atoi(k.c_str() + 1);
+        if (n >= 1 && n <= 12) return UINT(VK_F1 + n - 1);
+    }
+    static const std::map<std::string, UINT> named = {{"Space", VK_SPACE}, {"Delete", VK_DELETE}, {"Home", VK_HOME},
+        {"End", VK_END}, {"PageUp", VK_PRIOR}, {"PageDown", VK_NEXT}, {"Left", VK_LEFT}, {"Right", VK_RIGHT},
+        {"Up", VK_UP}, {"Down", VK_DOWN}};
+    auto it = named.find(k);
+    return it == named.end() ? 0 : it->second;
+}
+std::mutex shortcutMutex;
+std::map<std::string, std::string> windowsShortcuts;  // what each is now (set by the app)
+#elif defined(__linux__)
+std::string gdbusOutput(const std::vector<std::string>& argv);  // (below)
+// Qt's key codes (kglobalaccel's): the key, with its modifiers' bits.
+constexpr int kQtShift = 0x02000000, kQtCtrl = 0x04000000, kQtAlt = 0x08000000, kQtMeta = 0x10000000;
+const std::vector<std::pair<std::string, int>>& qtNamed() {
+    static const std::vector<std::pair<std::string, int>> named = {{"Space", 0x20}, {"Delete", 0x01000007}, {"Home", 0x01000010},
+        {"End", 0x01000011}, {"Left", 0x01000012}, {"Up", 0x01000013}, {"Right", 0x01000014}, {"Down", 0x01000015},
+        {"PageUp", 0x01000016}, {"PageDown", 0x01000017}};
+    return named;
+}
+int qtKey(const std::string& k) {
+    if (k.size() == 1 && ((k[0] >= 'A' && k[0] <= 'Z') || (k[0] >= '0' && k[0] <= '9'))) return k[0];
+    if (k.size() >= 2 && k[0] == 'F' && std::isdigit((unsigned char)k[1])) {
+        int n = std::atoi(k.c_str() + 1);
+        if (n >= 1 && n <= 35) return 0x01000030 + n - 1;
+    }
+    for (const auto& [name, code] : qtNamed())
+        if (name == k) return code;
+    return 0;
+}
+std::string qtName(int code) {
+    int key = code & 0x01ffffff;
+    std::string name;
+    if ((key >= 'A' && key <= 'Z') || (key >= '0' && key <= '9')) name = std::string(1, char(key));
+    else if (key >= 0x01000030 && key <= 0x01000052) name = "F" + std::to_string(key - 0x01000030 + 1);
+    else
+        for (const auto& [n, c] : qtNamed())
+            if (c == key) name = n;
+    if (name.empty()) return "?";
+    std::string mods = std::string(code & kQtCtrl ? "Ctrl+" : "") + (code & kQtAlt ? "Alt+" : "") + (code & kQtShift ? "Shift+" : "") +
+                       (code & kQtMeta ? "Meta+" : "");
+    return mods + name;
+}
+const char* kKdeComponent = "dev.airlink.AirLink.paste.desktop";
+// kglobalaccel's action id for one of AirLink's: [component, action, the names shown].
+std::string kdeActionId(const std::string& id) {
+    if (id != "paste-text") return {};
+    return std::string("['") + kKdeComponent + "','pasteText','AirLink','" + tr("Son gelen metni yapıştır") + "']";
+}
+std::vector<std::string> kga(const std::string& method) {
+    return {"gdbus", "call", "--session", "--dest", "org.kde.kglobalaccel", "--object-path", "/kglobalaccel", "--method",
+            "org.kde.KGlobalAccel." + method};
+}
+// The first key code in gdbus' print of an a(ai) ("([([201326678, 0, 0, 0],)],)"): 0 if none.
+int firstCode(const std::string& printed) {
+    size_t at = printed.find("([");
+    while (at != std::string::npos) {
+        size_t start = at + 2;
+        if (start < printed.size() && (std::isdigit((unsigned char)printed[start]) || printed[start] == '-')) return std::atoi(printed.c_str() + start);
+        at = printed.find("([", start);
+    }
+    return 0;
+}
+// The desktop file Plasma runs the shortcut from (also when the desktop integration wasn't installed).
+void ensureKdeDesktopFile() {
+    const char* home = std::getenv("HOME");
+    const char* xdg = std::getenv("XDG_DATA_HOME");
+    std::string data = xdg && *xdg ? xdg : home ? std::string(home) + "/.local/share" : "";
+    if (data.empty()) return;
+    std::string path = data + "/kglobalaccel/" + kKdeComponent;
+    std::error_code ec;
+    if (std::filesystem::exists(path, ec)) return;
+    char exe[4096];
+    ssize_t n = readlink("/proc/self/exe", exe, sizeof exe - 1);
+    if (n <= 0) return;
+    std::string bin(exe, size_t(n));
+    if (const char* image = std::getenv("APPIMAGE")) bin = image;
+    std::filesystem::create_directories(data + "/kglobalaccel", ec);
+    std::ofstream(path) << "[Desktop Entry]\nType=Application\nName=AirLink\nIcon=airlink\nExec=\"" << bin
+                        << "\"\nNoDisplay=true\nActions=pasteText\n\n[Desktop Action pasteText]\nName=Paste the text that came last\n"
+                        << "Name[tr]=Son gelen metni yapıştır\nExec=\"" << bin << "\" --paste-text\nX-KDE-Shortcuts=Ctrl+Alt+V\n";
+}
+#endif
+
+}  // namespace
+
+std::string shortcutBackend() {
+#if defined(_WIN32)
+    return "app";
+#elif defined(__linux__)
+    static const bool kde = gdbusOutput(kga("allMainComponents")).find("(") != std::string::npos;
+    return kde ? "kde" : "";
+#else
+    return "";
+#endif
+}
+
+std::string shortcutKeys(const std::string& id) {
+#if defined(_WIN32)
+    std::lock_guard lock(shortcutMutex);
+    auto it = windowsShortcuts.find(id);
+    return it == windowsShortcuts.end() ? std::string() : it->second;
+#elif defined(__linux__)
+    std::string action = kdeActionId(id);
+    if (action.empty() || shortcutBackend() != "kde") return {};
+    int code = firstCode(gdbusOutput([&] { auto a = kga("shortcutKeys"); a.push_back(action); return a; }()));
+    return code ? qtName(code) : std::string();
+#else
+    (void)id;
+    return {};
+#endif
+}
+
+std::string setShortcutKeys(const std::string& id, const std::string& keys) {
+    std::optional<Combo> combo;
+    if (!keys.empty() && !(combo = parseCombo(keys))) return "bad_keys";
+#if defined(_WIN32)
+    if (id != "paste-text") return "unknown";
+    UINT vk = combo ? windowsKey(combo->key) : 0;
+    if (combo && vk == 0) return "bad_keys";
+    DWORD thread = hotkeyThread;
+    if (!thread) return "unsupported";
+    HotkeyChange change{.id = 1, .vk = vk, .done = CreateEventW(nullptr, TRUE, FALSE, nullptr)};
+    if (combo) change.mods = (combo->ctrl ? MOD_CONTROL : 0) | (combo->alt ? MOD_ALT : 0) | (combo->shift ? MOD_SHIFT : 0);
+    bool sent = PostThreadMessageW(thread, kHotkeyChange, 0, reinterpret_cast<LPARAM>(&change)) &&
+                WaitForSingleObject(change.done, 3000) == WAIT_OBJECT_0;
+    CloseHandle(change.done);
+    if (!sent) return "unsupported";
+    if (!change.ok) {
+        UnregisterHotKey(nullptr, 1);
+        std::lock_guard lock(shortcutMutex);
+        windowsShortcuts[id] = "";
+        return "taken";
+    }
+    std::lock_guard lock(shortcutMutex);
+    windowsShortcuts[id] = keys;
+    return {};
+#elif defined(__linux__)
+    std::string action = kdeActionId(id);
+    if (action.empty()) return "unknown";
+    if (shortcutBackend() != "kde") return "unsupported";
+    int code = 0;
+    if (combo) {
+        int key = qtKey(combo->key);
+        if (!key) return "bad_keys";
+        code = key | (combo->ctrl ? kQtCtrl : 0) | (combo->alt ? kQtAlt : 0) | (combo->shift ? kQtShift : 0);
+    }
+    // (kglobalaccel lets two actions share keys: asked first; the keys this has already are its own)
+    if (code && firstCode(gdbusOutput([&] { auto a = kga("shortcutKeys"); a.push_back(action); return a; }())) != code) {
+        auto ask = kga("isGlobalShortcutAvailable");
+        ask.push_back(std::to_string(code));
+        ask.push_back(kKdeComponent);
+        if (gdbusOutput(ask).find("false") != std::string::npos) return "taken";
+    }
+    ensureKdeDesktopFile();
+    auto reg = kga("doRegister");
+    reg.push_back(action);
+    gdbusOutput(reg);
+    auto set = kga("setShortcutKeys");
+    set.push_back(action);
+    set.push_back(code ? "[([" + std::to_string(code) + ",0,0,0],)]" : "@a(ai) []");
+    set.push_back("6");  // (SetPresent and NoAutoloading: these keys now, not the ones kept)
+    std::string printed = gdbusOutput(set);
+    if (code && firstCode(printed) != code) return "taken";  // (another shortcut has them)
+    return {};
+#else
+    (void)id, (void)combo;
+    return "unsupported";
+#endif
 }
 
 std::vector<std::string> takePasteRequests() {

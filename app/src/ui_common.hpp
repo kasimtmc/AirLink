@@ -627,6 +627,57 @@ inline std::vector<std::string> copiedPaths(const Clipboard& clip, const std::st
     return out;
 }
 
+// The keys last pressed while this is shown, for a shortcut ("Ctrl+Alt+V"; serial: one more for
+// each press, the same keys again too): with Ctrl or Alt, a letter, digit, F key or one of Space,
+// Delete, Home, End, PageUp, PageDown and the arrows; an F key alone too. Escape is left alone.
+struct KeyPress {
+    std::string keys;
+    int serial = 0;
+    bool operator==(const KeyPress&) const = default;
+};
+inline std::string keyComboName(const KeyEvent& e) {
+    std::string key;
+    int k = int(e.key);
+    if (k >= int(Key::A) && k <= int(Key::Z)) key = std::string(1, char('A' + k - int(Key::A)));
+    else if (k >= int(Key::Zero) && k <= int(Key::Nine)) key = std::string(1, char('0' + k - int(Key::Zero)));
+    else if (k >= int(Key::F1) && k <= int(Key::F12)) key = "F" + std::to_string(k - int(Key::F1) + 1);
+    else if (e.key == Key::Space) key = "Space";
+    else if (e.key == Key::Delete) key = "Delete";
+    else if (e.key == Key::Home) key = "Home";
+    else if (e.key == Key::End) key = "End";
+    else if (e.key == Key::PageUp) key = "PageUp";
+    else if (e.key == Key::PageDown) key = "PageDown";
+    else if (e.key == Key::Left) key = "Left";
+    else if (e.key == Key::Right) key = "Right";
+    else if (e.key == Key::Up) key = "Up";
+    else if (e.key == Key::Down) key = "Down";
+    if (key.empty()) return {};
+    bool fkey = key.size() > 1 && key[0] == 'F' && std::isdigit((unsigned char)key[1]);
+    if (!e.isCtrlPressed() && !e.isAltPressed() && !fkey) return {};
+    return std::string(e.isCtrlPressed() ? "Ctrl+" : "") + (e.isAltPressed() ? "Alt+" : "") + (e.isShiftPressed() ? "Shift+" : "") + key;
+}
+inline KeyPress pressedKeys(CallSite site = CallSite::current()) {
+    KompozableScope scope(site);
+    auto press = remember([] { return mutableStateOf(KeyPress{}); });
+    KompozHost* host = &kompoz::detail::Kompozer::require().host();
+    DisposableEffect(0, [host, press]() -> std::function<void()> {
+        auto token = host->addKeyHandler([press](const KeyEvent& e) {
+            if (e.type != KeyEventType::KeyDown) return false;
+            std::string keys = keyComboName(e);
+            if (keys.empty()) return false;
+            press.set(KeyPress{keys, press.peek().serial + 1});
+            return true;
+        });
+        return [token] {};  // (the handler lives while the token does)
+    });
+    return press.get();
+}
+inline std::string shortcutErrorText(const std::string& error) {
+    if (error == "taken") return tr("Bu tuşlar başka bir uygulamada ya da kısayolda kullanılıyor");
+    if (error == "bad_keys") return tr("Bu tuşlar kısayol olamaz");
+    return tr("Kısayol ayarlanamadı");
+}
+
 // `text` as a tooltip over `content` (an icon-only button): while the mouse rests on it, or on a
 // long press. None for an empty text.
 inline void Tip(const std::string& text, std::function<void()> content, CallSite site = CallSite::current()) {

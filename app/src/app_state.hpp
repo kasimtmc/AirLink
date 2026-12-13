@@ -546,6 +546,13 @@ public:
     // A computer: whether paired devices may browse its home folder, pictures and videos.
     bool shareFiles() const;
     void setShareFiles(bool on) const;
+    // AirLink's global shortcuts (id "paste-text"), keys as "Ctrl+Alt+V" ("": none): whether they
+    // can be set from AirLink here (Windows; Plasma), what one is now and its default, and giving
+    // it keys: "" done, else why not ("taken", "bad_keys", "unsupported").
+    bool canSetShortcuts() const;
+    std::string shortcutKeys(const std::string& id) const;
+    std::string defaultShortcutKeys(const std::string& id) const;
+    std::string setShortcut(const std::string& id, const std::string& keys) const;
     // A phone: whether paired computers may use its files (all files access).
     bool filesAccess() const;
     void requestFilesAccess() const;

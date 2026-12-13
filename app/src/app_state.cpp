@@ -515,6 +515,8 @@ struct App::Impl {
     MutableState<bool> filesAccessState = mutableStateOf(false);
     // A computer: whether paired devices may browse its home folder and its pictures and videos.
     MutableState<bool> shareFilesState = mutableStateOf(false);
+    // AirLink's global shortcuts as they are now (by id; "" none), read from the system at start.
+    MutableState<std::map<std::string, std::string>> shortcutsState = mutableStateOf(std::map<std::string, std::string>{});
     // Files and Gallery: the device chosen, and the one shown (the first other while it is offline).
     MutableState<std::string> filesPeerChosen = mutableStateOf(std::string());
     MutableState<std::string> filesPeerShown = mutableStateOf(std::string());
@@ -665,6 +667,7 @@ struct App::Impl {
             std::error_code ec;
             std::filesystem::remove_all(u8path(path), ec);  // (pastes between devices left halfway)
         }
+        loadShortcuts();
         if (auto path = settingPath("share-files"); !path.empty()) {
             int on = 0;
             if (std::ifstream in(path); in >> on) shareFilesState.set(on != 0);
@@ -1221,6 +1224,24 @@ struct App::Impl {
             pasteNotices.push_back(count > 0 ? trf("{} öğe yapıştırıldı", count) : tr("Yapıştırılamadı"));
         }).detach();
     }
+
+    // AirLink's global shortcuts: given to the system at start where AirLink keeps them (Windows:
+    // the keys chosen, else the default), else read from where the system keeps them (Plasma).
+    void loadShortcuts() {
+        std::string backend = platform::shortcutBackend();
+        if (backend.empty()) return;
+        std::map<std::string, std::string> now;
+        for (const auto& [id, fallback] : shortcutDefaults()) {
+            if (backend == "app") {
+                std::string keys = fallback;
+                if (std::ifstream in(settingPath(("shortcut-" + id).c_str())); in) std::getline(in, keys);
+                platform::setShortcutKeys(id, keys);
+            }
+            now[id] = platform::shortcutKeys(id);
+        }
+        shortcutsState.set(now);
+    }
+    static std::vector<std::pair<std::string, std::string>> shortcutDefaults() { return {{"paste-text", "Ctrl+Alt+V"}}; }
 
     // A device said a folder changed: a paste sent there is in (its copy here goes; a cut's
     // files are deleted where they were).
@@ -4481,6 +4502,27 @@ void App::setFilesPeer(const std::string& peerId) const {
     impl_->syncFilesPeer();
 }
 bool App::shareFiles() const { return impl_->shareFilesState.get(); }
+
+bool App::canSetShortcuts() const { return !platform::shortcutBackend().empty(); }
+std::string App::shortcutKeys(const std::string& id) const {
+    auto map = impl_->shortcutsState.get();
+    auto it = map.find(id);
+    return it == map.end() ? std::string() : it->second;
+}
+std::string App::defaultShortcutKeys(const std::string& id) const {
+    for (const auto& [i, keys] : Impl::shortcutDefaults())
+        if (i == id) return keys;
+    return {};
+}
+std::string App::setShortcut(const std::string& id, const std::string& keys) const {
+    auto& s = *impl_;
+    std::string error = platform::setShortcutKeys(id, keys);
+    if (error.empty() && platform::shortcutBackend() == "app")
+        if (auto path = s.settingPath(("shortcut-" + id).c_str()); !path.empty()) std::ofstream(path) << keys;
+    std::string now = platform::shortcutKeys(id);
+    s.shortcutsState.update([&](std::map<std::string, std::string>& map) { map[id] = now; });
+    return error;
+}
 void App::setShareFiles(bool on) const {
     impl_->shareFilesState.set(on);
     if (!on) impl_->mediaLists.clear();
