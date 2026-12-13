@@ -627,6 +627,15 @@ inline std::vector<std::string> copiedPaths(const Clipboard& clip, const std::st
     return out;
 }
 
+// `text` as a tooltip over `content` (an icon-only button): while the mouse rests on it, or on a
+// long press. None for an empty text.
+inline void Tip(const std::string& text, std::function<void()> content, CallSite site = CallSite::current()) {
+    KompozableScope scope(site);
+    if (text.empty()) return content();
+    kompoz::detail::TooltipBox(TooltipDefaults::rememberTooltipPositionProvider(), [text] { PlainTooltip([text] { Text(text); }); },
+                               rememberTooltipState(), Modifier(), content);
+}
+
 // Ctrl+V that the focused node and those around it left alone (wherever focus is in the window,
 // or nowhere), while this is shown: `onPaste` runs.
 inline void PasteShortcut(std::function<void()> onPaste, CallSite site = CallSite::current()) {

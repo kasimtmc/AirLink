@@ -95,7 +95,7 @@ fun Conversation(app: App, thread: SmsThread, showBack: Boolean) {
     Column(modifier = Modifier.fillMaxSize()) {
         Row(modifier = Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
             if (showBack) {
-                IconButton(onClick = { app.closeSmsThread() }) { Icon(Icons.Filled.ArrowBack, contentDescription = tr("Geri")) }
+                Tip(tr("Geri")) { IconButton(onClick = { app.closeSmsThread() }) { Icon(Icons.Filled.ArrowBack, contentDescription = tr("Geri")) } }
             } else {
                 Spacer(modifier = Modifier.width(12.dp))
             }
@@ -111,9 +111,9 @@ fun Conversation(app: App, thread: SmsThread, showBack: Boolean) {
         }
         Row(modifier = Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(value = text, onValueChange = { text = it }, modifier = Modifier.weight(1f), label = tr("Mesaj"))
-            IconButton(onClick = { app.sendSms(thread.address, text); text = "" }, enabled = text.isNotBlank()) {
+            Tip(tr("Gönder")) { IconButton(onClick = { app.sendSms(thread.address, text); text = "" }, enabled = text.isNotBlank()) {
                 Icon(Icons.Filled.Send, contentDescription = tr("Gönder"))
-            }
+            } }
         }
     }
 }

@@ -111,10 +111,10 @@ fun CloudFiles(app: App, drives: Drives, account: CloudAccount) {
                                   leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                                   trailingIcon = {
                                       if (query.isNotEmpty() || view.search.isNotEmpty()) {
-                                          IconButton(onClick = {
+                                          Tip(tr("Aramayı temizle")) { IconButton(onClick = {
                                               query = ""
                                               drives.search(account.id, "")
-                                          }) { Icon(Icons.Filled.Close, contentDescription = tr("Aramayı temizle")) }
+                                          }) { Icon(Icons.Filled.Close, contentDescription = tr("Aramayı temizle")) } }
                                       }
                                   })
                 Spacer(modifier = Modifier.width(8.dp))
@@ -123,14 +123,14 @@ fun CloudFiles(app: App, drives: Drives, account: CloudAccount) {
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(tr("Yükle"))
                 }
-                IconButton(onClick = {
+                Tip(tr("Yeni klasör")) { IconButton(onClick = {
                     folderName = ""
                     newFolder = true
-                }) { Icon(AppIcons.CreateNewFolder, contentDescription = tr("Yeni klasör")) }
-                IconButton(onClick = { drives.setLayout(if (grid) CloudLayout.List else CloudLayout.Grid) }) {
+                }) { Icon(AppIcons.CreateNewFolder, contentDescription = tr("Yeni klasör")) } }
+                Tip(if (grid) tr("Liste görünümü") else tr("Izgara görünümü")) { IconButton(onClick = { drives.setLayout(if (grid) CloudLayout.List else CloudLayout.Grid) }) {
                     Icon(if (grid) AppIcons.ViewList else AppIcons.GridView, contentDescription = if (grid) tr("Liste görünümü") else tr("Izgara görünümü"))
-                }
-                IconButton(onClick = { drives.refresh(account.id) }) { Icon(Icons.Filled.Refresh, contentDescription = tr("Yenile")) }
+                } }
+                Tip(tr("Yenile")) { IconButton(onClick = { drives.refresh(account.id) }) { Icon(Icons.Filled.Refresh, contentDescription = tr("Yenile")) } }
                 // The drive as a folder of the file manager's, with a place in its sidebar.
                 if (drives.mountable()) {
                     val mountedAt = drives.mountedAt(account.id)
@@ -266,12 +266,12 @@ fun CloudRecordRow(app: App, drives: Drives, r: CloudRecord, exists: Boolean) {
                      color = if (failed) cs.error else cs.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             if (!r.upload && r.sendTo.isEmpty() && !failed) {
-                IconButton(onClick = { openFile(r.path) }, enabled = exists) { Icon(AppIcons.OpenInNew, contentDescription = tr("Aç")) }
-                IconButton(onClick = { showInFolder(r.path) }, enabled = exists) {
+                Tip(tr("Aç")) { IconButton(onClick = { openFile(r.path) }, enabled = exists) { Icon(AppIcons.OpenInNew, contentDescription = tr("Aç")) } }
+                Tip(tr("Dosya yöneticisinde göster")) { IconButton(onClick = { showInFolder(r.path) }, enabled = exists) {
                     Icon(AppIcons.Folder, contentDescription = tr("Dosya yöneticisinde göster"))
-                }
+                } }
             }
-            IconButton(onClick = { drives.forgetRecord(r.id) }) { Icon(Icons.Filled.Close, contentDescription = tr("Geçmişten kaldır")) }
+            Tip(tr("Geçmişten kaldır")) { IconButton(onClick = { drives.forgetRecord(r.id) }) { Icon(Icons.Filled.Close, contentDescription = tr("Geçmişten kaldır")) } }
         }
     }
 }
@@ -290,9 +290,9 @@ fun CloudJobRow(drives: Drives, j: CloudJob) {
                 Text(cloudJobLine(j), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 2)
             }
             if (j.active()) {
-                IconButton(onClick = { drives.cancelJob(j.op) }) { Icon(Icons.Filled.Close, contentDescription = tr("İptal")) }
+                Tip(tr("İptal")) { IconButton(onClick = { drives.cancelJob(j.op) }) { Icon(Icons.Filled.Close, contentDescription = tr("İptal")) } }
             } else if (!j.upload && j.finished && j.sendTo.isEmpty()) {
-                IconButton(onClick = { drives.openJobFile(j) }) { Icon(AppIcons.OpenInNew, contentDescription = tr("Aç")) }
+                Tip(tr("Aç")) { IconButton(onClick = { drives.openJobFile(j) }) { Icon(AppIcons.OpenInNew, contentDescription = tr("Aç")) } }
             }
         }
     }
@@ -345,9 +345,9 @@ fun CloudEntryRow(app: App, drives: Drives, account: CloudAccount, e: CloudEntry
                 if (line.isNotEmpty()) Text(line, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 1)
             }
             if (!e.folder) {
-                IconButton(onClick = { drives.download(account.id, e) }) { Icon(AppIcons.Download, contentDescription = tr("İndir")) }
+                Tip(tr("İndir")) { IconButton(onClick = { drives.download(account.id, e) }) { Icon(AppIcons.Download, contentDescription = tr("İndir")) } }
                 Box {
-                    IconButton(onClick = { sendMenu = true }) { Icon(Icons.Filled.Send, contentDescription = tr("Cihaza gönder")) }
+                    Tip(tr("Cihaza gönder")) { IconButton(onClick = { sendMenu = true }) { Icon(Icons.Filled.Send, contentDescription = tr("Cihaza gönder")) } }
                     DropdownMenu(expanded = sendMenu, onDismissRequest = { sendMenu = false }) {
                         for (peer in targets) {
                             DropdownMenuItem(text = { Text(trf("{} cihazına gönder", peer.name)) },
@@ -395,7 +395,7 @@ fun CloudEntryMenu(app: App, drives: Drives, account: CloudAccount, e: CloudEntr
     var confirmDelete by remember { mutableStateOf(false) }
     val targets = app.pairedPeers().filter { it.online }
     Box {
-        IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = tr("Diğer")) }
+        Tip(tr("Diğer")) { IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = tr("Diğer")) } }
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             if (full && !e.folder) {
                 DropdownMenuItem(text = { Text(tr("İndir")) },

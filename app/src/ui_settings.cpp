@@ -136,8 +136,8 @@ fun FolderSyncCard(app: App) {
                              color = if (p.status.isNotEmpty()) cs.error else cs.onSurfaceVariant)
                     }
                     if (p.busy) CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                    else IconButton(onClick = { app.syncNow(p.id) }) { Icon(AppIcons.Sync, contentDescription = tr("Şimdi eşitle")) }
-                    IconButton(onClick = { app.removeSyncPair(p.id) }) { Icon(Icons.Filled.Close, contentDescription = tr("Eşitlemeyi kaldır")) }
+                    else Tip(tr("Şimdi eşitle")) { IconButton(onClick = { app.syncNow(p.id) }) { Icon(AppIcons.Sync, contentDescription = tr("Şimdi eşitle")) } }
+                    Tip(tr("Eşitlemeyi kaldır")) { IconButton(onClick = { app.removeSyncPair(p.id) }) { Icon(Icons.Filled.Close, contentDescription = tr("Eşitlemeyi kaldır")) } }
                 }
             }
         }

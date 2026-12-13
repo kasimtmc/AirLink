@@ -135,12 +135,12 @@ fun TrayPanel(app: App, onOpenApp: () -> Unit) {
                     horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                     for (t in panelTabs) {
                         val selected = t == shownTab
-                        IconButton(onClick = { panelTab = t },
+                        Tip(trayTabTitle(t, drives.accounts())) { IconButton(onClick = { panelTab = t },
                                    modifier = Modifier.clip(CircleShape).background(if (selected) cs.secondaryContainer else Color.Transparent)) {
                             if (t >= TRAY_DRIVE) ProviderLogo(drives.accounts()[t - TRAY_DRIVE].provider, 22)
                             else Icon(trayTabIcon(t), contentDescription = trayTabTitle(t, drives.accounts()),
                                       tint = if (selected) cs.onSecondaryContainer else cs.onSurfaceVariant)
-                        }
+                        } }
                     }
                 }
             }
@@ -153,9 +153,9 @@ fun TrayPanel(app: App, onOpenApp: () -> Unit) {
                     }
                     // The notifications: all of them dismissed at once (on the phone too).
                     if (shownTab == TRAY_NOTIFICATIONS && notifications.isNotEmpty()) {
-                        IconButton(onClick = { app.dismissAllPhoneNotifications() }, modifier = Modifier.size(32.dp)) {
+                        Tip(tr("Tümünü temizle")) { IconButton(onClick = { app.dismissAllPhoneNotifications() }, modifier = Modifier.size(32.dp)) {
                             Icon(AppIcons.ClearAll, contentDescription = tr("Tümünü temizle"), modifier = Modifier.size(20.dp), tint = cs.primary)
-                        }
+                        } }
                     }
                 }
             }
@@ -180,17 +180,17 @@ fun TrayPanel(app: App, onOpenApp: () -> Unit) {
                                      overflow = TextOverflow.Ellipsis)
                             }
                         }
-                        IconButton(onClick = { app.dismissPhoneNotification(n) }) { Icon(Icons.Filled.Close, contentDescription = tr("Kapat")) }
+                        Tip(tr("Kapat")) { IconButton(onClick = { app.dismissPhoneNotification(n) }) { Icon(Icons.Filled.Close, contentDescription = tr("Kapat")) } }
                     }
                     if (n.canReply && replyKey == n.key) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             OutlinedTextField(value = replyText, onValueChange = { replyText = it }, singleLine = true, label = tr("Yanıt"),
                                               modifier = Modifier.weight(1f))
-                            IconButton(onClick = {
+                            Tip(tr("Gönder")) { IconButton(onClick = {
                                     app.replyPhoneNotification(n, replyText)
                                     replyKey = ""
                                     replyText = ""
-                                }, enabled = replyText.isNotBlank()) { Icon(Icons.Filled.Send, contentDescription = tr("Gönder")) }
+                                }, enabled = replyText.isNotBlank()) { Icon(Icons.Filled.Send, contentDescription = tr("Gönder")) } }
                         }
                     }
                 }
@@ -218,11 +218,11 @@ fun TrayPanel(app: App, onOpenApp: () -> Unit) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             OutlinedTextField(value = replyText, onValueChange = { replyText = it }, singleLine = true, label = tr("Yanıt"),
                                               modifier = Modifier.weight(1f))
-                            IconButton(onClick = {
+                            Tip(tr("Gönder")) { IconButton(onClick = {
                                     app.sendSms(t.address, replyText)
                                     replyThread = ""
                                     replyText = ""
-                                }, enabled = replyText.isNotBlank()) { Icon(Icons.Filled.Send, contentDescription = tr("Gönder")) }
+                                }, enabled = replyText.isNotBlank()) { Icon(Icons.Filled.Send, contentDescription = tr("Gönder")) } }
                         }
                     }
                 }
@@ -245,7 +245,7 @@ fun TrayPanel(app: App, onOpenApp: () -> Unit) {
                         Text("${callTypeLabel(c.type)} · ${clockTime(c.date)}", style = MaterialTheme.typography.bodySmall,
                              color = cs.onSurfaceVariant)
                     }
-                    IconButton(onClick = { app.dial(c.number) }) { Icon(AppIcons.Phone, contentDescription = tr("Ara")) }
+                    Tip(tr("Ara")) { IconButton(onClick = { app.dial(c.number) }) { Icon(AppIcons.Phone, contentDescription = tr("Ara")) } }
                 }
             }
         }
@@ -267,18 +267,18 @@ fun TrayPanel(app: App, onOpenApp: () -> Unit) {
                             Text(if (c.label.isEmpty()) c.number else "${c.label} · ${c.number}", style = MaterialTheme.typography.bodySmall,
                                  color = cs.onSurfaceVariant)
                         }
-                        IconButton(onClick = { app.dial(c.number) }) { Icon(AppIcons.Phone, contentDescription = tr("Ara")) }
-                        IconButton(onClick = { replyThread = c.number; replyText = "" }) { Icon(AppIcons.Sms, contentDescription = tr("Mesaj")) }
+                        Tip(tr("Ara")) { IconButton(onClick = { app.dial(c.number) }) { Icon(AppIcons.Phone, contentDescription = tr("Ara")) } }
+                        Tip(tr("Mesaj")) { IconButton(onClick = { replyThread = c.number; replyText = "" }) { Icon(AppIcons.Sms, contentDescription = tr("Mesaj")) } }
                     }
                     if (replyThread == c.number) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             OutlinedTextField(value = replyText, onValueChange = { replyText = it }, singleLine = true, label = tr("Mesaj"),
                                               modifier = Modifier.weight(1f))
-                            IconButton(onClick = {
+                            Tip(tr("Gönder")) { IconButton(onClick = {
                                     app.sendSms(c.number, replyText)
                                     replyThread = ""
                                     replyText = ""
-                                }, enabled = replyText.isNotBlank()) { Icon(Icons.Filled.Send, contentDescription = tr("Gönder")) }
+                                }, enabled = replyText.isNotBlank()) { Icon(Icons.Filled.Send, contentDescription = tr("Gönder")) } }
                         }
                     }
                 }
@@ -305,7 +305,7 @@ fun TrayPanel(app: App, onOpenApp: () -> Unit) {
                              color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     if (!r.upload && r.sendTo.isEmpty() && r.error.isEmpty()) {
-                        IconButton(onClick = { openFile(r.path) }) { Icon(AppIcons.OpenInNew, contentDescription = tr("Aç")) }
+                        Tip(tr("Aç")) { IconButton(onClick = { openFile(r.path) }) { Icon(AppIcons.OpenInNew, contentDescription = tr("Aç")) } }
                     }
                 }
             }
@@ -393,14 +393,14 @@ fun TrayCall(app: App, call: ActiveCall) {
                                    { if (app.callAudioOn()) app.stopCallAudio() else app.startCallAudio() })
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
-                    IconButton(onClick = { app.callControl("call.volume", "{\"delta\":-1}") }) {
+                    Tip(tr("Sesi azalt")) { IconButton(onClick = { app.callControl("call.volume", "{\"delta\":-1}") }) {
                         Icon(AppIcons.VolumeDown, contentDescription = tr("Sesi azalt"))
-                    }
+                    } }
                     LinearProgressIndicator(progress = { if (call.volumeMax > 0) call.volume.toFloat() / call.volumeMax else 0f },
                                             modifier = Modifier.weight(1f))
-                    IconButton(onClick = { app.callControl("call.volume", "{\"delta\":1}") }) {
+                    Tip(tr("Sesi artır")) { IconButton(onClick = { app.callControl("call.volume", "{\"delta\":1}") }) {
                         Icon(AppIcons.VolumeUp, contentDescription = tr("Sesi artır"))
-                    }
+                    } }
                 }
             }
         }
@@ -553,11 +553,11 @@ fun TrayDevice(app: App, peer: Peer, copied: List<String>, text: ClipboardManage
                          style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
                 }
                 if (peer.platform == "android") {
-                    IconButton(onClick = { app.findPhone(peer.id, !battery.ringing) }) {
+                    Tip(if (battery.ringing) tr("Çalmayı durdur") else tr("Telefonu bul")) { IconButton(onClick = { app.findPhone(peer.id, !battery.ringing) }) {
                         Icon(AppIcons.PhonelinkRing, contentDescription = if (battery.ringing) tr("Çalmayı durdur") else tr("Telefonu bul"),
                              tint = if (battery.ringing) cs.primary else cs.onSurfaceVariant)
-                    }
-                    IconButton(onClick = { app.startScreen(peer.id) }) { Icon(AppIcons.Smartphone, contentDescription = tr("Ekranı göster")) }
+                    } }
+                    Tip(tr("Ekranı göster")) { IconButton(onClick = { app.startScreen(peer.id) }) { Icon(AppIcons.Smartphone, contentDescription = tr("Ekranı göster")) } }
                 }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(start = 40.dp)) {
@@ -580,9 +580,9 @@ fun TrayDevice(app: App, peer: Peer, copied: List<String>, text: ClipboardManage
                         if (t.waiting || t.total <= 0) LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
                         else LinearProgressIndicator(progress = { t.fraction() }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
                     }
-                    IconButton(onClick = { app.cancelTransfer(t.id) }, modifier = Modifier.size(32.dp)) {
+                    Tip(tr("İptal")) { IconButton(onClick = { app.cancelTransfer(t.id) }, modifier = Modifier.size(32.dp)) {
                         Icon(Icons.Filled.Close, contentDescription = tr("İptal"), modifier = Modifier.size(18.dp))
-                    }
+                    } }
                 }
             }
         }
@@ -608,15 +608,15 @@ fun TrayMedia(app: App, media: PhoneMedia) {
                 Text(if (media.artist.isEmpty()) media.app else "${media.artist} · ${media.app}", style = MaterialTheme.typography.bodySmall,
                      color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            IconButton(onClick = { app.phoneMediaControl("previous") }, enabled = media.canPrevious) {
+            Tip(tr("Önceki")) { IconButton(onClick = { app.phoneMediaControl("previous") }, enabled = media.canPrevious) {
                 Icon(Icons.Filled.KeyboardArrowLeft, contentDescription = tr("Önceki"))
-            }
-            IconButton(onClick = { app.phoneMediaControl("toggle") }) {
+            } }
+            Tip(if (media.playing) tr("Duraklat") else tr("Çal")) { IconButton(onClick = { app.phoneMediaControl("toggle") }) {
                 Icon(if (media.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, contentDescription = if (media.playing) tr("Duraklat") else tr("Çal"))
-            }
-            IconButton(onClick = { app.phoneMediaControl("next") }, enabled = media.canNext) {
+            } }
+            Tip(tr("Sonraki")) { IconButton(onClick = { app.phoneMediaControl("next") }, enabled = media.canNext) {
                 Icon(Icons.Filled.KeyboardArrowRight, contentDescription = tr("Sonraki"))
-            }
+            } }
         }
     }
 }

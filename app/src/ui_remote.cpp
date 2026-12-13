@@ -251,11 +251,11 @@ fun GamepadSurface(app: App, motion: Boolean, onMotion: (Boolean) -> Unit, onExi
         }
         // Leaving it, and the motion sensor on or off (top middle, over the touchpad).
         Row(modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            IconButton(onClick = onExit) { Icon(Icons.Filled.Close, contentDescription = tr("Oyun kumandasından çık"), tint = Color.White.copy(alpha = 0.6f)) }
-            IconButton(onClick = { onMotion(!motion) }) {
+            Tip(tr("Oyun kumandasından çık")) { IconButton(onClick = onExit) { Icon(Icons.Filled.Close, contentDescription = tr("Oyun kumandasından çık"), tint = Color.White.copy(alpha = 0.6f)) } }
+            Tip(if (motion) tr("Hareket sensörünü kapat") else tr("Hareket sensörünü aç")) { IconButton(onClick = { onMotion(!motion) }) {
                 Icon(AppIcons.ScreenRotation, contentDescription = if (motion) tr("Hareket sensörünü kapat") else tr("Hareket sensörünü aç"),
                      tint = if (motion) cs.primary else Color.White.copy(alpha = 0.4f))
-            }
+            } }
             // The microphone, as the DualSense's: on or off; a ring that grows as it hears, the
             // button orange while a game shows it muted.
             val micOn = app.gamepadMic()
@@ -264,10 +264,10 @@ fun GamepadSurface(app: App, motion: Boolean, onMotion: (Boolean) -> Unit, onExi
             Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
                 // (in a box of its own size: the ring grows inside it, the buttons beside stay put)
                 if (micOn) Box(modifier = Modifier.size((28f + level * 18f).dp).background(cs.primary.copy(alpha = 0.18f + level * 0.3f), CircleShape))
-                IconButton(onClick = { app.setGamepadMic(!micOn) }) {
+                Tip(if (micOn) tr("Mikrofonu kapat") else tr("Mikrofonu aç")) { IconButton(onClick = { app.setGamepadMic(!micOn) }) {
                     Icon(if (micOn) AppIcons.Mic else AppIcons.MicOff, contentDescription = if (micOn) tr("Mikrofonu kapat") else tr("Mikrofonu aç"),
                          tint = if (muted) Color(0xFFFF9F43) else if (micOn) cs.primary else Color.White.copy(alpha = 0.4f))
-                }
+                } }
             }
         }
         val error = app.remoteGamepadError()

@@ -145,8 +145,8 @@ fun ScreenView(app: App, state: WindowState) {
         Row(modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(trf("{} ekranı", app.peerName(app.screenPeer())), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f),
                  maxLines = 1, overflow = TextOverflow.Ellipsis)
-            IconButton(onClick = { state.setIsMinimized(true) }) { Icon(AppIcons.Minimize, contentDescription = tr("Küçült")) }
-            IconButton(onClick = { app.stopScreen() }) { Icon(Icons.Filled.Close, contentDescription = tr("Kapat")) }
+            Tip(tr("Küçült")) { IconButton(onClick = { state.setIsMinimized(true) }) { Icon(AppIcons.Minimize, contentDescription = tr("Küçült")) } }
+            Tip(tr("Kapat")) { IconButton(onClick = { app.stopScreen() }) { Icon(Icons.Filled.Close, contentDescription = tr("Kapat")) } }
         }
         Box(modifier = Modifier.weight(1f).fillMaxWidth().background(Color(0xFF111111)), contentAlignment = Alignment.Center) {
             if (frame.empty()) {
@@ -182,9 +182,9 @@ fun ScreenView(app: App, state: WindowState) {
         // Android's navigation buttons.
         Row(modifier = Modifier.fillMaxWidth().background(cs.surfaceContainer).padding(vertical = 4.dp),
             horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { app.screenInput("{\"type\":\"back\"}") }) { Icon(Icons.Filled.ArrowBack, contentDescription = tr("Geri")) }
-            IconButton(onClick = { app.screenInput("{\"type\":\"home\"}") }) { Icon(Icons.Filled.Home, contentDescription = tr("Ana ekran")) }
-            IconButton(onClick = { app.screenInput("{\"type\":\"recents\"}") }) { Icon(AppIcons.Recents, contentDescription = tr("Son uygulamalar")) }
+            Tip(tr("Geri")) { IconButton(onClick = { app.screenInput("{\"type\":\"back\"}") }) { Icon(Icons.Filled.ArrowBack, contentDescription = tr("Geri")) } }
+            Tip(tr("Ana ekran")) { IconButton(onClick = { app.screenInput("{\"type\":\"home\"}") }) { Icon(Icons.Filled.Home, contentDescription = tr("Ana ekran")) } }
+            Tip(tr("Son uygulamalar")) { IconButton(onClick = { app.screenInput("{\"type\":\"recents\"}") }) { Icon(AppIcons.Recents, contentDescription = tr("Son uygulamalar")) } }
         }
     }
 }
@@ -231,7 +231,7 @@ fun AppGrid(app: App, apps: List<PhoneApp>) {
                 OutlinedTextField(value = query, onValueChange = { query = it }, singleLine = true, label = tr("Uygulama ara"),
                                   modifier = Modifier.weight(1f))
                 Spacer(modifier = Modifier.width(8.dp))
-                IconButton(onClick = { app.requestPhoneApps() }) { Icon(Icons.Default.Refresh, contentDescription = tr("Yenile")) }
+                Tip(tr("Yenile")) { IconButton(onClick = { app.requestPhoneApps() }) { Icon(Icons.Default.Refresh, contentDescription = tr("Yenile")) } }
             }
             Text(if (app.canMakeAppShortcuts()) trf("{} uygulama · sağ tıklayarak kısayol oluşturabilirsiniz", shown.size) else trf("{} uygulama", shown.size),
                  style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,

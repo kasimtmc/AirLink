@@ -26,10 +26,10 @@ fun ActiveCallBar(app: App, call: ActiveCall, onOpen: () -> Unit) {
                 Text("${callStateLabel(call)} · ${elapsed(call.since, now)}", style = MaterialTheme.typography.bodySmall,
                      color = cs.onTertiaryContainer)
             }
-            IconButton(onClick = { app.callControl("call.mute", if (call.muted) "{\"on\":false}" else "{\"on\":true}") }) {
+            Tip(if (call.muted) tr("Mikrofonu aç") else tr("Sessize al")) { IconButton(onClick = { app.callControl("call.mute", if (call.muted) "{\"on\":false}" else "{\"on\":true}") }) {
                 Icon(if (call.muted) AppIcons.MicOff else AppIcons.Mic, contentDescription = if (call.muted) tr("Mikrofonu aç") else tr("Sessize al"),
                      tint = cs.onTertiaryContainer)
-            }
+            } }
             TextButton(onClick = onOpen) { Text(tr("Aç")) }
             Box(modifier = Modifier.size(40.dp).background(cs.error, CircleShape).clickable(onClick = { app.callControl("call.hangup", "{}") }),
                 contentAlignment = Alignment.Center) {
@@ -85,7 +85,7 @@ fun CallScreen(app: App, call: ActiveCall, onMinimize: () -> Unit) {
     }
     Column(modifier = Modifier.fillMaxSize().background(cs.surfaceContainer), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(modifier = Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onMinimize) { Icon(Icons.Filled.KeyboardArrowDown, contentDescription = tr("Küçült")) }
+            Tip(tr("Küçült")) { IconButton(onClick = onMinimize) { Icon(Icons.Filled.KeyboardArrowDown, contentDescription = tr("Küçült")) } }
             Text(tr("Küçült"), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
             Text(app.peerName(call.peerId), style = MaterialTheme.typography.labelLarge, color = cs.onSurfaceVariant,
                  modifier = Modifier.padding(end = 12.dp))
@@ -155,14 +155,14 @@ fun CallScreen(app: App, call: ActiveCall, onMinimize: () -> Unit) {
                 }
                 Spacer(modifier = Modifier.height(16.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { app.callControl("call.volume", "{\"delta\":-1}") }) {
+                    Tip(tr("Sesi azalt")) { IconButton(onClick = { app.callControl("call.volume", "{\"delta\":-1}") }) {
                         Icon(AppIcons.VolumeDown, contentDescription = tr("Sesi azalt"))
-                    }
+                    } }
                     LinearProgressIndicator(progress = { if (call.volumeMax > 0) call.volume.toFloat() / call.volumeMax else 0f },
                                             modifier = Modifier.width(160.dp))
-                    IconButton(onClick = { app.callControl("call.volume", "{\"delta\":1}") }) {
+                    Tip(tr("Sesi artır")) { IconButton(onClick = { app.callControl("call.volume", "{\"delta\":1}") }) {
                         Icon(AppIcons.VolumeUp, contentDescription = tr("Sesi artır"))
-                    }
+                    } }
                 }
             }
         }

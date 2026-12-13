@@ -180,9 +180,9 @@ fun ActivityTabs(selected: Int, canClear: Boolean, onSelect: (Int) -> Unit, onCl
             Tab(selected = selected == 1, onClick = { onSelect(1) }, text = { Text(tr("Bildirimler")) })
         }
         if (canClear) {
-            IconButton(onClick = onClear) {
+            Tip(tr("Tümünü temizle")) { IconButton(onClick = onClear) {
                 Icon(AppIcons.ClearAll, contentDescription = tr("Tümünü temizle"), tint = MaterialTheme.colorScheme.primary)
-            }
+            } }
         }
     }
 }
@@ -437,26 +437,26 @@ fun PairedPeerCard(
                                                    innerTextField()
                                                }
                                            })
-                            IconButton(onClick = { renaming = false }, modifier = Modifier.size(32.dp)) {
+                            Tip(tr("Vazgeç")) { IconButton(onClick = { renaming = false }, modifier = Modifier.size(32.dp)) {
                                 Icon(Icons.Filled.Close, contentDescription = tr("Vazgeç"), modifier = Modifier.size(18.dp))
-                            }
-                            IconButton(onClick = {
+                            } }
+                            Tip(tr("Kaydet")) { IconButton(onClick = {
                                 onRename(newName.trim())
                                 renaming = false
                             }, enabled = newName.isNotBlank(), modifier = Modifier.size(32.dp)) {
                                 Icon(Icons.Filled.Check, contentDescription = tr("Kaydet"), tint = cs.primary, modifier = Modifier.size(18.dp))
-                            }
+                            } }
                         }
                     } else {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(peer.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
                                  modifier = Modifier.weight(1f, false))
-                            IconButton(onClick = {
+                            Tip(tr("Yeniden adlandır")) { IconButton(onClick = {
                                 newName = peer.name
                                 renaming = true
                             }, modifier = Modifier.size(32.dp)) {
                                 Icon(Icons.Filled.Edit, contentDescription = tr("Yeniden adlandır"), modifier = Modifier.size(16.dp), tint = cs.onSurfaceVariant)
-                            }
+                            } }
                         }
                     }
                     if (peer.name != peer.deviceName && peer.deviceName.isNotEmpty() && !renaming) {
@@ -466,12 +466,12 @@ fun PairedPeerCard(
                     Text(status, style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
                     if (peer.online && battery.level >= 0) BatteryLine(battery)
                 }
-                IconButton(onClick = { if (peer.autoAccept) onTrust(false) else confirmTrust = true }) {
+                Tip(tr("Güvenilir: geri al")) { IconButton(onClick = { if (peer.autoAccept) onTrust(false) else confirmTrust = true }) {
                     if (peer.autoAccept) Icon(AppIcons.VerifiedUser, contentDescription = tr("Güvenilir: geri al"), tint = cs.primary)
                     else Icon(AppIcons.Shield, contentDescription = tr("Güvenilir yap"), tint = cs.onSurfaceVariant)
-                }
+                } }
                 Box {
-                    IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = tr("Diğer")) }
+                    Tip(tr("Diğer")) { IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = tr("Diğer")) } }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         DropdownMenuItem(
                             text = { Text(tr("Cihaz ayarları")) },
@@ -612,7 +612,7 @@ fun TransferRow(t: Transfer, peerName: String, onCancel: () -> Unit) {
             }
             if (t.active()) {
                 Spacer(modifier = Modifier.width(8.dp))
-                IconButton(onClick = onCancel) { Icon(Icons.Filled.Close, contentDescription = tr("Aktarımı iptal et")) }
+                Tip(tr("Aktarımı iptal et")) { IconButton(onClick = onCancel) { Icon(Icons.Filled.Close, contentDescription = tr("Aktarımı iptal et")) } }
             }
         }
     }

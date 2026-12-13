@@ -25,13 +25,13 @@ fun TransfersScreen(app: App) {
                               leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                               trailingIcon = {
                                   if (query.isNotEmpty()) {
-                                      IconButton(onClick = { query = "" }) { Icon(Icons.Filled.Close, contentDescription = tr("Aramayı temizle")) }
+                                      Tip(tr("Aramayı temizle")) { IconButton(onClick = { query = "" }) { Icon(Icons.Filled.Close, contentDescription = tr("Aramayı temizle")) } }
                                   }
                               })
             Spacer(modifier = Modifier.width(8.dp))
-            IconButton(onClick = { app.setFilesGrid(!grid) }) {
+            Tip(if (grid) tr("Liste görünümü") else tr("Izgara görünümü")) { IconButton(onClick = { app.setFilesGrid(!grid) }) {
                 Icon(if (grid) AppIcons.ViewList else AppIcons.GridView, contentDescription = if (grid) tr("Liste görünümü") else tr("Izgara görünümü"))
-            }
+            } }
         }
         if (shown.isEmpty()) {
             Text(tr("Eşleşen dosya yok"), color = cs.onSurfaceVariant, modifier = Modifier.padding(32.dp))
@@ -109,7 +109,7 @@ fun FileTile(app: App, f: FileRecord, exists: Boolean) {
                          maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Box {
-                    IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = tr("Diğer")) }
+                    Tip(tr("Diğer")) { IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = tr("Diğer")) } }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         DropdownMenuItem(text = { Text(tr("Aç")) }, enabled = exists,
                                          onClick = {
@@ -230,13 +230,13 @@ fun FileRow(app: App, f: FileRecord, exists: Boolean) {
                 Text(fileLine(f, exists), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 2,
                      overflow = TextOverflow.Ellipsis)
             }
-            IconButton(onClick = { openFile(f.path) }, enabled = exists) { Icon(AppIcons.OpenInNew, contentDescription = tr("Aç")) }
+            Tip(tr("Aç")) { IconButton(onClick = { openFile(f.path) }, enabled = exists) { Icon(AppIcons.OpenInNew, contentDescription = tr("Aç")) } }
             // (a file sent from another app on the phone is that app's: no folder of AirLink's, not deleted here)
-            IconButton(onClick = { showInFolder(f.path) }, enabled = !f.isUri()) {
+            Tip(tr("Dosya yöneticisinde göster")) { IconButton(onClick = { showInFolder(f.path) }, enabled = !f.isUri()) {
                 Icon(AppIcons.Folder, contentDescription = tr("Dosya yöneticisinde göster"))
-            }
+            } }
             Box {
-                IconButton(onClick = { shareMenu = true }, enabled = exists) { Icon(Icons.Filled.Share, contentDescription = tr("Paylaş")) }
+                Tip(tr("Paylaş")) { IconButton(onClick = { shareMenu = true }, enabled = exists) { Icon(Icons.Filled.Share, contentDescription = tr("Paylaş")) } }
                 DropdownMenu(expanded = shareMenu, onDismissRequest = { shareMenu = false }) {
                     for (peer in targets) {
                         DropdownMenuItem(text = { Text(trf("{} cihazına gönder", peer.name)) },
@@ -259,10 +259,10 @@ fun FileRow(app: App, f: FileRecord, exists: Boolean) {
                     }
                 }
             }
-            IconButton(onClick = { confirmDelete = true }, enabled = exists && !f.isUri()) {
+            Tip(tr("Dosyayı sil")) { IconButton(onClick = { confirmDelete = true }, enabled = exists && !f.isUri()) {
                 Icon(Icons.Filled.Delete, contentDescription = tr("Dosyayı sil"))
-            }
-            IconButton(onClick = { app.forgetFileRecord(f.id) }) { Icon(Icons.Filled.Close, contentDescription = tr("Geçmişten kaldır")) }
+            } }
+            Tip(tr("Geçmişten kaldır")) { IconButton(onClick = { app.forgetFileRecord(f.id) }) { Icon(Icons.Filled.Close, contentDescription = tr("Geçmişten kaldır")) } }
         }
     }
     if (confirmDelete) FileDeleteDialog(app, f, onDone = { confirmDelete = false })

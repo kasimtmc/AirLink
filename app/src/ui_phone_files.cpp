@@ -154,20 +154,20 @@ fun DeviceFiles(app: App) {
                 }
                 if (selected.isNotEmpty()) {
                     Text(trf("{} seçili", selected.size), style = MaterialTheme.typography.labelLarge, color = cs.primary)
-                    IconButton(onClick = {
+                    Tip(tr("Kopyala")) { IconButton(onClick = {
                         app.copyDeviceFiles(selected.toList(), false)
                         selected = listOf()
-                    }) { Icon(AppIcons.ContentCopy, contentDescription = tr("Kopyala")) }
-                    IconButton(onClick = {
+                    }) { Icon(AppIcons.ContentCopy, contentDescription = tr("Kopyala")) } }
+                    Tip(tr("Kes")) { IconButton(onClick = {
                         app.copyDeviceFiles(selected.toList(), true)
                         selected = listOf()
-                    }) { Icon(AppIcons.ContentCut, contentDescription = tr("Kes")) }
-                    IconButton(onClick = {
+                    }) { Icon(AppIcons.ContentCut, contentDescription = tr("Kes")) } }
+                    Tip(tr("İndir")) { IconButton(onClick = {
                         app.downloadFromPhone(selected.toList(), false)
                         selected = listOf()
-                    }) { Icon(AppIcons.Download, contentDescription = tr("İndir")) }
-                    IconButton(onClick = { confirmDelete = selected.toList() }) { Icon(Icons.Filled.Delete, contentDescription = tr("Sil")) }
-                    IconButton(onClick = { selected = listOf() }) { Icon(Icons.Filled.Close, contentDescription = tr("Seçimi kaldır")) }
+                    }) { Icon(AppIcons.Download, contentDescription = tr("İndir")) } }
+                    Tip(tr("Sil")) { IconButton(onClick = { confirmDelete = selected.toList() }) { Icon(Icons.Filled.Delete, contentDescription = tr("Sil")) } }
+                    Tip(tr("Seçimi kaldır")) { IconButton(onClick = { selected = listOf() }) { Icon(Icons.Filled.Close, contentDescription = tr("Seçimi kaldır")) } }
                 } else {
                     if (pasteCount > 0) {
                         FilledTonalButton(onClick = paste, enabled = dir.path.isNotEmpty()) {
@@ -176,7 +176,7 @@ fun DeviceFiles(app: App) {
                             Text(trf("Yapıştır ({})", pasteCount))
                         }
                         if (clip.paths.isNotEmpty()) {
-                            IconButton(onClick = { app.clearDeviceClip() }) { Icon(Icons.Filled.Close, contentDescription = tr("Panodan çıkar")) }
+                            Tip(tr("Panodan çıkar")) { IconButton(onClick = { app.clearDeviceClip() }) { Icon(Icons.Filled.Close, contentDescription = tr("Panodan çıkar")) } }
                         }
                         Spacer(modifier = Modifier.width(8.dp))
                     }
@@ -185,24 +185,24 @@ fun DeviceFiles(app: App) {
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(tr("Yükle"))
                     }
-                    IconButton(onClick = {
+                    Tip(tr("Yeni klasör")) { IconButton(onClick = {
                         folderName = ""
                         newFolder = true
-                    }) { Icon(AppIcons.CreateNewFolder, contentDescription = tr("Yeni klasör")) }
+                    }) { Icon(AppIcons.CreateNewFolder, contentDescription = tr("Yeni klasör")) } }
                     if (isPhone) {
-                        IconButton(onClick = { pickSyncFolder.launch() }, enabled = dir.path.isNotEmpty() && !syncedHere) {
+                        Tip(if (syncedHere) tr("Bu klasör eşitleniyor") else tr("Bu klasörü bilgisayardaki bir klasörle eşitle")) { IconButton(onClick = { pickSyncFolder.launch() }, enabled = dir.path.isNotEmpty() && !syncedHere) {
                             Icon(AppIcons.Sync, contentDescription = if (syncedHere) tr("Bu klasör eşitleniyor") else tr("Bu klasörü bilgisayardaki bir klasörle eşitle"),
                                  tint = if (syncedHere) cs.primary else cs.onSurfaceVariant)
-                        }
+                        } }
                     }
-                    IconButton(onClick = { hidden = !hidden }) {
+                    Tip(if (hidden) tr("Gizli dosyaları gizle") else tr("Gizli dosyaları göster")) { IconButton(onClick = { hidden = !hidden }) {
                         Icon(if (hidden) AppIcons.Visibility else AppIcons.VisibilityOff,
                              contentDescription = if (hidden) tr("Gizli dosyaları gizle") else tr("Gizli dosyaları göster"))
-                    }
-                    IconButton(onClick = { grid = !grid }) {
+                    } }
+                    Tip(if (grid) tr("Liste görünümü") else tr("Izgara görünümü")) { IconButton(onClick = { grid = !grid }) {
                         Icon(if (grid) AppIcons.ViewList else AppIcons.GridView, contentDescription = if (grid) tr("Liste görünümü") else tr("Izgara görünümü"))
-                    }
-                    IconButton(onClick = { app.refreshPhoneDir() }) { Icon(Icons.Filled.Refresh, contentDescription = tr("Yenile")) }
+                    } }
+                    Tip(tr("Yenile")) { IconButton(onClick = { app.refreshPhoneDir() }) { Icon(Icons.Filled.Refresh, contentDescription = tr("Yenile")) } }
                 }
             }
             if (dir.loading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
@@ -309,7 +309,7 @@ fun PhoneEntryRow(app: App, e: PhoneEntry, selected: Boolean, onOpen: () -> Unit
                 Text(e.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(phoneEntryLine(e), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 1)
             }
-            if (!e.dir) IconButton(onClick = { app.downloadFromPhone(listOf(e.path), false) }) { Icon(AppIcons.Download, contentDescription = tr("İndir")) }
+            if (!e.dir) Tip(tr("İndir")) { IconButton(onClick = { app.downloadFromPhone(listOf(e.path), false) }) { Icon(AppIcons.Download, contentDescription = tr("İndir")) } }
             PhoneEntryMenu(app, e, onDelete)
         }
     }
@@ -343,7 +343,7 @@ fun PhoneEntryMenu(app: App, e: PhoneEntry, onDelete: () -> Unit) {
     var renaming by remember { mutableStateOf(false) }
     var newName by remember { mutableStateOf("") }
     Box {
-        IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = tr("Diğer")) }
+        Tip(tr("Diğer")) { IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = tr("Diğer")) } }
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             DropdownMenuItem(text = { Text(tr("İndir")) },
                              onClick = {
@@ -437,9 +437,9 @@ fun DeviceGallery(app: App) {
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(tr("İndir"))
                 }
-                IconButton(onClick = { selected = listOf() }) { Icon(Icons.Filled.Close, contentDescription = tr("Seçimi kaldır")) }
+                Tip(tr("Seçimi kaldır")) { IconButton(onClick = { selected = listOf() }) { Icon(Icons.Filled.Close, contentDescription = tr("Seçimi kaldır")) } }
             } else {
-                IconButton(onClick = { app.loadGallery(false) }) { Icon(Icons.Filled.Refresh, contentDescription = tr("Yenile")) }
+                Tip(tr("Yenile")) { IconButton(onClick = { app.loadGallery(false) }) { Icon(Icons.Filled.Refresh, contentDescription = tr("Yenile")) } }
             }
         }
         if (app.galleryLoading() && items.isEmpty()) LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp))
