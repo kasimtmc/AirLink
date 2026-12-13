@@ -118,6 +118,16 @@ kompozable(${AIRLINK_TARGET})
 if(NOT ANDROID)
     kompoz_copy_assets(${AIRLINK_TARGET})
 endif()
+if(WIN32)
+    # Windows 11's new right-click menu: Explorer loads this (next to airlink.exe) through the
+    # sparse package's COM server.
+    add_library(airlink_shell SHARED src/shell_menu_windows.cpp)
+    set_target_properties(airlink_shell PROPERTIES PREFIX "" OUTPUT_NAME airlink_shell)
+    target_link_libraries(airlink_shell PRIVATE ole32 uuid shell32)
+    if(MINGW)
+        target_link_options(airlink_shell PRIVATE -static -Wl,--kill-at)
+    endif()
+endif()
 if(MINGW)
     # One .exe that needs only Windows' own DLLs (no libstdc++/libgcc/winpthread next to it),
     # and no console window behind the app.

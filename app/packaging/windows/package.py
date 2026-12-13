@@ -30,14 +30,19 @@ def angle_archive() -> Path:
 
 def main() -> None:
     exe = BUILD / "airlink.exe"
-    if not exe.is_file():
-        raise SystemExit(f"Build airlink.exe first: {exe}")
+    if not exe.is_file() or not (BUILD / "airlink_shell.dll").is_file():
+        raise SystemExit(f"Build airlink.exe and airlink_shell.dll first: {BUILD}")
     BUILD.mkdir(parents=True, exist_ok=True)
     # (a release names it with its version: package.py dist/AirLink-0.2.0-windows-x64.zip)
     out = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else BUILD / "AirLink-Windows-ANGLE.zip"
     out.parent.mkdir(parents=True, exist_ok=True)
     with ZipFile(angle_archive()) as angle, ZipFile(out, "w", ZIP_DEFLATED, compresslevel=6) as bundle:
         bundle.write(exe, "AirLink/airlink.exe")
+        # Windows 11's new right-click menu: the shell extension and its sparse package's manifest.
+        bundle.write(BUILD / "airlink_shell.dll", "AirLink/airlink_shell.dll")
+        bundle.write(ROOT / "app/packaging/windows/shell/AppxManifest.xml", "AirLink/shell/AppxManifest.xml")
+        if (signed := BUILD / "airlink-shell.msix").is_file():
+            bundle.write(signed, "AirLink/shell/airlink-shell.msix")
         for folder in ("fonts", "licenses"):
             for file in sorted((BUILD / folder).rglob("*")):
                 if file.is_file() and file.name != "ANGLE.txt":

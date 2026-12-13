@@ -674,7 +674,58 @@ void registerShell() {
     CoUninitialize();
 }
 
+// A hidden PowerShell's command, waited for (a package's registration: Windows' PackageManager is
+// WinRT, which this MinGW build has no projection of).
+DWORD runPowerShell(const std::wstring& script) {
+    std::wstring line = L"powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command \"" + script + L"\"";
+    STARTUPINFOW si{.cb = sizeof(STARTUPINFOW)};
+    PROCESS_INFORMATION pi{};
+    if (!CreateProcessW(nullptr, line.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi)) return DWORD(-1);
+    WaitForSingleObject(pi.hProcess, 120000);
+    DWORD code = DWORD(-1);
+    GetExitCodeProcess(pi.hProcess, &code);
+    CloseHandle(pi.hThread);
+    CloseHandle(pi.hProcess);
+    return code;
+}
+
+// Windows 11's new right-click menu: airlink_shell.dll's commands, which it shows only for a
+// package's. The sparse package (shell\AppxManifest.xml, or shell\airlink-shell.msix when signed)
+// gives the install folder that identity. Registered again when AirLink's folder or version
+// changes (a PowerShell run, on a thread: seconds); where it can't be (unsigned without Developer
+// Mode, Windows 10), the classic menu's entries stay the only ones.
+void registerShellPackage() {
+    wchar_t exe[MAX_PATH];
+    if (!GetModuleFileNameW(nullptr, exe, MAX_PATH)) return;
+    std::wstring dir(exe);
+    dir.resize(dir.find_last_of(L'\\'));
+    std::wstring manifest = dir + L"\\shell\\AppxManifest.xml", msix = dir + L"\\shell\\airlink-shell.msix";
+    bool signedPackage = GetFileAttributesW(msix.c_str()) != INVALID_FILE_ATTRIBUTES;
+    if (!signedPackage && GetFileAttributesW(manifest.c_str()) == INVALID_FILE_ATTRIBUTES) return;
+    if (GetFileAttributesW((dir + L"\\airlink_shell.dll").c_str()) == INVALID_FILE_ATTRIBUTES) return;
+    OSVERSIONINFOEXW version{.dwOSVersionInfoSize = sizeof(version), .dwBuildNumber = 22000};
+    if (!VerifyVersionInfoW(&version, VER_BUILDNUMBER, VerSetConditionMask(0, VER_BUILDNUMBER, VER_GREATER_EQUAL))) return;
+    std::wstring stamp = dir + L"|" AIRLINK_VERSION;
+    wchar_t done[1024];
+    DWORD size = sizeof(done);
+    if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\AirLink", L"ShellPackage", RRF_RT_REG_SZ, nullptr, done, &size) == ERROR_SUCCESS && stamp == done)
+        return;
+    std::thread([dir, manifest, msix, signedPackage, stamp] {
+        // ('' in PowerShell's single quotes: a quote)
+        auto q = [](std::wstring s) {
+            for (size_t i = 0; (i = s.find(L'\'', i)) != std::wstring::npos; i += 2) s.insert(i, 1, L'\'');
+            return L"'" + s + L"'";
+        };
+        std::wstring add = signedPackage ? L"Add-AppxPackage -Path " + q(msix) + L" -ExternalLocation " + q(dir) + L" -ForceUpdateFromAnyVersion"
+                                         : L"Add-AppxPackage -Register " + q(manifest) + L" -ExternalLocation " + q(dir) + L" -ForceUpdateFromAnyVersion";
+        if (runPowerShell(L"$ErrorActionPreference='Stop'; Get-AppxPackage com.plyg.AirLink.Shell | Remove-AppxPackage; " + add) == 0)
+            setRegistryString(HKEY_CURRENT_USER, L"Software\\AirLink", L"ShellPackage", stamp);
+    }).detach();
+}
+
 void unregisterShell() {
+    runPowerShell(L"Get-AppxPackage com.plyg.AirLink.Shell | Remove-AppxPackage");
+    RegDeleteKeyValueW(HKEY_CURRENT_USER, L"Software\\AirLink", L"ShellPackage");
     for (const wchar_t* type : {L"*", L"Directory"})
         RegDeleteTreeW(HKEY_CURRENT_USER, (std::wstring(L"Software\\Classes\\") + type + L"\\shell\\AirLink").c_str());
     for (const wchar_t* type : {L"Directory\\Background", L"DesktopBackground", L"Directory"})
@@ -750,6 +801,7 @@ void handleLaunch(int argc, char** argv) {
     if (another) std::exit(0);  // it never answered; don't run the same identity twice
     serve();
     registerShell();
+    registerShellPackage();
     startHotkeys();  // (the app sets their keys: setShortcutKeys)
     if (startAtLogin()) setStartAtLogin(true);  // (kept pointing at this .exe)
     if (phoneApp) deliverPhoneApp(phoneApp->first + "\t" + phoneApp->second);
