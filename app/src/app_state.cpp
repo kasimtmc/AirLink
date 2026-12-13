@@ -23,11 +23,18 @@
 #include <set>
 #include <sys/stat.h>
 #include <mutex>
+#include <thread>
 
 #include "cloud_state.hpp"
 #include "i18n.hpp"
 #include "json.hpp"
 #include "platform.hpp"
+
+#if !defined(__ANDROID__)
+namespace kompoz::platform {
+std::vector<uint8_t> encodePng(int width, int height, const uint8_t* rgba);  // (Kompoz's image codec)
+}
+#endif
 
 namespace airlink {
 
@@ -85,6 +92,60 @@ std::optional<uint16_t> parseAdbPort(const std::string& text) {
 }
 
 enum class OpKind { StartPairing, ConfirmPairing, SendFiles, SendClipboard, SendReply, ScreenStart, AdbPair, AdbTest, AdbHelper, DesktopShare, SmsWrite };
+
+std::string base64Encode(const std::vector<uint8_t>& in) {
+    static const char* chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    std::string out;
+    out.reserve((in.size() + 2) / 3 * 4);
+    for (size_t i = 0; i < in.size(); i += 3) {
+        uint32_t n = uint32_t(in[i]) << 16 | (i + 1 < in.size() ? uint32_t(in[i + 1]) << 8 : 0) | (i + 2 < in.size() ? in[i + 2] : 0);
+        out += chars[n >> 18 & 63];
+        out += chars[n >> 12 & 63];
+        out += i + 1 < in.size() ? chars[n >> 6 & 63] : '=';
+        out += i + 2 < in.size() ? chars[n & 63] : '=';
+    }
+    return out;
+}
+
+// Paths as UTF-8 text both ways (a Windows path's narrow string is the ANSI code page's).
+std::filesystem::path u8path(const std::string& text) { return std::filesystem::path(std::u8string(text.begin(), text.end())); }
+std::string u8str(const std::filesystem::path& path) {
+    auto text = path.u8string();
+    return std::string(text.begin(), text.end());
+}
+
+// A file's kind, size and time (unix seconds); false if it can't be read.
+bool statOf(const std::filesystem::path& path, bool& dir, int64_t& size, int64_t& mtime) {
+#if defined(_WIN32)
+    std::error_code ec;
+    auto st = std::filesystem::status(path, ec);
+    if (ec) return false;
+    dir = std::filesystem::is_directory(st);
+    size = dir ? 0 : int64_t(std::filesystem::file_size(path, ec));
+    if (ec) size = 0;
+    auto t = std::filesystem::last_write_time(path, ec);
+    mtime = ec ? 0 : std::chrono::duration_cast<std::chrono::seconds>(std::chrono::file_clock::to_sys(t).time_since_epoch()).count();
+    return true;
+#else
+    struct stat st {};
+    if (::stat(path.c_str(), &st) != 0) return false;
+    dir = S_ISDIR(st.st_mode);
+    size = int64_t(st.st_size);
+    mtime = int64_t(st.st_mtime);
+    return true;
+#endif
+}
+
+// 1: a picture, 2: a video (by its name's extension), 0: neither.
+int mediaKind(const std::string& name) {
+    auto dot = name.rfind('.');
+    if (dot == std::string::npos) return 0;
+    std::string ext = name.substr(dot + 1);
+    for (char& c : ext) c = char(std::tolower(static_cast<unsigned char>(c)));
+    static const std::set<std::string> pictures = {"jpg", "jpeg", "png", "webp", "gif", "bmp", "heic", "heif", "avif"};
+    static const std::set<std::string> videos = {"mp4", "mkv", "webm", "mov", "avi", "m4v", "3gp"};
+    return pictures.count(ext) ? 1 : videos.count(ext) ? 2 : 0;
+}
 
 std::vector<uint8_t> base64(const std::string& in) {
     static const std::string chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -365,7 +426,18 @@ struct App::Impl {
         std::set<std::string> names;  // the files' (or folders') names
         bool open = false;
         std::string dest;  // a folder sync's: the folder they go to (replacing what is there)
+        bool relay = false;  // a paste's from another device: dest is a folder they wait in, to go on
     };
+    // A paste from one device to another: fetched to `temp`, sent to `to`'s `dir`; a cut's then
+    // deleted on `from` once `to` says they are in.
+    struct Relay {
+        std::string from, to, dir, temp;
+        std::vector<std::string> paths;
+        bool cut = false, sent = false;
+    };
+    std::vector<Relay> relays;
+    MutableState<DeviceClip> deviceClipState = mutableStateOf(DeviceClip{});
+    int relayCount = 0;
     std::vector<Pull> pulls;
     std::vector<std::vector<std::string>> pickedUploads;  // (under pickedMutex) for the folder shown
     // Folder syncs: the pairs, what each side had at the last sync that went through (by path in
@@ -401,7 +473,55 @@ struct App::Impl {
         bool replace = false;  // (a folder sync's: the file there is replaced, nothing said)
     };
     std::map<std::string, std::vector<Upload>> uploads;
+    // Offers of paired devices held a moment for their files.upload (then asked as usual).
+    struct HeldOffer {
+        std::string from;
+        std::vector<std::string> tops;
+        int64_t until = 0;
+        Prompt prompt;
+    };
+    std::vector<HeldOffer> heldOffers;
+    bool uploadExpected(const std::string& from, const std::vector<std::string>& tops) const {
+        auto up = uploads.find(from);
+        if (up == uploads.end() || tops.empty()) return false;
+        return std::all_of(tops.begin(), tops.end(), [&](const std::string& top) {
+            return std::any_of(up->second.begin(), up->second.end(), [&](const Upload& u) { return u.names.count(top) > 0; });
+        });
+    }
+    // Held offers: taken once expected, asked once their time is up.
+    void releaseHeldOffers() {
+        int64_t now = nowMillis();
+        for (auto it = heldOffers.begin(); it != heldOffers.end();) {
+            if (uploadExpected(it->from, it->tops)) {
+                if (node) airlink_respond(node, it->prompt.requestId, true);
+            } else if (now >= it->until) {
+                prompts.update([&](std::vector<Prompt>& list) { list.push_back(it->prompt); });
+            } else {
+                ++it;
+                continue;
+            }
+            it = heldOffers.erase(it);
+        }
+    }
     MutableState<bool> filesAccessState = mutableStateOf(false);
+    // A computer: whether paired devices may browse its home folder and its pictures and videos.
+    MutableState<bool> shareFilesState = mutableStateOf(false);
+    // Files and Gallery: the device chosen, and the one shown (the first other while it is offline).
+    MutableState<std::string> filesPeerChosen = mutableStateOf(std::string());
+    MutableState<std::string> filesPeerShown = mutableStateOf(std::string());
+    // A computer sharing its gallery: each asker's list (made again on its first page), and the
+    // small pictures made on a worker thread, sent from the tick.
+    std::map<std::string, std::vector<GalleryItem>> mediaLists;
+    struct ThumbTask {
+        std::string peerId, kind, key, path;
+    };
+    struct ThumbWork {
+        std::mutex mutex;
+        std::deque<ThumbTask> todo;
+        std::vector<ThumbTask> done;  // (key: the answer's body)
+        bool running = false;
+    };
+    std::shared_ptr<ThumbWork> thumbWork = std::make_shared<ThumbWork>();
     // A computer: the phone's battery said here (low, full), and the session locked as the phone
     // goes (gone from the network for `proximityDelay` seconds).
     MutableState<bool> batteryAlerts = mutableStateOf(true);
@@ -532,6 +652,14 @@ struct App::Impl {
             int on = 0;
             if (std::ifstream in(path); in >> on) gamepadDndState.set(on != 0);
         }
+        if (auto path = settingPath("relay"); !path.empty()) {
+            std::error_code ec;
+            std::filesystem::remove_all(u8path(path), ec);  // (pastes between devices left halfway)
+        }
+        if (auto path = settingPath("share-files"); !path.empty()) {
+            int on = 0;
+            if (std::ifstream in(path); in >> on) shareFilesState.set(on != 0);
+        }
         if (auto path = settingPath("battery-alerts"); !path.empty()) {
             int on = 1;
             if (std::ifstream in(path); in >> on) batteryAlerts.set(on != 0);
@@ -555,15 +683,15 @@ struct App::Impl {
         platform::nodeStarted(node);
     }
 
-#if defined(__ANDROID__)
-    // ---- The phone's files (asked by a computer; this is the phone) ----
-    // A path from a computer, if it is in the shared storage (nothing of AirLink's own is reachable).
+    // ---- This device's files, asked by a paired one (a phone's shared storage; a computer's
+    // home folder, when its user shares it) ----
+    // A path from a paired device, if it is in the shared storage (nothing of AirLink's own is reachable).
     static std::optional<std::filesystem::path> inStorage(const std::string& path) {
         namespace fs = std::filesystem;
         std::error_code ec;
-        fs::path root = fs::weakly_canonical(platform::storageRoot(), ec);
+        fs::path root = fs::weakly_canonical(u8path(platform::storageRoot()), ec);
         if (root.empty()) return std::nullopt;
-        fs::path full = path.empty() ? root : fs::weakly_canonical(fs::path(path), ec);
+        fs::path full = path.empty() ? root : fs::weakly_canonical(u8path(path), ec);
         if (ec) return std::nullopt;
         fs::path rel = full.lexically_relative(root);
         if (rel.empty() || (rel.begin() != rel.end() && *rel.begin() == "..")) return std::nullopt;
@@ -579,28 +707,32 @@ struct App::Impl {
             answer(kind == "files.list" ? "files.listing" : "files.error",
                    "{\"path\":" + json::quote(path) + ",\"error\":" + json::quote(error) + "}");
         };
+#if defined(__ANDROID__)
         if (!platform::filesAccessGranted()) return failed(body["path"].str(), "no_permission");
+#else
+        if (!shareFilesState.peek()) return failed(body["path"].str(), "not_shared");
+#endif
         std::error_code ec;
         if (kind == "files.list") {
             auto dir = inStorage(body["path"].str());
             if (!dir || !fs::is_directory(*dir, ec)) return failed(body["path"].str(), "not_found");
-            std::string out = "{\"path\":" + json::quote(dir->string()) + ",\"root\":" +
-                              json::quote(fs::weakly_canonical(platform::storageRoot(), ec).string()) + ",\"entries\":[";
+            std::string out = "{\"path\":" + json::quote(u8str(*dir)) + ",\"root\":" +
+                              json::quote(u8str(fs::weakly_canonical(u8path(platform::storageRoot()), ec))) + ",\"entries\":[";
             bool first = true;
             for (const auto& d : fs::directory_iterator(*dir, fs::directory_options::skip_permission_denied, ec)) {
-                struct stat st {};
-                if (::stat(d.path().c_str(), &st) != 0) continue;
-                bool isDir = S_ISDIR(st.st_mode);
-                out += std::string(first ? "" : ",") + "{\"name\":" + json::quote(d.path().filename().string()) +
-                       ",\"dir\":" + (isDir ? "true" : "false") + ",\"size\":" + std::to_string(isDir ? 0 : int64_t(st.st_size)) +
-                       ",\"mtime\":" + std::to_string(int64_t(st.st_mtime)) + "}";
+                bool isDir = false;
+                int64_t size = 0, mtime = 0;
+                if (!statOf(d.path(), isDir, size, mtime)) continue;
+                out += std::string(first ? "" : ",") + "{\"name\":" + json::quote(u8str(d.path().filename())) +
+                       ",\"dir\":" + (isDir ? "true" : "false") + ",\"size\":" + std::to_string(isDir ? 0 : size) +
+                       ",\"mtime\":" + std::to_string(mtime) + "}";
                 first = false;
             }
             answer("files.listing", out + "]}");
         } else if (kind == "files.get") {
             std::vector<std::string> paths;
             for (const auto& p : body["paths"].array())
-                if (auto full = inStorage(p.str()); full && fs::exists(*full, ec)) paths.push_back(full->string());
+                if (auto full = inStorage(p.str()); full && fs::exists(*full, ec)) paths.push_back(u8str(*full));
             if (paths.empty()) return failed({}, "not_found");
             std::string list = "[";
             for (const auto& p : paths) list += (list.size() > 1 ? "," : "") + json::quote(p);
@@ -609,50 +741,196 @@ struct App::Impl {
             std::string parent;
             for (const auto& p : body["paths"].array()) {
                 auto full = inStorage(p.str());
-                if (!full || full->string() == fs::weakly_canonical(platform::storageRoot(), ec).string()) continue;
-                parent = full->parent_path().string();
+                if (!full || *full == fs::weakly_canonical(u8path(platform::storageRoot()), ec)) continue;
+                parent = u8str(full->parent_path());
                 fs::remove_all(*full, ec);
                 if (ec) return failed(p.str(), ec.message());
             }
             answer("files.changed", "{\"path\":" + json::quote(parent) + "}");
         } else if (kind == "files.rename" || kind == "files.mkdir") {
             std::string name = body["name"].str();
-            if (name.empty() || name == "." || name == ".." || name.find('/') != std::string::npos) return failed(name, "bad_name");
+            if (name.empty() || name == "." || name == ".." || name.find_first_of("/\\") != std::string::npos) return failed(name, "bad_name");
             auto at = inStorage(body["path"].str());
             if (!at) return failed(body["path"].str(), "not_found");
             fs::path dir = kind == "files.mkdir" ? *at : at->parent_path();
-            if (fs::exists(dir / name, ec)) return failed(name, "exists");
-            if (kind == "files.mkdir") fs::create_directory(dir / name, ec);
-            else fs::rename(*at, dir / name, ec);
+            if (fs::exists(dir / u8path(name), ec)) return failed(name, "exists");
+            if (kind == "files.mkdir") fs::create_directory(dir / u8path(name), ec);
+            else fs::rename(*at, dir / u8path(name), ec);
             if (ec) return failed(name, ec.message());
-            answer("files.changed", "{\"path\":" + json::quote(dir.string()) + "}");
+            answer("files.changed", "{\"path\":" + json::quote(u8str(dir)) + "}");
+        } else if (kind == "files.copy" || kind == "files.move") {
+            // A paste on this device: the paths into `dir` (a name taken gets " (2)" …).
+            auto dest = inStorage(body["dir"].str());
+            if (!dest || !fs::is_directory(*dest, ec)) return failed(body["dir"].str(), "not_found");
+            fs::path root = fs::weakly_canonical(u8path(platform::storageRoot()), ec);
+            std::set<std::string> changed{u8str(*dest)};
+            for (const auto& p : body["paths"].array()) {
+                auto from = inStorage(p.str());
+                if (!from || *from == root || !fs::exists(*from, ec)) continue;
+                fs::path inside = dest->lexically_relative(*from);
+                if (!inside.empty() && *inside.begin() != "..") return failed(p.str(), "into_itself");
+                fs::path to = *dest / from->filename();
+                if (to == *from && kind == "files.move") continue;
+                std::string stem = u8str(from->filename().stem()), ext = u8str(from->filename().extension());
+                if (fs::is_directory(*from, ec)) stem = u8str(from->filename()), ext.clear();
+                for (int n = 2; fs::exists(to, ec); ++n) to = *dest / u8path(stem + " (" + std::to_string(n) + ")" + ext);
+                ec.clear();
+                if (kind == "files.move") {
+                    fs::rename(*from, to, ec);
+                    if (ec) {  // (another file system: copied, then gone)
+                        ec.clear();
+                        fs::copy(*from, to, fs::copy_options::recursive, ec);
+                        if (!ec) fs::remove_all(*from, ec);
+                    }
+                    changed.insert(u8str(from->parent_path()));
+                } else {
+                    fs::copy(*from, to, fs::copy_options::recursive, ec);
+                }
+                if (ec) return failed(p.str(), ec.message());
+            }
+            for (const auto& d : changed) answer("files.changed", "{\"path\":" + json::quote(d) + "}");
         } else if (kind == "files.upload") {
             auto dir = inStorage(body["dir"].str());
             if (dir && body["mkdir"].boolean()) fs::create_directories(*dir, ec);
             if (!dir || !fs::is_directory(*dir, ec)) return failed(body["dir"].str(), "not_found");
-            Upload u{.dir = dir->string(), .replace = body["replace"].boolean()};
+            Upload u{.dir = u8str(*dir), .replace = body["replace"].boolean()};
             for (const auto& n : body["names"].array()) u.names.insert(n.str());
             uploads[peerId].push_back(std::move(u));
+            releaseHeldOffers();
         } else if (kind == "files.tree") {
             // Every file under a folder (a folder sync's view of it): its path in it, size, time.
             auto dir = inStorage(body["path"].str());
             std::string tag = json::quote(body["tag"].str());
             if (!dir || !fs::is_directory(*dir, ec))
                 return answer("files.tree", "{\"tag\":" + tag + ",\"error\":\"not_found\"}");
-            std::string out = "{\"tag\":" + tag + ",\"path\":" + json::quote(dir->string()) + ",\"files\":[";
+            std::string out = "{\"tag\":" + tag + ",\"path\":" + json::quote(u8str(*dir)) + ",\"files\":[";
             size_t count = 0;
             for (auto it = fs::recursive_directory_iterator(*dir, fs::directory_options::skip_permission_denied, ec);
                  it != fs::recursive_directory_iterator(); it.increment(ec)) {
                 if (ec) break;
-                struct stat st {};
-                if (::stat(it->path().c_str(), &st) != 0 || !S_ISREG(st.st_mode)) continue;
+                bool isDir = false;
+                int64_t size = 0, mtime = 0;
+                if (!statOf(it->path(), isDir, size, mtime) || isDir) continue;
                 if (++count > 8000) return answer("files.tree", "{\"tag\":" + tag + ",\"error\":\"too_many\"}");
-                out += std::string(count > 1 ? "," : "") + "{\"rel\":" + json::quote(it->path().lexically_relative(*dir).generic_string()) +
-                       ",\"size\":" + std::to_string(int64_t(st.st_size)) + ",\"mtime\":" + std::to_string(int64_t(st.st_mtime)) + "}";
+                out += std::string(count > 1 ? "," : "") + "{\"rel\":" + json::quote(u8str(it->path().lexically_relative(*dir).generic_u8string())) +
+                       ",\"size\":" + std::to_string(size) + ",\"mtime\":" + std::to_string(mtime) + "}";
             }
             answer("files.tree", out + "]}");
         }
     }
+
+#if !defined(__ANDROID__)
+    // A small picture of a picture file (PNG, base64), made on a worker thread: answered from the tick.
+    void queueThumb(const std::string& peerId, const char* kind, const std::string& key, const std::string& path) {
+        auto work = thumbWork;
+        std::lock_guard lock(work->mutex);
+        if (work->todo.size() > 400) return;
+        work->todo.push_back({peerId, kind, key, path});
+        if (work->running) return;
+        work->running = true;
+        std::thread([work] {
+            for (;;) {
+                ThumbTask task;
+                {
+                    std::lock_guard lock(work->mutex);
+                    if (work->todo.empty()) {
+                        work->running = false;
+                        return;
+                    }
+                    task = std::move(work->todo.front());
+                    work->todo.pop_front();
+                }
+                std::string png = makeThumb(task.path);
+                std::lock_guard lock(work->mutex);
+                task.key = "{" + task.key + ",\"jpeg\":" + json::quote(png) + "}";
+                work->done.push_back(std::move(task));
+            }
+        }).detach();
+    }
+
+    // This computer's gallery (its pictures and videos folders), and small pictures of it and of
+    // its files, for a paired device.
+    void serveMedia(const std::string& peerId, const std::string& kind, const json::Value& body) {
+        auto answer = [&](const char* k, const std::string& json) {
+            if (node) airlink_send_message(node, peerId.c_str(), k, json.c_str());
+        };
+        if (!shareFilesState.peek()) {
+            if (kind == "gallery.list") answer("gallery.page", "{\"offset\":0,\"error\":\"not_shared\"}");
+            return;
+        }
+        if (kind == "files.thumb_request") {
+            std::string path = body["path"].str();
+            if (auto full = inStorage(path); full && mediaKind(u8str(full->filename())) == 1)
+                queueThumb(peerId, "files.thumb", "\"path\":" + json::quote(path), u8str(*full));
+            return;
+        }
+        auto& list = mediaLists[peerId];
+        if (kind == "gallery.thumb_request") {
+            int64_t id = body["id"].i64();
+            for (const GalleryItem& g : list)
+                if (g.id == id && !g.video) queueThumb(peerId, "gallery.thumb", "\"id\":" + std::to_string(id), g.path);
+            return;
+        }
+        int64_t offset = std::max<int64_t>(0, body["offset"].i64());
+        if (offset == 0 || list.empty()) list = scanMedia();
+        std::string out = "{\"offset\":" + std::to_string(offset) + ",\"total\":" + std::to_string(list.size()) + ",\"items\":[";
+        for (size_t i = size_t(offset); i < list.size() && i < size_t(offset) + 120; ++i) {
+            const GalleryItem& g = list[i];
+            out += std::string(i > size_t(offset) ? "," : "") + "{\"id\":" + std::to_string(g.id) + ",\"name\":" + json::quote(g.name) +
+                   ",\"path\":" + json::quote(g.path) + ",\"album\":" + json::quote(g.album) + ",\"size\":" + std::to_string(g.size) +
+                   ",\"date\":" + std::to_string(g.date) + ",\"duration\":0,\"video\":" + (g.video ? "true" : "false") + "}";
+        }
+        answer("gallery.page", out + "]}");
+    }
+
+    static std::vector<GalleryItem> scanMedia() {
+        namespace fs = std::filesystem;
+        std::vector<GalleryItem> out;
+        std::set<std::string> seen;
+        for (const auto& folder : platform::mediaFolders()) {
+            std::error_code ec;
+            for (auto it = fs::recursive_directory_iterator(u8path(folder), fs::directory_options::skip_permission_denied, ec);
+                 !ec && it != fs::recursive_directory_iterator(); it.increment(ec)) {
+                std::string name = u8str(it->path().filename());
+                std::error_code ec2;
+                if (name.starts_with(".")) {
+                    if (it->is_directory(ec2)) it.disable_recursion_pending();
+                    continue;
+                }
+                int media = mediaKind(name);
+                bool isDir = false;
+                int64_t size = 0, mtime = 0;
+                if (!media || !statOf(it->path(), isDir, size, mtime) || isDir) continue;
+                std::string path = u8str(it->path());
+                if (!seen.insert(path).second) continue;
+                out.push_back(GalleryItem{.id = int64_t(std::hash<std::string>{}(path) & 0x3fffffffffffffULL), .name = name, .path = path,
+                                          .album = u8str(it->path().parent_path().filename()), .size = size, .date = mtime * 1000,
+                                          .video = media == 2});
+                if (out.size() >= 50000) break;
+            }
+        }
+        std::sort(out.begin(), out.end(), [](const GalleryItem& a, const GalleryItem& b) { return a.date > b.date; });
+        return out;
+    }
+
+    static std::string makeThumb(const std::string& path) {
+        std::ifstream in(u8path(path), std::ios::binary | std::ios::ate);
+        if (!in) return {};
+        auto size = int64_t(in.tellg());
+        if (size <= 0 || size > 80'000'000) return {};
+        std::vector<uint8_t> bytes(size_t(size), 0);
+        in.seekg(0);
+        if (!in.read(reinterpret_cast<char*>(bytes.data()), size)) return {};
+        auto image = kompoz::decodeToImageBitmap(bytes);
+        if (image.empty()) return {};
+        int sample = 1;
+        while (std::max(image.width(), image.height()) / (sample * 2) >= 256) sample *= 2;
+        if (sample > 1) image = kompoz::scaleDown(image, sample);
+        const uint8_t* rgba = image.pixels();
+        if (!rgba) return {};
+        return base64Encode(kompoz::platform::encodePng(image.width(), image.height(), rgba));
+    }
+#endif
 
     // Received files a computer said were for one of this phone's folders: moved there (a name
     // taken gets " (2)" …, or is replaced for a folder sync). The paths as they are now; `quiet`:
@@ -663,47 +941,71 @@ struct App::Impl {
         auto it = uploads.find(peerId);
         if (it == uploads.end()) return files;
         std::error_code ec;
+        fs::path base = u8path(me.peek().downloadDir);
         std::set<std::string> changed;
+        // What came, by the item sent (a file, or a folder whose files these are): the upload it
+        // was for and the name it has there.
+        struct Placed {
+            std::vector<Upload>::iterator up;
+            std::string name;
+        };
+        std::map<std::string, Placed> tops;
         size_t synced = 0;
         for (auto& f : files) {
-            fs::path from(f);
-            std::string name = from.filename().string();
+            fs::path from = u8path(f);
+            fs::path rel = from.lexically_relative(base);
+            if (rel.empty() || *rel.begin() == "..") rel = from.filename();
+            bool single = std::distance(rel.begin(), rel.end()) == 1;
+            std::string top = u8str(*rel.begin());
             auto up = std::find_if(it->second.begin(), it->second.end(), [&](const Upload& u) {
-                return u.names.count(sentName(name, u.names)) > 0;
+                return u.names.count(single ? sentName(top, u.names) : top) > 0;
             });
-            if (up != it->second.end()) name = sentName(name, up->names);
             if (up == it->second.end()) continue;
-            fs::path to = fs::path(up->dir) / name;
-            from = fs::path(f);
-            if (up->replace) {
-                fs::remove_all(to, ec);
-                ec.clear();
-            } else {
-                for (int n = 2; fs::exists(to, ec); ++n)
-                    to = fs::path(up->dir) / (fs::path(name).stem().string() + " (" + std::to_string(n) + ")" + fs::path(name).extension().string());
+            if (single) top = sentName(top, up->names);
+            auto placed = tops.find(top);
+            if (placed == tops.end()) {
+                std::string name = top;
+                if (up->replace) {
+                    fs::remove_all(u8path(up->dir) / u8path(name), ec);
+                    ec.clear();
+                } else {
+                    bool folder = !single;
+                    std::string stem = folder ? name : u8str(u8path(name).stem()), ext = folder ? "" : u8str(u8path(name).extension());
+                    for (int n = 2; fs::exists(u8path(up->dir) / u8path(name), ec); ++n) name = stem + " (" + std::to_string(n) + ")" + ext;
+                }
+                placed = tops.emplace(top, Placed{up, name}).first;
             }
+            fs::path to = u8path(up->dir) / u8path(placed->second.name);
+            for (auto part = std::next(rel.begin()); part != rel.end(); ++part) to /= *part;
+            fs::create_directories(to.parent_path(), ec);
+            ec.clear();
             fs::rename(from, to, ec);
             if (ec) {  // (another file system: copied)
                 ec.clear();
                 fs::copy(from, to, fs::copy_options::recursive | fs::copy_options::overwrite_existing, ec);
                 if (!ec) fs::remove_all(from, ec);
             }
-            if (!ec) {
-                f = to.string();
+            // (a folder's emptied folders in the download folder go)
+            for (fs::path dir = from.parent_path(); !single && dir != base && dir.has_relative_path(); dir = dir.parent_path()) {
+                fs::path inside = dir.lexically_relative(base);
+                if (inside.empty() || *inside.begin() == ".." || !fs::remove(dir, ec)) break;
+            }
+            ec.clear();
+            if (fs::exists(to, ec)) {
+                f = u8str(to);
                 changed.insert(up->dir);
                 if (up->replace) ++synced;
             }
-            up->names.erase(name);
-            if (up->names.empty()) it->second.erase(up);
         }
+        // The items placed: no more expected (an upload with none left is done).
+        for (auto& [top, placed] : tops) placed.up->names.erase(top);
+        std::erase_if(it->second, [](const Upload& u) { return u.names.empty(); });
         for (const auto& dir : changed)
             if (node) airlink_send_message(node, peerId.c_str(), "files.changed", ("{\"path\":" + json::quote(dir) + "}").c_str());
         if (it->second.empty()) uploads.erase(it);
         quiet = synced > 0 && synced == files.size();
         return files;
     }
-
-#endif
 
     // ---- A phone driving this computer ----
     void allowRemote(const std::string& peerId) {
@@ -732,7 +1034,8 @@ struct App::Impl {
 
     // ---- The phone's files (this is the computer) ----
     void askPhoneDir(const std::string& path) {
-        std::string phone = smsPhone();
+        syncFilesPeer();
+        std::string phone = filesPeerShown.peek();
         phoneDirState.update([&](PhoneDir& d) {
             d.loading = !phone.empty();
             d.error = phone.empty() ? "no_phone" : "";
@@ -741,43 +1044,100 @@ struct App::Impl {
                 d.entries.clear();
             }
         });
-        phoneAsk("files.list", "{\"path\":" + json::quote(path) + "}");
+        filesAsk("files.list", "{\"path\":" + json::quote(path) + "}");
     }
 
     // Files asked of the phone came: the ask is done (the first opened, when wanted; a folder
     // sync's moved to its folder). True: a sync's (nothing to tell).
     bool takePulled(const std::string& peerId, const std::vector<std::string>& files) {
         namespace fs = std::filesystem;
+        fs::path base = u8path(me.peek().downloadDir);
         for (auto it = pulls.begin(); it != pulls.end(); ++it) {
             if (it->peerId != peerId) continue;
-            bool ours = std::any_of(files.begin(), files.end(), [&](const std::string& f) {
-                return it->names.count(sentName(fs::path(f).filename().string(), it->names)) > 0;
-            });
+            // A file's place among what came: its path under the download folder (a folder's
+            // files are in it), and the top of that as asked for (a name taken here got " (2)").
+            auto placeOf = [&](const std::string& f) {
+                fs::path rel = u8path(f).lexically_relative(base);
+                if (rel.empty() || *rel.begin() == "..") rel = u8path(f).filename();
+                std::string top = u8str(*rel.begin());
+                if (std::distance(rel.begin(), rel.end()) == 1) {
+                    top = sentName(top, it->names);
+                    rel = u8path(top);
+                }
+                return std::make_pair(top, rel);
+            };
+            bool ours = std::any_of(files.begin(), files.end(), [&](const std::string& f) { return it->names.count(placeOf(f).first) > 0; });
             if (!ours) continue;
-            bool sync = !it->dest.empty();
-            if (sync) {
+            bool sync = !it->dest.empty() && !it->relay;
+            bool relay = it->relay;
+            if (!it->dest.empty()) {
                 std::error_code ec;
-                auto u8 = [](const std::string& text) { return fs::path(std::u8string(text.begin(), text.end())); };
-                fs::create_directories(u8(it->dest), ec);
                 for (const auto& f : files) {
-                    auto name = sentName(fs::path(f).filename().string(), it->names);
-                    fs::path from = u8(f), to = u8(it->dest) / u8(name);
+                    fs::path from = u8path(f), to = u8path(it->dest) / placeOf(f).second;
                     ec.clear();
+                    fs::create_directories(to.parent_path(), ec);
                     fs::rename(from, to, ec);
                     if (ec) {
                         ec.clear();
                         fs::copy(from, to, fs::copy_options::overwrite_existing, ec);
                         if (!ec) fs::remove(from, ec);
                     }
+                    // (a folder's emptied folders here go)
+                    for (fs::path up = from.parent_path(); up != base && up.has_relative_path() && !base.empty() &&
+                                                           !up.lexically_relative(base).empty() && *up.lexically_relative(base).begin() != "..";
+                         up = up.parent_path())
+                        if (!fs::remove(up, ec)) break;
                 }
             } else if (it->open && !files.empty()) {
                 platform::openFile(files.front());
             }
+            std::string temp = it->dest;
             pulls.erase(it);
             if (sync) syncStep();
-            return sync;
+            if (relay) relayFetched(temp);
+            return sync || relay;
         }
         return false;
+    }
+
+    // A paste's files came from where they were: on to the folder they were pasted in.
+    void relayFetched(const std::string& temp) {
+        namespace fs = std::filesystem;
+        for (Relay& r : relays) {
+            if (r.temp != temp || r.sent) continue;
+            std::vector<std::string> files;
+            std::string names = "[";
+            std::error_code ec;
+            for (const auto& d : fs::directory_iterator(u8path(temp), ec)) {
+                files.push_back(u8str(d.path()));
+                names += (names.size() > 1 ? "," : "") + json::quote(u8str(d.path().filename()));
+            }
+            if (files.empty() || !node) return;
+            r.sent = true;
+            airlink_send_message(node, r.to.c_str(), "files.upload", ("{\"dir\":" + json::quote(r.dir) + ",\"names\":" + names + "]}").c_str());
+            std::string list = "[";
+            for (const auto& f : files) list += (list.size() > 1 ? "," : "") + json::quote(f);
+            track(airlink_send_files(node, r.to.c_str(), (list + "]").c_str()), OpKind::SendFiles);
+            return;
+        }
+    }
+    // A device said a folder changed: a paste sent there is in (its copy here goes; a cut's
+    // files are deleted where they were).
+    void relayLanded(const std::string& peerId, const std::string& dir) {
+        namespace fs = std::filesystem;
+        for (auto it = relays.begin(); it != relays.end(); ++it) {
+            if (!it->sent || it->to != peerId || it->dir != dir) continue;
+            if (it->cut && node) {
+                std::string list = "[";
+                for (const auto& p : it->paths) list += (list.size() > 1 ? "," : "") + json::quote(p);
+                airlink_send_message(node, it->from.c_str(), "files.delete", ("{\"paths\":" + list + "]}").c_str());
+            }
+            std::error_code ec;
+            fs::remove_all(u8path(it->temp), ec);
+            notices.push_back(tr("Yapıştırıldı"));
+            relays.erase(it);
+            return;
+        }
     }
 
     // ---- Folder syncs (this is the computer) ----
@@ -1565,9 +1925,23 @@ struct App::Impl {
                     return;
                 }
             }
+            // Files a device said it would put in one of the folders this one shares (files.upload):
+            // taken without asking. That word may come just after the offer: an offer of a
+            // paired device waits a little for it before it is asked.
+            std::vector<std::string> tops;
+            for (const auto& f : e["files"].array()) {
+                std::string top = f["path"].str();
+                tops.push_back(top.substr(0, top.find('/')));
+            }
+            if (uploadExpected(from, tops)) {
+                airlink_respond(node, e["request_id"].u64(), true);
+                return;
+            }
             Prompt p{.requestId = e["request_id"].u64(), .peerName = peerNameOf(e["peer"]["id"].str(), e["peer"]["name"].str()), .totalSize = e["total_size"].i64()};
             for (const auto& f : e["files"].array()) p.files.push_back({f["path"].str(), f["size"].i64()});
-            prompts.update([&](std::vector<Prompt>& list) { list.push_back(std::move(p)); });
+            bool paired = std::any_of(peers.peek().begin(), peers.peek().end(), [&](const Peer& q) { return q.id == from && q.paired; });
+            if (paired && !tops.empty()) heldOffers.push_back(HeldOffer{.from = from, .tops = tops, .until = nowMillis() + 3000, .prompt = std::move(p)});
+            else prompts.update([&](std::vector<Prompt>& list) { list.push_back(std::move(p)); });
         } else if (kind == "request_answered") {
             removePrompt(e["request_id"].u64());  // answered elsewhere (a notification's button)
         } else if (kind == "request_cancelled") {
@@ -1575,6 +1949,7 @@ struct App::Impl {
             bool open = std::any_of(prompts.peek().begin(), prompts.peek().end(),
                                     [&](const Prompt& p) { return p.requestId == id; });
             removePrompt(id);
+            std::erase_if(heldOffers, [&](const HeldOffer& h) { return h.prompt.requestId == id; });
             if (open) notices.push_back(tr("İstek karşı taraftan iptal edildi"));
         } else if (kind == "pairing_completed") {
             refreshPeers();
@@ -1596,11 +1971,10 @@ struct App::Impl {
             std::vector<std::string> files;
             for (const auto& f : e["files"].array()) files.push_back(f.str());
             bool quiet = false;  // (a folder sync's files: nothing said, nothing in the history)
-#if defined(__ANDROID__)
             if (incoming) files = placeUpload(e["peer_id"].str(), std::move(files), quiet);
-#else
-            if (incoming) quiet = takePulled(e["peer_id"].str(), files);
-            else quiet = syncRun && syncRun->uploading && e["peer_id"].str() == syncRun->phone;
+#if !defined(__ANDROID__)
+            if (incoming && !quiet) quiet = takePulled(e["peer_id"].str(), files);
+            else if (!incoming) quiet = syncRun && syncRun->uploading && e["peer_id"].str() == syncRun->phone;
 #endif
             updateTransfer(e["transfer_id"].str(), e["peer_id"].str(), incoming, [&](Transfer& t) {
                 t.completed = true;
@@ -1884,13 +2258,16 @@ struct App::Impl {
         } else if (kind == "gamepad.rumble") {
             if (peerId == remotePeerState.peek()) platform::vibrate(int(body["strong"].i64()), int(body["weak"].i64()));
         } else if (kind == "files.list" || kind == "files.get" || kind == "files.delete" || kind == "files.rename" ||
+                   kind == "files.copy" || kind == "files.move" ||
                    kind == "files.mkdir" || kind == "files.upload" || kind == "files.tree") {
 #if defined(__ANDROID__)
             serveFiles(peerId, kind, body);  // a computer asks this phone
 #else
             if (kind == "files.tree") syncTreeCame(body);  // the phone's files, for a folder sync
+            else serveFiles(peerId, kind, body);  // another device asks this computer (folder syncs are a phone's)
 #endif
         } else if (kind == "files.listing") {
+            if (peerId != filesPeerShown.peek()) return;
             phoneDirState.update([&](PhoneDir& d) {
                 if (!d.path.empty() && d.path != body["path"].str() && body["error"].str().empty()) return;
                 d.loading = false;
@@ -1909,7 +2286,7 @@ struct App::Impl {
             });
         } else if (kind == "files.thumb") {
             std::string jpeg = body["jpeg"].str();
-            if (!jpeg.empty()) {
+            if (!jpeg.empty() && peerId == filesPeerShown.peek()) {
                 auto picture = kompoz::decodeToImageBitmap(base64(jpeg));
                 phoneThumbs.update([&](std::map<std::string, kompoz::ImageBitmap>& m) { m[body["path"].str()] = picture; });
             }
@@ -1918,15 +2295,20 @@ struct App::Impl {
                 syncRun->uploading = false;
                 syncStep();
             }
-            if (body["path"].str() == phoneDirState.peek().path) askPhoneDir(phoneDirState.peek().path);
+            relayLanded(peerId, body["path"].str());
+            if (peerId == filesPeerShown.peek() && body["path"].str() == phoneDirState.peek().path) askPhoneDir(phoneDirState.peek().path);
         } else if (kind == "files.error") {
             std::string error = body["error"].str();
-            phoneDirState.update([&](PhoneDir& d) { d.loading = false; });
-            if (error == "no_permission") phoneDirState.update([&](PhoneDir& d) { d.error = error; });
-            else if (error == "exists") notices.push_back(trf("Telefonda bu adla bir öğe var: {}", body["path"].str()));
+            bool shown = peerId == filesPeerShown.peek();
+            if (shown) phoneDirState.update([&](PhoneDir& d) { d.loading = false; });
+            if (error == "no_permission" || error == "not_shared") {
+                if (shown) phoneDirState.update([&](PhoneDir& d) { d.error = error; });
+            } else if (error == "exists") notices.push_back(trf("Bu adla bir öğe zaten var: {}", body["path"].str()));
             else if (error == "bad_name") notices.push_back(tr("Bu ad kullanılamaz"));
-            else notices.push_back(trf("Telefonda yapılamadı: {}", error));
+            else if (error == "into_itself") notices.push_back(tr("Bir klasör kendi içine yapıştırılamaz"));
+            else notices.push_back(trf("{} üzerinde yapılamadı: {}", peerNameOf(peerId, peerId), error));
         } else if (kind == "gallery.page") {
+            if (peerId != filesPeerShown.peek()) return;
             galleryLoadingState.set(false);
             galleryErrorState.set(body["error"].str());
             if (!body["error"].str().empty()) return;
@@ -1942,10 +2324,14 @@ struct App::Impl {
             });
         } else if (kind == "gallery.thumb") {
             std::string jpeg = body["jpeg"].str();
-            if (!jpeg.empty()) {
+            if (!jpeg.empty() && peerId == filesPeerShown.peek()) {
                 auto picture = kompoz::decodeToImageBitmap(base64(jpeg));
                 galleryThumbs.update([&](std::map<int64_t, kompoz::ImageBitmap>& m) { m[body["id"].i64()] = picture; });
             }
+#if !defined(__ANDROID__)
+        } else if (kind == "gallery.list" || kind == "files.thumb_request" || kind == "gallery.thumb_request") {
+            serveMedia(peerId, kind, body);  // another device browses this computer
+#endif
         } else if (isPhoneRequest(kind)) {
 #if defined(__ANDROID__)
             if (kind == "screen.start") {
@@ -2199,6 +2585,41 @@ struct App::Impl {
         return {};
     }
 
+    // Files and Gallery: the devices they can show (online and paired; phones first), and the one
+    // shown: the one chosen while it is online, else the first. Another one: what was shown goes.
+    std::vector<Peer> fileDevices() const {
+        std::vector<Peer> out;
+        for (const Peer& p : peers.peek())
+            if (p.paired && p.online) out.push_back(p);
+        std::stable_sort(out.begin(), out.end(), [](const Peer& a, const Peer& b) {
+            return (a.platform == "android") > (b.platform == "android");
+        });
+        return out;
+    }
+    void syncFilesPeer() {
+        auto list = fileDevices();
+        std::string now;
+        for (const Peer& p : list)
+            if (p.id == filesPeerChosen.peek()) now = p.id;
+        if (now.empty() && !list.empty()) now = list.front().id;
+        if (now == filesPeerShown.peek()) return;
+        filesPeerShown.set(now);
+        phoneDirState.set(PhoneDir{});
+        phoneThumbs.set({});
+        phoneThumbsAsked.clear();
+        gallery.set({});
+        galleryTotalState.set(-1);
+        galleryLoadingState.set(false);
+        galleryErrorState.set({});
+        galleryThumbs.set({});
+        galleryAsked.clear();
+    }
+    void filesAsk(const char* kind, const std::string& body) {
+        syncFilesPeer();
+        const std::string& peer = filesPeerShown.peek();
+        if (node && !peer.empty()) airlink_send_message(node, peer.c_str(), kind, body.c_str());
+    }
+
     // A request to the phone used for SMS and calls.
     void phoneAsk(const char* kind, const std::string& body) {
         std::string phone = smsPhone();
@@ -2439,6 +2860,17 @@ void App::pump() const {
         if (!paths.empty()) sendFiles(peer, paths);
     for (auto& paths : uploads)
         if (!paths.empty()) uploadToPhone(paths);
+    s.syncFilesPeer();  // (the device shown went offline, or one came)
+    if (!s.heldOffers.empty()) s.releaseHeldOffers();
+    {
+        std::vector<Impl::ThumbTask> thumbs;
+        {
+            std::lock_guard lock(s.thumbWork->mutex);
+            thumbs.swap(s.thumbWork->done);
+        }
+        for (const auto& t : thumbs)
+            if (s.node) airlink_send_message(s.node, t.peerId.c_str(), t.kind.c_str(), t.key.c_str());
+    }
     // Reachability changes without an event (a paired device's connection drops), and the user may
     // have granted notification access in Settings meanwhile: look now and then.
     if (++s.ticks >= s.recentErrorUntilTick && s.recentError.peek()) s.recentError.set(false);
@@ -3764,13 +4196,14 @@ kompoz::ImageBitmap App::phoneThumb(const std::string& path) const {
     auto& s = *impl_;
     const auto& thumbs = s.phoneThumbs.get();
     if (auto it = thumbs.find(path); it != thumbs.end()) return it->second;
-    if (s.phoneThumbsAsked.insert(path).second) s.phoneAsk("files.thumb_request", "{\"path\":" + json::quote(path) + "}");
+    if (s.phoneThumbsAsked.insert(path).second) s.filesAsk("files.thumb_request", "{\"path\":" + json::quote(path) + "}");
     return {};
 }
 
 void App::downloadFromPhone(const std::vector<std::string>& paths, bool open) const {
     auto& s = *impl_;
-    std::string phone = s.smsPhone();
+    s.syncFilesPeer();
+    std::string phone = s.filesPeerShown.peek();
     if (phone.empty() || paths.empty()) return;
     Impl::Pull pull{.peerId = phone, .open = open};
     std::string list = "[";
@@ -3780,22 +4213,22 @@ void App::downloadFromPhone(const std::vector<std::string>& paths, bool open) co
     }
     s.pulls.push_back(std::move(pull));
     if (s.pulls.size() > 20) s.pulls.erase(s.pulls.begin());
-    s.phoneAsk("files.get", "{\"paths\":" + list + "]}");
-    s.notices.push_back(paths.size() == 1 ? tr("Telefondan alınıyor…") : trf("{} öğe telefondan alınıyor…", paths.size()));
+    s.filesAsk("files.get", "{\"paths\":" + list + "]}");
+    s.notices.push_back(paths.size() == 1 ? tr("Alınıyor…") : trf("{} öğe alınıyor…", paths.size()));
 }
 
 void App::deletePhoneFiles(const std::vector<std::string>& paths) const {
     std::string list = "[";
     for (const auto& p : paths) list += (list.size() > 1 ? "," : "") + json::quote(p);
-    impl_->phoneAsk("files.delete", "{\"paths\":" + list + "]}");
+    impl_->filesAsk("files.delete", "{\"paths\":" + list + "]}");
 }
 
 void App::renamePhoneFile(const std::string& path, const std::string& name) const {
-    impl_->phoneAsk("files.rename", "{\"path\":" + json::quote(path) + ",\"name\":" + json::quote(name) + "}");
+    impl_->filesAsk("files.rename", "{\"path\":" + json::quote(path) + ",\"name\":" + json::quote(name) + "}");
 }
 
 void App::makePhoneFolder(const std::string& name) const {
-    impl_->phoneAsk("files.mkdir", "{\"path\":" + json::quote(impl_->phoneDirState.peek().path) + ",\"name\":" + json::quote(name) + "}");
+    impl_->filesAsk("files.mkdir", "{\"path\":" + json::quote(impl_->phoneDirState.peek().path) + ",\"name\":" + json::quote(name) + "}");
 }
 
 void App::pickAndUploadToPhone() const {
@@ -3810,12 +4243,13 @@ void App::pickAndUploadToPhone() const {
 
 void App::uploadToPhone(const std::vector<std::string>& paths) const {
     auto& s = *impl_;
-    std::string phone = s.smsPhone();
+    s.syncFilesPeer();
+    std::string phone = s.filesPeerShown.peek();
     std::string dir = s.phoneDirState.peek().path;
     if (phone.empty() || paths.empty() || dir.empty()) return;
     std::string names = "[";
     for (const auto& p : paths) names += (names.size() > 1 ? "," : "") + json::quote(std::filesystem::path(p).filename().string());
-    s.phoneAsk("files.upload", "{\"dir\":" + json::quote(dir) + ",\"names\":" + names + "]}");
+    s.filesAsk("files.upload", "{\"dir\":" + json::quote(dir) + ",\"names\":" + names + "]}");
     sendFiles(phone, paths);
 }
 
@@ -3827,13 +4261,14 @@ std::string App::galleryError() const { return impl_->galleryErrorState.get(); }
 
 void App::loadGallery(bool more) const {
     auto& s = *impl_;
-    if (s.smsPhone().empty()) {
+    s.syncFilesPeer();
+    if (s.filesPeerShown.peek().empty()) {
         s.galleryErrorState.set("no_phone");
         return;
     }
     if (more && (s.galleryLoadingState.peek() || int(s.gallery.peek().size()) >= s.galleryTotalState.peek())) return;
     s.galleryLoadingState.set(true);
-    s.phoneAsk("gallery.list", "{\"offset\":" + std::to_string(more ? s.gallery.peek().size() : 0) + "}");
+    s.filesAsk("gallery.list", "{\"offset\":" + std::to_string(more ? s.gallery.peek().size() : 0) + "}");
 }
 
 kompoz::ImageBitmap App::galleryThumb(const GalleryItem& item) const {
@@ -3841,11 +4276,73 @@ kompoz::ImageBitmap App::galleryThumb(const GalleryItem& item) const {
     const auto& thumbs = s.galleryThumbs.get();
     if (auto it = thumbs.find(item.id); it != thumbs.end()) return it->second;
     if (s.galleryAsked.insert(item.id).second)
-        s.phoneAsk("gallery.thumb_request", "{\"id\":" + std::to_string(item.id) + ",\"video\":" + (item.video ? "true" : "false") + "}");
+        s.filesAsk("gallery.thumb_request", "{\"id\":" + std::to_string(item.id) + ",\"video\":" + (item.video ? "true" : "false") + "}");
     return {};
 }
 
 bool App::filesAccess() const { return impl_->filesAccessState.get(); }
+
+void App::copyDeviceFiles(const std::vector<std::string>& paths, bool cut) const {
+    auto& s = *impl_;
+    s.syncFilesPeer();
+    if (paths.empty() || s.filesPeerShown.peek().empty()) return;
+    s.deviceClipState.set(DeviceClip{.peerId = s.filesPeerShown.peek(), .paths = paths, .cut = cut});
+    s.notices.push_back(cut ? trf("{} öğe kesildi: yapıştırmak için bir klasöre gidin", paths.size())
+                            : trf("{} öğe kopyalandı: yapıştırmak için bir klasöre gidin", paths.size()));
+}
+DeviceClip App::deviceClip() const { return impl_->deviceClipState.get(); }
+void App::clearDeviceClip() const { impl_->deviceClipState.set(DeviceClip{}); }
+
+void App::pasteDeviceFiles() const {
+    namespace fs = std::filesystem;
+    auto& s = *impl_;
+    s.syncFilesPeer();
+    DeviceClip clip = s.deviceClipState.peek();
+    std::string to = s.filesPeerShown.peek(), dir = s.phoneDirState.peek().path;
+    if (clip.paths.empty() || to.empty() || dir.empty() || !s.node) return;
+    bool online = std::any_of(s.peers.peek().begin(), s.peers.peek().end(), [&](const Peer& p) { return p.id == clip.peerId && p.online; });
+    if (!online) {
+        s.notices.push_back(tr("Kopyalanan dosyaların cihazı bağlı değil"));
+        return;
+    }
+    std::string list = "[";
+    for (const auto& p : clip.paths) list += (list.size() > 1 ? "," : "") + json::quote(p);
+    list += "]";
+    if (clip.peerId == to) {
+        airlink_send_message(s.node, to.c_str(), clip.cut ? "files.move" : "files.copy",
+                             ("{\"paths\":" + list + ",\"dir\":" + json::quote(dir) + "}").c_str());
+    } else {
+        std::string data = s.me.peek().dataDir;
+        if (data.empty()) return;
+        std::string temp = data + "/relay/" + std::to_string(nowMillis()) + "-" + std::to_string(++s.relayCount);
+        Impl::Pull pull{.peerId = clip.peerId, .dest = temp, .relay = true};
+        for (const auto& p : clip.paths) {
+            std::string name = p.substr(p.find_last_of("/\\") + 1);
+            pull.names.insert(name);
+        }
+        s.pulls.push_back(std::move(pull));
+        s.relays.push_back(Impl::Relay{.from = clip.peerId, .to = to, .dir = dir, .temp = temp, .paths = clip.paths, .cut = clip.cut});
+        airlink_send_message(s.node, clip.peerId.c_str(), "files.get", ("{\"paths\":" + list + "}").c_str());
+        s.notices.push_back(trf("{} öğe yapıştırılıyor…", clip.paths.size()));
+    }
+    if (clip.cut) s.deviceClipState.set(DeviceClip{});
+}
+
+std::vector<Peer> App::fileDevices() const {
+    impl_->peers.get();  // (read: a change shows)
+    return impl_->fileDevices();
+}
+std::string App::filesPeer() const { return impl_->filesPeerShown.get(); }
+void App::setFilesPeer(const std::string& peerId) const {
+    impl_->filesPeerChosen.set(peerId);
+    impl_->syncFilesPeer();
+}
+bool App::shareFiles() const { return impl_->shareFilesState.get(); }
+void App::setShareFiles(bool on) const {
+    impl_->shareFilesState.set(on);
+    if (!on) impl_->mediaLists.clear();
+    if (auto path = impl_->settingPath("share-files"); !path.empty()) std::ofstream(path) << (on ? 1 : 0);
+}
 void App::requestFilesAccess() const { platform::requestFilesAccess(); }
 
 }  // namespace airlink

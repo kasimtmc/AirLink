@@ -824,6 +824,8 @@ std::string storageRoot() {
     return root;
 }
 
+std::vector<std::string> mediaFolders() { return {}; }  // (a phone's gallery is its MediaStore's)
+
 void requestSmsAccess() {
     JNIEnv* e = env();
     if (!e || !activityClass) return;

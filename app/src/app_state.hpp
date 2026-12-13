@@ -177,6 +177,14 @@ struct SyncPair {
     bool operator==(const SyncPair&) const = default;
 };
 
+// Files copied or cut in Files (a device's paths), to paste in a folder of it or of another device.
+struct DeviceClip {
+    std::string peerId;
+    std::vector<std::string> paths;
+    bool cut = false;
+    bool operator==(const DeviceClip&) const = default;
+};
+
 // A photo or video of the paired phone's gallery (`gallery.page`), newest first.
 struct GalleryItem {
     int64_t id = 0;
@@ -517,6 +525,20 @@ public:
     std::string galleryError() const;
     void loadGallery(bool more) const;  // the first page again, or the next
     kompoz::ImageBitmap galleryThumb(const GalleryItem& item) const;
+    // Files and Gallery's devices (online and paired, phones first), and the one shown: the one
+    // chosen while it is online, else the first.
+    std::vector<Peer> fileDevices() const;
+    std::string filesPeer() const;
+    void setFilesPeer(const std::string& peerId) const;
+    // Copy or cut in Files: the device shown's paths; pasted in the folder shown (on another
+    // device: fetched here, then sent there, and a cut's deleted where they were).
+    void copyDeviceFiles(const std::vector<std::string>& paths, bool cut) const;
+    DeviceClip deviceClip() const;
+    void clearDeviceClip() const;
+    void pasteDeviceFiles() const;
+    // A computer: whether paired devices may browse its home folder, pictures and videos.
+    bool shareFiles() const;
+    void setShareFiles(bool on) const;
     // A phone: whether paired computers may use its files (all files access).
     bool filesAccess() const;
     void requestFilesAccess() const;

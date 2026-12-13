@@ -3,6 +3,7 @@
 // What AirLink's UI files (ui.cpp, ui_*.cpp) share: the C++ helpers their composables call.
 
 #include <kompoz/kompoz.hpp>
+#include <kompoz/host.hpp>
 
 #include <algorithm>
 #include <array>
@@ -603,6 +604,46 @@ inline std::vector<std::string> copiedFiles(const Clipboard& clip) {
     return out;
 }
 
+// What a paste in Files takes from this computer's clipboard: files copied or cut in a file
+// manager, else copied text that is paths of files or folders here (one a line, quoted or not).
+inline std::vector<std::string> copiedPaths(const Clipboard& clip, const std::string& text) {
+    auto files = copiedFiles(clip);
+    if (!files.empty() || text.empty() || text.size() > 20000) return files;
+    std::vector<std::string> out;
+    size_t at = 0;
+    while (at <= text.size()) {
+        size_t end = text.find('\n', at);
+        std::string line = text.substr(at, end == std::string::npos ? std::string::npos : end - at);
+        at = end == std::string::npos ? text.size() + 1 : end + 1;
+        while (!line.empty() && std::isspace(static_cast<unsigned char>(line.back()))) line.pop_back();
+        while (!line.empty() && std::isspace(static_cast<unsigned char>(line.front()))) line.erase(0, 1);
+        if (line.size() >= 2 && (line.front() == '"' || line.front() == '\'') && line.back() == line.front()) line = line.substr(1, line.size() - 2);
+        if (line.empty()) continue;
+        std::error_code ec;
+        auto path = std::filesystem::path(std::u8string(line.begin(), line.end()));
+        if (!path.is_absolute() || !std::filesystem::exists(path, ec)) return {};
+        out.push_back(line);
+    }
+    return out;
+}
+
+// Ctrl+V that the focused node and those around it left alone (wherever focus is in the window,
+// or nowhere), while this is shown: `onPaste` runs.
+inline void PasteShortcut(std::function<void()> onPaste, CallSite site = CallSite::current()) {
+    KompozableScope scope(site);
+    auto latest = remember([] { return std::make_shared<std::function<void()>>(); });
+    *latest = std::move(onPaste);
+    KompozHost* host = &kompoz::detail::Kompozer::require().host();
+    DisposableEffect(0, [host, latest]() -> std::function<void()> {
+        auto token = host->addKeyHandler([latest](const KeyEvent& e) {
+            if (e.type != KeyEventType::KeyDown || !e.isCtrlPressed() || e.isAltPressed() || e.key != Key::V) return false;
+            (*latest)();
+            return true;
+        });
+        return [token] {};
+    });
+}
+
 inline std::string callTypeLabel(const std::string& type) {
     if (type == "incoming") return tr("Gelen");
     if (type == "outgoing") return tr("Giden");
@@ -796,16 +837,18 @@ inline bool phonePreviewable(const std::string& name) {
 }
 
 // The folders from the storage's root to the one shown, for its path bar (the root named "Telefon").
-inline std::vector<PhoneEntry> phoneCrumbs(const PhoneDir& d) {
-    std::vector<PhoneEntry> out{PhoneEntry{.name = tr("Dahili depolama"), .path = d.root, .dir = true}};
+// (a computer's: its home folder, its paths a Windows one's with backslashes)
+inline std::vector<PhoneEntry> phoneCrumbs(const PhoneDir& d, bool computer = false) {
+    std::vector<PhoneEntry> out{PhoneEntry{.name = computer ? tr("Ev klasörü") : tr("Dahili depolama"), .path = d.root, .dir = true}};
     if (d.root.empty() || d.path.size() <= d.root.size() || d.path.compare(0, d.root.size(), d.root) != 0) return out;
     std::string at = d.root;
+    std::string separator = d.root.find('\\') != std::string::npos ? "\\" : "/";
     size_t i = d.root.size() + 1;
     while (i <= d.path.size()) {
-        size_t slash = d.path.find('/', i);
+        size_t slash = d.path.find_first_of("/\\", i);
         std::string name = d.path.substr(i, slash == std::string::npos ? std::string::npos : slash - i);
         if (!name.empty()) {
-            at += "/" + name;
+            at += separator + name;
             out.push_back(PhoneEntry{.name = name, .path = at, .dir = true});
         }
         if (slash == std::string::npos) break;

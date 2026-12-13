@@ -4,11 +4,18 @@
 
 #include "ui_common.hpp"
 
-// What the phone says instead of its files: no phone, or no permission there.
+// What a device says instead of its files: none online, no permission on a phone, or a computer
+// that doesn't share them.
 @Kompozable
 fun PhoneFilesProblem(error: String, onRetry: () -> Unit) {
     if (error == "no_phone") {
-        EmptyState(AppIcons.Smartphone, tr("Telefon bağlı değil"), tr("Eşleşmiş telefonunuz çevrimiçi olunca dosyaları burada görünür."))
+        EmptyState(AppIcons.Devices, tr("Bağlı cihaz yok"), tr("Eşleşmiş bir cihaz çevrimiçi olunca dosyaları burada görünür."))
+    } else if (error == "not_shared") {
+        Column(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            EmptyState(AppIcons.Computer, tr("Bu bilgisayar dosyalarını paylaşmıyor"),
+                       tr("O bilgisayarda AirLink'i açın, Ayarlar'da \"Dosyalarımı eşleşmiş cihazlarla paylaş\" anahtarını açın."))
+            TextButton(onClick = onRetry) { Text(tr("Yeniden dene")) }
+        }
     } else if (error == "no_permission") {
         Column(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             EmptyState(AppIcons.Folder, tr("Telefonda izin gerekiyor"),
@@ -23,14 +30,76 @@ fun PhoneFilesProblem(error: String, onRetry: () -> Unit) {
     }
 }
 
-// The phone's storage as a file manager: the path bar, the folder as a list or a grid; open a file
-// (fetched, then opened here), download, rename, delete, a new folder, uploads (picked or dropped).
+// Files and Gallery: a tab for each online paired device (phones first); the selected one's are shown.
+@Kompozable
+fun FileDeviceTabs(app: App) {
+    val devices = app.fileDevices()
+    val shown = app.filesPeer()
+    if (devices.isEmpty()) return
+    PrimaryScrollableTabRow(selectedTabIndex = devices.indexOfFirst { it.id == shown }.coerceAtLeast(0), modifier = Modifier.fillMaxWidth()) {
+        devices.forEach { d ->
+            LeadingIconTab(selected = d.id == shown, onClick = { app.setFilesPeer(d.id) },
+                           text = { Text(d.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                           icon = { Icon(AppIcons.forPlatform(d.platform), contentDescription = null) })
+        }
+    }
+}
+
 @Kompozable
 fun PhoneFilesScreen(app: App) {
+    Column(modifier = Modifier.fillMaxSize()) {
+        FileDeviceTabs(app)
+        Box(modifier = Modifier.fillMaxWidth().weight(1f)) { DeviceFiles(app) }
+    }
+}
+
+@Kompozable
+fun GalleryScreen(app: App) {
+    Column(modifier = Modifier.fillMaxSize()) {
+        FileDeviceTabs(app)
+        Box(modifier = Modifier.fillMaxWidth().weight(1f)) { DeviceGallery(app) }
+    }
+}
+
+// A device's files as a file manager (a phone's shared storage, a sharing computer's home folder):
+// the path bar, the folder as a list or a grid; open a file (fetched, then opened here), download,
+// rename, delete, a new folder, uploads (picked or dropped).
+@Kompozable
+fun DeviceFiles(app: App) {
     val cs = MaterialTheme.colorScheme
     val dir = app.phoneDir()
-    val phoneOnline = app.pairedPeers().any { it.online && it.platform == "android" }
-    LaunchedEffect(phoneOnline) { if (phoneOnline && (dir.path.isEmpty() || dir.error.isNotEmpty())) app.openPhoneDir(dir.path) }
+    val peer = app.filesPeer()
+    val phoneOnline = peer.isNotEmpty()
+    val isPhone = app.fileDevices().any { it.id == peer && it.platform == "android" }
+    val clip = app.deviceClip()
+    // This computer's clipboard: files copied (or cut) in its file manager, or copied paths, paste
+    // here too (as copies). Copied there after a copy here: that one is the paste.
+    val systemClip = clipboard()
+    val systemText = clipboardManager()
+    var copiedHere by remember { mutableStateOf(copiedPaths(systemClip, systemText.getText())) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(1500)
+            val now = copiedPaths(systemClip, systemText.getText())
+            if (now != copiedHere) {
+                copiedHere = now
+                if (now.isNotEmpty()) app.clearDeviceClip()
+            }
+        }
+    }
+    val pasteCount = if (clip.paths.isNotEmpty()) clip.paths.size else copiedHere.size
+    val paste = {
+        if (clip.paths.isNotEmpty()) app.pasteDeviceFiles()
+        else if (copiedHere.isNotEmpty()) app.uploadToPhone(copiedHere)
+    }
+    // Ctrl+V wherever focus is (the tabs, the list, nothing) while the folder is shown.
+    PasteShortcut {
+        if (dir.path.isNotEmpty()) {
+            val fresh = copiedPaths(systemClip, systemText.getText())
+            if (clip.paths.isEmpty() && fresh.isNotEmpty()) app.uploadToPhone(fresh) else paste()
+        }
+    }
+    LaunchedEffect(peer) { if (phoneOnline && (dir.path.isEmpty() || dir.error.isNotEmpty())) app.openPhoneDir(dir.path) }
     var grid by remember { mutableStateOf(false) }
     var hidden by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf(listOf<String>()) }
@@ -77,7 +146,7 @@ fun PhoneFilesScreen(app: App) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 // Where we are, from the storage's root.
                 Row(modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
-                    val crumbs = phoneCrumbs(dir)
+                    val crumbs = phoneCrumbs(dir, !isPhone)
                     crumbs.forEachIndexed { i, c ->
                         if (i > 0) Icon(Icons.Filled.KeyboardArrowRight, contentDescription = null, tint = cs.onSurfaceVariant)
                         TextButton(onClick = { app.openPhoneDir(c.path) }, enabled = i < crumbs.size - 1) { Text(c.name, maxLines = 1) }
@@ -86,12 +155,31 @@ fun PhoneFilesScreen(app: App) {
                 if (selected.isNotEmpty()) {
                     Text(trf("{} seçili", selected.size), style = MaterialTheme.typography.labelLarge, color = cs.primary)
                     IconButton(onClick = {
+                        app.copyDeviceFiles(selected.toList(), false)
+                        selected = listOf()
+                    }) { Icon(AppIcons.ContentCopy, contentDescription = tr("Kopyala")) }
+                    IconButton(onClick = {
+                        app.copyDeviceFiles(selected.toList(), true)
+                        selected = listOf()
+                    }) { Icon(AppIcons.ContentCut, contentDescription = tr("Kes")) }
+                    IconButton(onClick = {
                         app.downloadFromPhone(selected.toList(), false)
                         selected = listOf()
                     }) { Icon(AppIcons.Download, contentDescription = tr("İndir")) }
                     IconButton(onClick = { confirmDelete = selected.toList() }) { Icon(Icons.Filled.Delete, contentDescription = tr("Sil")) }
                     IconButton(onClick = { selected = listOf() }) { Icon(Icons.Filled.Close, contentDescription = tr("Seçimi kaldır")) }
                 } else {
+                    if (pasteCount > 0) {
+                        FilledTonalButton(onClick = paste, enabled = dir.path.isNotEmpty()) {
+                            Icon(AppIcons.ContentPaste, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(trf("Yapıştır ({})", pasteCount))
+                        }
+                        if (clip.paths.isNotEmpty()) {
+                            IconButton(onClick = { app.clearDeviceClip() }) { Icon(Icons.Filled.Close, contentDescription = tr("Panodan çıkar")) }
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                    }
                     FilledTonalButton(onClick = { app.pickAndUploadToPhone() }) {
                         Icon(AppIcons.Upload, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
@@ -101,9 +189,11 @@ fun PhoneFilesScreen(app: App) {
                         folderName = ""
                         newFolder = true
                     }) { Icon(AppIcons.CreateNewFolder, contentDescription = tr("Yeni klasör")) }
-                    IconButton(onClick = { pickSyncFolder.launch() }, enabled = dir.path.isNotEmpty() && !syncedHere) {
-                        Icon(AppIcons.Sync, contentDescription = if (syncedHere) tr("Bu klasör eşitleniyor") else tr("Bu klasörü bilgisayardaki bir klasörle eşitle"),
-                             tint = if (syncedHere) cs.primary else cs.onSurfaceVariant)
+                    if (isPhone) {
+                        IconButton(onClick = { pickSyncFolder.launch() }, enabled = dir.path.isNotEmpty() && !syncedHere) {
+                            Icon(AppIcons.Sync, contentDescription = if (syncedHere) tr("Bu klasör eşitleniyor") else tr("Bu klasörü bilgisayardaki bir klasörle eşitle"),
+                                 tint = if (syncedHere) cs.primary else cs.onSurfaceVariant)
+                        }
                     }
                     IconButton(onClick = { hidden = !hidden }) {
                         Icon(if (hidden) AppIcons.Visibility else AppIcons.VisibilityOff,
@@ -165,7 +255,7 @@ fun PhoneFilesScreen(app: App) {
         AlertDialog(
             onDismissRequest = { confirmDelete = listOf() },
             title = { Text(if (confirmDelete.size == 1) trf("{} silinsin mi?", fileName(confirmDelete.first())) else trf("{} öğe silinsin mi?", confirmDelete.size)) },
-            text = { Text(tr("Telefondan kalıcı olarak silinir; çöp kutusuna gitmez.")) },
+            text = { Text(tr("Kalıcı olarak silinir; çöp kutusuna gitmez.")) },
             confirmButton = {
                 TextButton(onClick = {
                     app.deletePhoneFiles(confirmDelete)
@@ -261,6 +351,18 @@ fun PhoneEntryMenu(app: App, e: PhoneEntry, onDelete: () -> Unit) {
                                  app.downloadFromPhone(listOf(e.path), false)
                              },
                              leadingIcon = { Icon(AppIcons.Download, contentDescription = null) })
+            DropdownMenuItem(text = { Text(tr("Kopyala")) },
+                             onClick = {
+                                 menu = false
+                                 app.copyDeviceFiles(listOf(e.path), false)
+                             },
+                             leadingIcon = { Icon(AppIcons.ContentCopy, contentDescription = null) })
+            DropdownMenuItem(text = { Text(tr("Kes")) },
+                             onClick = {
+                                 menu = false
+                                 app.copyDeviceFiles(listOf(e.path), true)
+                             },
+                             leadingIcon = { Icon(AppIcons.ContentCut, contentDescription = null) })
             DropdownMenuItem(text = { Text(tr("Yeniden adlandır")) },
                              onClick = {
                                  menu = false
@@ -301,15 +403,17 @@ fun PhoneEntryMenu(app: App, e: PhoneEntry, onDelete: () -> Unit) {
 
 // The phone's photos and videos, newest first, as a grid of small pictures; a click fetches one and
 // opens it here, the boxes choose several to download.
+// A device's photos and videos (a phone's gallery, a sharing computer's pictures and videos folders).
 @Kompozable
-fun GalleryScreen(app: App) {
+fun DeviceGallery(app: App) {
     val cs = MaterialTheme.colorScheme
-    val phoneOnline = app.pairedPeers().any { it.online && it.platform == "android" }
+    val peer = app.filesPeer()
+    val phoneOnline = peer.isNotEmpty()
     val items = app.galleryItems()
     val total = app.galleryTotal()
     val error = app.galleryError()
     var selected by remember { mutableStateOf(listOf<Long>()) }
-    LaunchedEffect(phoneOnline) { if (phoneOnline && (items.isEmpty() || error.isNotEmpty())) app.loadGallery(false) }
+    LaunchedEffect(peer) { if (phoneOnline && (items.isEmpty() || error.isNotEmpty())) app.loadGallery(false) }
     if (!phoneOnline) {
         PhoneFilesProblem("no_phone", onRetry = {})
         return
@@ -340,7 +444,7 @@ fun GalleryScreen(app: App) {
         }
         if (app.galleryLoading() && items.isEmpty()) LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp))
         if (!app.galleryLoading() && total == 0) {
-            EmptyState(AppIcons.PhotoLibrary, tr("Galeri boş"), tr("Telefondaki fotoğraf ve videolar burada görünür."))
+            EmptyState(AppIcons.PhotoLibrary, tr("Galeri boş"), tr("Cihazdaki fotoğraf ve videolar burada görünür."))
         }
         val state = rememberLazyGridState()
         // Near the end: the next page.

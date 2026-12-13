@@ -42,6 +42,25 @@ fun ClipboardAutoSendCard(app: App) {
     }
 }
 
+// A computer: its home folder, pictures and videos open to its paired devices (their Files and Gallery).
+@Kompozable
+fun ShareFilesCard(app: App) {
+    val cs = MaterialTheme.colorScheme
+    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+        Row(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(AppIcons.Folder, contentDescription = null, tint = cs.primary)
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(tr("Dosyalarımı eşleşmiş cihazlarla paylaş"), style = MaterialTheme.typography.titleMedium)
+                Text(tr("Açıkken eşleşmiş cihazlar bu bilgisayarın ev klasörünü Dosyalar'da, resim ve video klasörlerini Galeri'de görür; dosya alabilir, yükleyebilir, silebilir."),
+                     style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Switch(checked = app.shareFiles(), onCheckedChange = { app.setShareFiles(it) })
+        }
+    }
+}
+
 // A computer: notifications of a paired phone's low (20%, 10%) or full battery.
 @Kompozable
 fun BatteryAlertsCard(app: App) {
@@ -306,6 +325,7 @@ fun SettingsScreen(app: App) {
         item { SectionTitle(tr("Genel")) }
         item { LanguageCard() }
         item { ClipboardAutoSendCard(app) }
+        if (isDesktop()) item { ShareFilesCard(app) }
         item { UpdatesCard() }
         if (canStartAtLogin()) item { StartAtLoginCard() }
         if (permissions) {

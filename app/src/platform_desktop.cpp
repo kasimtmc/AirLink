@@ -789,7 +789,44 @@ void nodeStarted(void*) {}
 void setPeerAliases(const std::map<std::string, std::string>&) {}
 bool filesAccessGranted() { return false; }
 void requestFilesAccess() {}
-std::string storageRoot() { return {}; }
+// A computer: its home folder, what paired devices may browse (when the user shares it).
+std::string storageRoot() {
+#if defined(_WIN32)
+    const wchar_t* home = _wgetenv(L"USERPROFILE");
+    if (!home) return {};
+    auto text = std::filesystem::path(home).u8string();
+    return std::string(text.begin(), text.end());
+#else
+    const char* home = std::getenv("HOME");
+    return home ? home : "";
+#endif
+}
+
+// A computer: its pictures and videos folders (a gallery for paired devices).
+std::vector<std::string> mediaFolders() {
+    std::vector<std::string> out;
+    std::string home = storageRoot();
+    if (home.empty()) return out;
+#if defined(__linux__)
+    for (const char* key : {"XDG_PICTURES_DIR=", "XDG_VIDEOS_DIR="}) {
+        std::string found = home + (std::string_view(key).starts_with("XDG_PICTURES") ? "/Pictures" : "/Videos");
+        std::ifstream dirs(std::filesystem::path(home) / ".config/user-dirs.dirs");
+        std::string line;
+        while (std::getline(dirs, line)) {
+            if (!line.starts_with(key)) continue;
+            std::string value = line.substr(std::string_view(key).size());
+            if (value.size() >= 2 && value.front() == '"') value = value.substr(1, value.size() - 2);
+            if (value.starts_with("$HOME")) value = home + value.substr(5);
+            if (value != home && value != home + "/") found = value;
+        }
+        out.push_back(found);
+    }
+#else
+    out.push_back(home + "\\Pictures");
+    out.push_back(home + "\\Videos");
+#endif
+    return out;
+}
 void setLandscape(bool) {}
 void startMotion(const std::string&) {}
 void stopMotion() {}

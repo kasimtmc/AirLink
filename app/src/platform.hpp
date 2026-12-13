@@ -120,7 +120,9 @@ bool gamepadRuleCurrent();
 // A phone: paired computers may use its shared storage (all files access); the storage's root.
 bool filesAccessGranted();
 void requestFilesAccess();
-std::string storageRoot();
+std::string storageRoot();  // (a computer: its home folder)
+// A computer: its pictures and videos folders, the gallery it shows paired devices.
+std::vector<std::string> mediaFolders();
 // A phone as a gamepad: held sideways, its motion sent to `peerId` (gamepad.motion), and the
 // game's rumble felt (0–255 each; both 0: stops).
 void setLandscape(bool on);
