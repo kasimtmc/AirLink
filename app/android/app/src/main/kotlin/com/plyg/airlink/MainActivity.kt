@@ -58,6 +58,11 @@ class MainActivity : KompozActivity() {
 
     private fun shared(intent: Intent?) {
         if (intent == null) return
+        if (intent.action == Intent.ACTION_VIEW && intent.data?.scheme == "airlink") {
+            nativePairLink(intent.data.toString())
+            setIntent(Intent(this, MainActivity::class.java))
+            return
+        }
         val uris = when (intent.action) {
             Intent.ACTION_SEND -> listOfNotNull(intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM))
             Intent.ACTION_SEND_MULTIPLE -> intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM).orEmpty()
@@ -172,6 +177,26 @@ class MainActivity : KompozActivity() {
         @JvmStatic fun setStartAtBoot(on: Boolean) {
             val context = AirLinkService.appContext ?: currentActivity ?: return
             BootReceiver.setEnabled(context, on)
+        }
+        /** For a computer's pairing QR code: the phone's QR reader (Xiaomi's Tarayıcı, Google Lens),
+         *  else its camera, whose QR reading opens the airlink:// link. */
+        @JvmStatic fun openQrScanner() {
+            val activity = currentActivity ?: return
+            activity.runOnUiThread {
+                val pm = activity.packageManager
+                val intents = listOfNotNull(
+                    pm.getLaunchIntentForPackage("com.xiaomi.scanner"),
+                    pm.getLaunchIntentForPackage("com.google.ar.lens"),
+                    Intent(android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA),
+                )
+                for (intent in intents) {
+                    try {
+                        activity.startActivity(intent)
+                        return@runOnUiThread
+                    } catch (_: Exception) {
+                    }
+                }
+            }
         }
         @JvmStatic fun batteryRestricted(): Boolean =
             AirLinkService.appContext?.let(BootReceiver::batteryRestricted) == true
@@ -487,6 +512,7 @@ class MainActivity : KompozActivity() {
         /** Files shared with AirLink (from ShareReceiverActivity): the share dialog offers them. */
         @JvmStatic fun shareStaged(paths: Array<String>) = nativeShared(paths)
         @JvmStatic private external fun nativeShared(paths: Array<String>)
+        @JvmStatic private external fun nativePairLink(link: String)
         @JvmStatic private external fun nativePump()
         @JvmStatic private external fun nativeAdbPair(code: String)
         @JvmStatic private external fun nativeStartHelper(command: String)

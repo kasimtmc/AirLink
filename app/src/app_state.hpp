@@ -499,6 +499,9 @@ public:
     // ---- Actions ----
     void pair(const std::string& peerId) const;
     void pairAddress(const std::string& address) const;
+    // The pairing QR code's link: `airlink://pair?a=<address:port>&n=<name>` ("" without an address).
+    std::string pairLink() const;
+    void openQrScanner() const;
     void confirmOutgoing(bool accept) const;
     void respond(uint64_t requestId, bool accept) const;
     void pickAndSend(const std::string& peerId) const;

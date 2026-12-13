@@ -92,6 +92,14 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- A computer's pairing QR code (airlink://pair?a=<address:port>&n=<name>), opened from
+                 the camera's QR reader: AirLink pairs with it. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="airlink" android:host="pair" />
+            </intent-filter>
         </activity>
 
         <!-- "Share > AirLink" from other apps: files go to a device the user picks (MainActivity's

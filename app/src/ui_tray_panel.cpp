@@ -88,6 +88,11 @@ fun TrayPanel(app: App, onOpenApp: () -> Unit) {
                 TextButton(onClick = { exitApplication() }) { Text(tr("Çık")) }
             }
         }
+        // A file offer (or a pairing) waiting: answered here too.
+        val asked = app.prompt()
+        if (asked != null) {
+            item { TrayPrompt(app, asked!!) }
+        }
         // A newer AirLink: said here too, with its button.
         val update = updatesState().info()
         if (update.status == "available" || update.status == "downloading" || update.status == "installing") {
@@ -479,6 +484,33 @@ fun TrayCallPreview() {
 @Kompozable
 fun TrayPanelPreview() {
     MaterialTheme { TrayPanel(appState(), onOpenApp = {}) }
+}
+
+// What a device asks: its files (or pairing code) and the answer's buttons.
+@Kompozable
+fun TrayPrompt(app: App, prompt: Prompt) {
+    val cs = MaterialTheme.colorScheme
+    Column(modifier = Modifier.fillMaxWidth().background(cs.secondaryContainer, RoundedCornerShape(12.dp)).padding(start = 12.dp, top = 10.dp, end = 4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(if (prompt.isPairing) AppIcons.Link else AppIcons.Download, contentDescription = null, tint = cs.onSecondaryContainer)
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(if (prompt.isPairing) trf("{} eşleşmek istiyor", prompt.peerName) else trf("{} dosya göndermek istiyor", prompt.peerName),
+                 style = MaterialTheme.typography.titleSmall, color = cs.onSecondaryContainer, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (prompt.isPairing) {
+            Text(trf("Kod: {}", spacedCode(prompt.code)), style = MaterialTheme.typography.bodyMedium, color = cs.onSecondaryContainer,
+                 modifier = Modifier.padding(top = 4.dp))
+        } else {
+            Text(if (prompt.files.size == 1) "${prompt.files[0].path}  ·  ${humanSize(prompt.totalSize)}"
+                 else trf("{} dosya, toplam {}", prompt.files.size, humanSize(prompt.totalSize)),
+                 style = MaterialTheme.typography.bodySmall, color = cs.onSecondaryContainer, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                 modifier = Modifier.padding(top = 4.dp))
+        }
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            TextButton(onClick = { app.respond(prompt.requestId, false) }) { Text(tr("Reddet")) }
+            TextButton(onClick = { app.respond(prompt.requestId, true) }) { Text(if (prompt.isPairing) tr("Kodlar aynı") else tr("Kabul et")) }
+        }
+    }
 }
 
 @Kompozable

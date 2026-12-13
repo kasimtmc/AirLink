@@ -28,6 +28,8 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
+#include <winsock2.h>  // (before windows.h)
+#include <ws2tcpip.h>
 #include <windows.h>
 #include <appmodel.h>
 #include <objbase.h>
@@ -39,6 +41,8 @@
 #if defined(__linux__)
 #include <spawn.h>
 #include <sys/socket.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
 #include <sys/wait.h>
 #include <sys/stat.h>
 #include <sys/un.h>
@@ -1168,6 +1172,52 @@ std::string setShortcutKeys(const std::string& id, const std::string& keys) {
 #endif
 }
 
+std::string localAddress() {
+    // A UDP socket "connected" to an outside address sends nothing, but takes the address the
+    // system would send from: this computer's on the network it is on.
+#if defined(_WIN32)
+    WSADATA wsa;
+    if (WSAStartup(MAKEWORD(2, 2), &wsa) != 0) return {};
+    SOCKET s = socket(AF_INET, SOCK_DGRAM, 0);
+    std::string result;
+    if (s != INVALID_SOCKET) {
+        sockaddr_in to{};
+        to.sin_family = AF_INET;
+        to.sin_port = htons(53);
+        inet_pton(AF_INET, "192.0.2.1", &to.sin_addr);
+        sockaddr_in me{};
+        int len = sizeof(me);
+        char text[INET_ADDRSTRLEN] = {};
+        if (connect(s, reinterpret_cast<sockaddr*>(&to), sizeof(to)) == 0 && getsockname(s, reinterpret_cast<sockaddr*>(&me), &len) == 0 &&
+            inet_ntop(AF_INET, &me.sin_addr, text, sizeof(text)))
+            result = text;
+        closesocket(s);
+    }
+    WSACleanup();
+    return result;
+#elif defined(__linux__)
+    int s = socket(AF_INET, SOCK_DGRAM, 0);
+    if (s < 0) return {};
+    std::string result;
+    sockaddr_in to{};
+    to.sin_family = AF_INET;
+    to.sin_port = htons(53);
+    inet_pton(AF_INET, "192.0.2.1", &to.sin_addr);
+    sockaddr_in me{};
+    socklen_t len = sizeof(me);
+    char text[INET_ADDRSTRLEN] = {};
+    if (connect(s, reinterpret_cast<sockaddr*>(&to), sizeof(to)) == 0 && getsockname(s, reinterpret_cast<sockaddr*>(&me), &len) == 0 &&
+        inet_ntop(AF_INET, &me.sin_addr, text, sizeof(text)))
+        result = text;
+    close(s);
+    return result;
+#else
+    return {};
+#endif
+}
+
+std::vector<std::string> takePairLinks() { return {}; }
+
 std::vector<std::string> takePasteRequests() {
     std::lock_guard lock(shareMutex);
     return std::exchange(pasteRequests, {});
@@ -1451,6 +1501,7 @@ void openBackgroundAutostartSettings() {}
 
 void stopPhoneScreenForPeer(const std::string&) {}
 void setPauseScreenAudioDuringMusic(bool) {}
+void openQrScanner() {}
 void setScreenShareAudio(bool) {}
 void chooseMediaAudioPlayers() {}
 void chooseMediaAudioPlayers(const std::string&) {}
@@ -1562,11 +1613,14 @@ bool clipboardMarkedSensitive() {
 #endif
 }
 
-void askSendPassword(std::function<void(bool)> answer) {
 #if defined(__linux__)
+namespace {
+// A notification with two buttons (notify-send waits and prints the one pressed): `answer(true)`
+// for "yes", `answer(false)` for "no"; nothing when it is closed. On a thread of its own.
+void askInNotification(const std::string& title, const std::string& text, const std::string& yes, const std::string& no,
+                       std::function<void(bool)> answer) {
     std::vector<std::string> argv = {"notify-send", "--app-name=AirLink", "--icon=airlink", "--urgency=normal",
-                                     "--action=send=" + tr("Gönder"), "--action=skip=" + tr("Gönderme"),
-                                     tr("Panoda şifre var"), tr("Güvenilir cihazlarınıza gönderilsin mi?")};
+                                     "--action=yes=" + yes, "--action=no=" + no, title, text};
     std::thread([answer = std::move(answer), argv]() mutable {
         std::vector<char*> args;
         for (auto& a : argv) args.push_back(a.data());
@@ -1587,11 +1641,31 @@ void askSendPassword(std::function<void(bool)> answer) {
         while ((n = read(out[0], buf, sizeof buf)) > 0) chosen.append(buf, size_t(n));
         close(out[0]);
         if (spawned) waitpid(pid, nullptr, 0);
-        if (chosen.starts_with("send")) answer(true);
-        else if (chosen.starts_with("skip")) answer(false);
+        if (chosen.starts_with("yes")) answer(true);
+        else if (chosen.starts_with("no")) answer(false);
     }).detach();
+}
+}  // namespace
+#endif
+
+void askSendPassword(std::function<void(bool)> answer) {
+#if defined(__linux__)
+    askInNotification(tr("Panoda şifre var"), tr("Güvenilir cihazlarınıza gönderilsin mi?"), tr("Gönder"), tr("Gönderme"), std::move(answer));
 #else
     (void)answer;  // the app's own dialog asks
+#endif
+}
+
+void askFileOffer(const std::string& title, const std::string& text, std::function<void(bool)> answer) {
+#if defined(__linux__)
+    askInNotification(title, text, tr("Kabul et"), tr("Reddet"), std::move(answer));
+#elif defined(_WIN32)
+    // (the tray icon's notifications have no buttons: answered in the panel or the window)
+    (void)answer;
+    std::lock_guard lock(trayNotificationsMutex);
+    trayNotifications.emplace_back(title, text + "\n" + tr("Kabul etmek için AirLink simgesine tıklayın."));
+#else
+    (void)title, (void)text, (void)answer;
 #endif
 }
 

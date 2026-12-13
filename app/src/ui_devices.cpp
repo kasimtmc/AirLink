@@ -2,6 +2,7 @@
 // The @Kompozable functions are Kotlin, turned into C++ by kompozc (one module with ui.cpp and
 // the other ui_*.cpp files); the helpers they share are in ui_common.hpp.
 
+#include "qr.hpp"
 #include "ui_common.hpp"
 
 // Files handed to AirLink from outside (a file manager's "Send with AirLink", Android's share
@@ -660,6 +661,52 @@ fun IncomingPrompt(app: App) {
                 confirmButton = { TextButton(onClick = { app.respond(prompt.requestId, true) }) { Text(tr("Kabul et")) } },
                 dismissButton = { TextButton(onClick = { app.respond(prompt.requestId, false) }) { Text(tr("Reddet")) } },
             )
+        }
+    }
+}
+
+// The pairing QR code: the phone's camera reads it and opens AirLink, which pairs with this
+// computer (the code then compared on both, as for any pairing). Closes as a pairing starts.
+@Kompozable
+fun PairQrDialog(app: App, onDismiss: () -> Unit) {
+    val link = remember { app.pairLink() }
+    val asked = app.prompt()
+    LaunchedEffect(asked != null) {
+        if (asked != null) onDismiss()
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(AppIcons.QrCode, contentDescription = null) },
+        title = { Text(tr("QR koduyla eşleştir")) },
+        text = {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                if (link.isEmpty()) {
+                    Text(tr("Bu bilgisayar bir ağa bağlı değil."))
+                } else {
+                    QrCodeImage(link, 240)
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(tr("Telefonun kamerasıyla bu kodu okutun; AirLink açılıp bu bilgisayarla eşleşir. İki cihazda da aynı kodu onaylayın."),
+                         style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(tr("Kapat")) } },
+    )
+}
+
+// A QR code, dark on white with its quiet zone, `side` dp square. (Kompoz's own, when it has one:
+// rememberQrCodePainter.)
+@Kompozable
+fun QrCodeImage(text: String, side: Int) {
+    val code = remember(text) { qrCode(text) }
+    Canvas(modifier = Modifier.size(side.dp).background(Color.White)) {
+        if (code.size > 0) {
+            val cell = size.width / (code.size + 8)
+            for (y in 0 until code.size) {
+                for (x in 0 until code.size) {
+                    if (code.at(x, y)) drawRect(Color.Black, topLeft = Offset((x + 4) * cell, (y + 4) * cell), size = Size(cell + 0.5f, cell + 0.5f))
+                }
+            }
         }
     }
 }

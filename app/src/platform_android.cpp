@@ -124,6 +124,14 @@ void handleLaunch(int, char**) {}  // Android: shares come as intents (MainActiv
 std::optional<std::pair<int, int>> takePanelRequest() { return std::nullopt; }
 std::vector<std::pair<std::string, std::string>> takePhoneAppRequests() { return {}; }
 std::vector<std::string> takePasteRequests() { return {}; }
+std::string localAddress() { return {}; }
+
+std::mutex pairLinksMutex;
+std::vector<std::string> pairLinks;
+std::vector<std::string> takePairLinks() {
+    std::lock_guard lock(pairLinksMutex);
+    return std::exchange(pairLinks, {});
+}
 void waitKeysReleased() {}
 bool setClipboardNow(const std::string&, bool) { return false; }
 std::vector<std::string> clipboardFiles() { return {}; }
@@ -361,6 +369,14 @@ void setPauseScreenAudioDuringMusic(bool enabled) {
     if (e->ExceptionCheck()) e->ExceptionClear();
 }
 
+void openQrScanner() {
+    JNIEnv* e = env();
+    if (!e || !activityClass) return;
+    jmethodID method = e->GetStaticMethodID(activityClass, "openQrScanner", "()V");
+    if (method) e->CallStaticVoidMethod(activityClass, method);
+    if (e->ExceptionCheck()) e->ExceptionClear();
+}
+
 void setScreenShareAudio(bool enabled) {
     JNIEnv* e = env();
     if (!e || !activityClass) return;
@@ -549,6 +565,8 @@ void askSendPassword(std::function<void(bool)>) {
     if (method) e->CallStaticVoidMethod(activityClass, method);
     if (e->ExceptionCheck()) e->ExceptionClear();
 }
+
+void askFileOffer(const std::string&, const std::string&, std::function<void(bool)>) {}  // (AirLinkService's notification)
 
 void passwordAnswered() {
     JNIEnv* e = env();
@@ -978,6 +996,17 @@ std::vector<std::string> pathsOf(JNIEnv* e, jobjectArray paths) {
     return list;
 }
 }  // namespace
+
+// An `airlink://pair?…` link opened (a computer's pairing QR code, read by the phone's camera).
+extern "C" JNIEXPORT void JNICALL Java_com_plyg_airlink_MainActivity_nativePairLink(JNIEnv* e, jclass, jstring link) {
+    const char* text = e->GetStringUTFChars(link, nullptr);
+    if (!text) return;
+    {
+        std::lock_guard lock(airlink::platform::pairLinksMutex);
+        airlink::platform::pairLinks.emplace_back(text);
+    }
+    e->ReleaseStringUTFChars(link, text);
+}
 
 extern "C" JNIEXPORT void JNICALL Java_com_plyg_airlink_MainActivity_nativeShared(JNIEnv* e, jclass, jobjectArray paths) {
     std::vector<std::string> list = pathsOf(e, paths);

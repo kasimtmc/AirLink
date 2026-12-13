@@ -230,6 +230,7 @@ fun Home() {
     val cloudIndex = if (tab >= TAB_CLOUD) tab - TAB_CLOUD else -1
     val activeCall = app.activeCall()
     var minimizedCall by remember { mutableStateOf(0L) }
+    var pairQr by remember { mutableStateOf(false) }
     val callOpen = activeCall != null && isDesktop() && minimizedCall != activeCall!!.since
     // (a phone's screen opens in a window of its own on a computer: PhoneScreenWindow)
     val fullView = app.ready() && (app.desktopPeer().isNotEmpty() || (!isDesktop() && app.screenPeer().isNotEmpty()) || callOpen ||
@@ -286,6 +287,13 @@ fun Home() {
                 if (!callOpen && !(app.ready() && !isDesktop() && app.remotePeer().isNotEmpty())) TopAppBar(
                     title = { Text(if (cloudIndex >= 0) cloudTitle(cloudAccounts[cloudIndex]) else tabTitle(tab)) },
                     actions = {
+                        if (tab == TAB_DEVICES && app.ready()) {
+                            Tip(tr("QR koduyla eşleştir")) {
+                                IconButton(onClick = { if (isDesktop()) pairQr = true else app.openQrScanner() }) {
+                                    Icon(AppIcons.QrCode, contentDescription = tr("QR koduyla eşleştir"))
+                                }
+                            }
+                        }
                         if (tab == TAB_TRANSFERS && app.fileHistory().isNotEmpty()) {
                             TextButton(onClick = { app.clearFileHistory() }) { Text(tr("Geçmişi temizle")) }
                         }
@@ -297,6 +305,7 @@ fun Home() {
             },
             snackbarHost = { SnackbarHost(snackbar) },
         ) { padding ->
+            if (pairQr) PairQrDialog(app, onDismiss = { pairQr = false })
             Column(modifier = Modifier.fillMaxSize().padding(padding)) {
                 if (activeCall != null && isDesktop() && !callOpen) ActiveCallBar(app, activeCall!!, onOpen = { minimizedCall = 0L })
                 if (app.desktopViewer().isNotEmpty()) DesktopShareBar(app)

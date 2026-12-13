@@ -116,6 +116,15 @@ void askSendPassword(std::function<void(bool)> answer);
 // The clipboard's source marked it a password, as the platform tells it besides Kompoz's metadata
 // (Windows: ExcludeClipboardContentFromMonitorProcessing; Android: EXTRA_IS_SENSITIVE).
 bool clipboardMarkedSensitive();
+// This computer's address on its network (the one its traffic leaves from; "" without one), for
+// the pairing QR code.
+std::string localAddress();
+// `airlink://pair?…` links opened on this phone (its camera's QR reader), since the last call.
+std::vector<std::string> takePairLinks();
+// A file offer to accept or reject, asked in a notification too (Linux: Kabul et / Reddet buttons;
+// Windows: the tray icon's notification, answered in the panel; Android asks in its own, through
+// the prompt listener). `answer` runs on any thread, maybe never.
+void askFileOffer(const std::string& title, const std::string& text, std::function<void(bool)> answer);
 // The password question was answered (in the app): its notification goes (Android).
 void passwordAnswered();
 // The app's window has the focus (desktops): no notifications then.
@@ -243,6 +252,8 @@ std::vector<uint8_t> takeDesktopAudio();
 bool desktopAudioCaptureFailed();
 void stopPhoneScreenForPeer(const std::string& peerId);
 void setPauseScreenAudioDuringMusic(bool enabled);
+// Android: the phone's QR reader (or its camera), for a computer's pairing QR code.
+void openQrScanner();
 void setScreenShareAudio(bool enabled);
 void chooseMediaAudioPlayers();
 void chooseMediaAudioPlayers(const std::string& peerId);  // that computer's own choice

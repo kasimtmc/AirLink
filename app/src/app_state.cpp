@@ -517,7 +517,7 @@ struct App::Impl {
             if (uploadExpected(it->from, it->tops)) {
                 if (node) airlink_respond(node, it->prompt.requestId, true);
             } else if (now >= it->until) {
-                prompts.update([&](std::vector<Prompt>& list) { list.push_back(it->prompt); });
+                askOffer(it->prompt);
             } else {
                 ++it;
                 continue;
@@ -2135,6 +2135,28 @@ struct App::Impl {
         recentErrorUntilTick = ticks + 600;  // 30 seconds at the 50 ms pump interval
     }
 
+    // A file offer to answer: in the app (its dialog, the tray panel) and a notification of the
+    // system's (whose answer comes back on its own thread: done in pump).
+    static std::mutex& offerAnswersMutex() {
+        static std::mutex m;
+        return m;
+    }
+    static std::vector<std::pair<uint64_t, bool>>& offerAnswers() {  // (under offerAnswersMutex)
+        static std::vector<std::pair<uint64_t, bool>> list;
+        return list;
+    }
+    void askOffer(Prompt p) {
+        uint64_t id = p.requestId;
+        std::string title = trf("{} dosya göndermek istiyor", p.peerName);
+        std::string text = p.files.size() == 1 ? p.files[0].path + " · " + humanSize(p.totalSize)
+                                               : trf("{} dosya, toplam {}", p.files.size(), humanSize(p.totalSize));
+        prompts.update([&](std::vector<Prompt>& list) { list.push_back(std::move(p)); });
+        platform::askFileOffer(title, text, [id](bool accept) {
+            std::lock_guard lock(offerAnswersMutex());
+            offerAnswers().emplace_back(id, accept);
+        });
+    }
+
     void removePrompt(uint64_t requestId) {
         prompts.update([&](std::vector<Prompt>& list) {
             std::erase_if(list, [&](const Prompt& p) { return p.requestId == requestId; });
@@ -2186,7 +2208,7 @@ struct App::Impl {
             for (const auto& f : e["files"].array()) p.files.push_back({f["path"].str(), f["size"].i64()});
             bool paired = std::any_of(peers.peek().begin(), peers.peek().end(), [&](const Peer& q) { return q.id == from && q.paired; });
             if (paired && !tops.empty()) heldOffers.push_back(HeldOffer{.from = from, .tops = tops, .until = nowMillis() + 3000, .prompt = std::move(p)});
-            else prompts.update([&](std::vector<Prompt>& list) { list.push_back(std::move(p)); });
+            else askOffer(std::move(p));
         } else if (kind == "request_answered") {
             removePrompt(e["request_id"].u64());  // answered elsewhere (a notification's button)
         } else if (kind == "request_cancelled") {
@@ -3049,6 +3071,27 @@ void App::pump() const {
             if (!s.pasteRemoteClip()) ++s.pasteTextAsked;
         }
         else s.pasteHere(dir);
+    }
+    // A computer's pairing QR code read on this phone: paired by its address (the code compared
+    // on both, as for any pairing).
+    if (s.node && s.ready.peek())
+        for (const auto& link : platform::takePairLinks()) {
+            auto at = link.find("a=");
+            if (link.rfind("airlink://pair?", 0) != 0 || at == std::string::npos) continue;
+            std::string address = link.substr(at + 2, link.find('&', at) == std::string::npos ? std::string::npos : link.find('&', at) - at - 2);
+            if (!address.empty()) s.track(airlink_start_pairing_address(s.node, address.c_str()), OpKind::StartPairing);
+        }
+    {  // (a notification's Kabul et / Reddet; an offer answered meanwhile, or cancelled, is gone)
+        std::vector<std::pair<uint64_t, bool>> answers;
+        {
+            std::lock_guard lock(Impl::offerAnswersMutex());
+            answers = std::exchange(Impl::offerAnswers(), {});
+        }
+        for (auto [id, accept] : answers)
+            if (std::any_of(s.prompts.peek().begin(), s.prompts.peek().end(), [&](const Prompt& p) { return p.requestId == id; })) {
+                if (s.node) airlink_respond(s.node, id, accept);
+                s.removePrompt(id);
+            }
     }
     {
         std::lock_guard lock(s.pasteMutex);
@@ -4128,6 +4171,24 @@ void App::setTrusted(const std::string& peerId, bool on) const {
 
 void App::pair(const std::string& peerId) const {
     impl_->track(airlink_start_pairing(impl_->node, peerId.c_str()), OpKind::StartPairing);
+}
+
+void App::openQrScanner() const { platform::openQrScanner(); }
+
+std::string App::pairLink() const {
+    std::string address = platform::localAddress();
+    DeviceInfo me = impl_->me.peek();
+    if (address.empty() || me.port == 0) return {};
+    std::string name;
+    for (unsigned char c : me.name) {
+        if (std::isalnum(c) || c == '-' || c == '.' || c == '_' || c == '~') name += char(c);
+        else {
+            char hex[4];
+            std::snprintf(hex, sizeof hex, "%%%02X", c);
+            name += hex;
+        }
+    }
+    return "airlink://pair?a=" + address + ":" + std::to_string(me.port) + "&n=" + name;
 }
 
 void App::pairAddress(const std::string& address) const {
