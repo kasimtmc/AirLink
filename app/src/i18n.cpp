@@ -355,6 +355,7 @@ const std::unordered_map<std::string_view, std::string_view>& table() {
         {"OneDrive, Dropbox ve Google Drive hesaplarınızı bağlayın; her hesap kendi sekmesinde açılır. Giriş tarayıcıda yapılır, oturum sistemin anahtar zincirinde saklanır.",
          "Connect your OneDrive, Dropbox and Google Drive accounts; each opens in its own tab. You sign in in your browser, and the sign-in is kept in the system keyring."},
         {"{}: tarayıcıda giriş bekleniyor…", "{}: waiting for sign-in in the browser…"},
+        {"Google, AirLink'in Google Drive erişimini inceliyor; bu sürede yeni hesap bağlanamaz. İnceleme bitince geri gelecek.", "Google is reviewing AirLink's access to Google Drive; no new account can be connected until then. It will be back once the review is done."},
         {"Vazgeç", "Cancel"},
         {"Hesap kaldırılsın mı?", "Remove the account?"},
         {"AirLink bu hesabın oturumunu bu bilgisayardan siler. Sürücüdeki dosyalarınız olduğu gibi kalır.",
