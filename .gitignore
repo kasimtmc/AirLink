@@ -17,4 +17,5 @@ app/build-*/
 # (notes, status) are published.
 /docs/*
 !/docs/protocol.md
+!/docs/desktop-api.md
 !/docs/releases/

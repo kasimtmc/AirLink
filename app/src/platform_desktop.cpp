@@ -548,6 +548,7 @@ void handleLaunch(int argc, char** argv) {
         std::exit(0);
     }
     serve();
+    serveApi();  // (plyGround's apps: docs/desktop-api.md)
     recordLauncher();
     if (startAtLogin()) setStartAtLogin(true);  // (kept pointing at this binary)
     if (panel) deliverPanel(*panel);
@@ -804,6 +805,7 @@ void handleLaunch(int argc, char** argv) {
     }
     if (another) std::exit(0);  // it never answered; don't run the same identity twice
     serve();
+    serveApi();  // (plyGround's apps: docs/desktop-api.md)
     registerShell();
     registerShellPackage();
     startHotkeys();  // (the app sets their keys: setShortcutKeys)
@@ -1359,14 +1361,16 @@ std::string storageRoot() {
 #endif
 }
 
-// A computer: its pictures and videos folders (a gallery for paired devices).
-std::vector<std::string> mediaFolders() {
+// A computer: its pictures and videos folders (a gallery for paired devices), or its music folder.
+std::vector<std::string> mediaFolders(bool music) {
     std::vector<std::string> out;
     std::string home = storageRoot();
     if (home.empty()) return out;
 #if defined(__linux__)
-    for (const char* key : {"XDG_PICTURES_DIR=", "XDG_VIDEOS_DIR="}) {
-        std::string found = home + (std::string_view(key).starts_with("XDG_PICTURES") ? "/Pictures" : "/Videos");
+    std::vector<const char*> keys = music ? std::vector<const char*>{"XDG_MUSIC_DIR="} : std::vector<const char*>{"XDG_PICTURES_DIR=", "XDG_VIDEOS_DIR="};
+    for (const char* key : keys) {
+        std::string_view k(key);
+        std::string found = home + (k.starts_with("XDG_PICTURES") ? "/Pictures" : k.starts_with("XDG_MUSIC") ? "/Music" : "/Videos");
         std::ifstream dirs(std::filesystem::path(home) / ".config/user-dirs.dirs");
         std::string line;
         while (std::getline(dirs, line)) {
@@ -1379,8 +1383,8 @@ std::vector<std::string> mediaFolders() {
         out.push_back(found);
     }
 #else
-    out.push_back(home + "\\Pictures");
-    out.push_back(home + "\\Videos");
+    if (music) out.push_back(home + "\\Music");
+    else out.push_back(home + "\\Pictures"), out.push_back(home + "\\Videos");
 #endif
     return out;
 }

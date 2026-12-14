@@ -851,7 +851,7 @@ std::string storageRoot() {
     return root;
 }
 
-std::vector<std::string> mediaFolders() { return {}; }  // (a phone's gallery is its MediaStore's)
+std::vector<std::string> mediaFolders(bool) { return {}; }  // (a phone's gallery is its MediaStore's)
 
 void requestSmsAccess() {
     JNIEnv* e = env();
@@ -996,6 +996,14 @@ std::vector<std::string> pathsOf(JNIEnv* e, jobjectArray paths) {
     return list;
 }
 }  // namespace
+
+// A plyGround app's request through AirLinkApi's provider (a binder thread): docs/desktop-api.md.
+extern "C" JNIEXPORT jstring JNICALL Java_com_plyg_airlink_AirLinkApi_nativeCall(JNIEnv* e, jclass, jint uid, jstring line, jint timeoutMs) {
+    const char* text = e->GetStringUTFChars(line, nullptr);
+    std::string request = text ? text : "";
+    if (text) e->ReleaseStringUTFChars(line, text);
+    return e->NewStringUTF(airlink::platform::apiCall(uint32_t(uid), request, int(timeoutMs)).c_str());
+}
 
 // An `airlink://pair?…` link opened (a computer's pairing QR code, read by the phone's camera).
 extern "C" JNIEXPORT void JNICALL Java_com_plyg_airlink_MainActivity_nativePairLink(JNIEnv* e, jclass, jstring link) {

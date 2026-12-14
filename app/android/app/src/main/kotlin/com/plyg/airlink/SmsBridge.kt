@@ -30,7 +30,8 @@ object SmsBridge {
     @JvmStatic
     fun handle(peerId: String, kind: String, body: String) {
         val context = AirLinkService.appContext ?: return
-        if (kind.startsWith("files.") || kind.startsWith("gallery.")) return PhoneFiles.handle(context, peerId, kind, JSONObject(body))
+        if (kind.startsWith("files.") || kind.startsWith("gallery.") || kind == "media.list" || kind == "media.thumb")
+            return PhoneFiles.handle(context, peerId, kind, JSONObject(body))
         worker.execute {
             try {
                 val request = JSONObject(body)

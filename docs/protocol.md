@@ -160,12 +160,16 @@ Yalnızca eşleşmiş cihazlar arasında gider. Tanımlı türler:
 | `sms.part_request` | PC → telefon | `{ part, full? }` → `sms.part { part, full, jpeg? }`: bir MMS resmi (küçük: 360 px, `full`: 1600 px, base64 JPEG). `sms.messages`'taki MMS'lerde `pictures: [{ part, mime }]` |
 | `files.list` | PC → telefon | `{ path }` ("" depolamanın kökü) → `files.listing { path, root, entries: [{ name, dir, size, mtime }], error? }`; yalnızca paylaşılan depolama. `error`: `no_permission` (tüm dosyalara erişim yok), `not_found` |
 | `files.thumb_request` | PC → telefon | `{ path }` → `files.thumb { path, jpeg? }` (256 px) |
-| `files.get` | PC → telefon | `{ paths }`: telefon dosyaları normal bir aktarımla gönderir (bilgisayar bu teklifi sormadan alır) |
+| `files.get` | PC → telefon | `{ paths, transfer_id? }`: telefon dosyaları normal bir aktarımla gönderir (bilgisayar bu teklifi sormadan alır); `transfer_id` verilmişse aktarım o kimlikle başlar (API 4) |
 | `files.upload` | PC → telefon | `{ dir, names, replace?, mkdir? }`: ardından gönderilen bu adlı dosyalar `dir` klasörüne taşınır |
 | `files.delete` / `files.rename` / `files.mkdir` | PC → telefon | `{ paths }` / `{ path, name }` / `{ path, name }` → `files.changed { path }` ya da `files.error { path, error }` |
+| (`files.*` ortak) | her iki yön | İsteğe `req` (sayı) eklenebilir; cevap (`files.listing`, `files.changed`, `files.error`) aynı `req`'i taşır (API 4: yerel API'nin istekleri, `docs/desktop-api.md`). Bilgisayarlar arasında da (paylaşım açıksa) aynı mesajlar geçer |
 | `files.tree` | PC → telefon | `{ path, tag }` → `files.tree { tag, path, files: [{ rel, size, mtime }], error? }`: klasör eşitlemesinin görünümü (en çok 8000 dosya) |
 | `gallery.list` | PC → telefon | `{ offset }` → `gallery.page { offset, total, items: [{ id, name, path, album, size, date, duration, video }] }` (120'lik sayfalar, en yeniden) |
 | `gallery.thumb_request` | PC → telefon | `{ id, video }` → `gallery.thumb { id, jpeg? }` |
+| `media.list` | cihaz → cihaz (API 5) | `{ req, kind: "visual"\|"audio", offset }` → `media.page { req, offset, total, items }` (120'lik sayfalar; öğe alanları `docs/desktop-api.md`'de) |
+| `media.thumb` | cihaz → cihaz (API 5) | `{ req, kind, id, size }` → `media.picture { req, id, jpeg }` (`jpeg` boşsa resim yok); hata `files.error { req, error }` |
+| `files.read` | cihaz → cihaz (API 5) | `{ req, path, offset, length ≤ 524288 }` → `files.data { req, path, offset, size, data (base64) }`; hata `files.error` |
 | `remote.start` | telefon → PC | `{}`: telefon bilgisayarın kumandası olmak ister; güvenilir telefon sorulmadan, diğerleri bilgisayarda onayla → `remote.started { gamepad }` (`gamepad`: eksik olan, ör. `ViGEmBus`; boşsa var) ya da `remote.stopped { reason: declined }` |
 | `remote.move` / `remote.button` / `remote.click` / `remote.scroll` / `remote.key` | telefon → PC | `{ dx, dy }` piksel / `{ button, down }` / `{ button, count }` / `{ dx, dy }` (çentiğin 120'de biri) / `{ key, down?, modifiers? }` (`down` yoksa bas-bırak) |
 | `gamepad.state` | telefon → PC | `{ s, b, lx, ly, rx, ry, l2, r2 }` (`s` sıra numarası: bilgisayar elindekinden eskisini atar; 1 yeni başlangıç): düğme bitleri (`airlink_vinput::buttons`), çubuklar ve tetikler 0–255 |

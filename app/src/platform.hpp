@@ -156,7 +156,7 @@ bool filesAccessGranted();
 void requestFilesAccess();
 std::string storageRoot();  // (a computer: its home folder)
 // A computer: its pictures and videos folders, the gallery it shows paired devices.
-std::vector<std::string> mediaFolders();
+std::vector<std::string> mediaFolders(bool music = false);
 // A phone as a gamepad: held sideways, its motion sent to `peerId` (gamepad.motion), and the
 // game's rumble felt (0–255 each; both 0: stops).
 void setLandscape(bool on);
@@ -252,6 +252,22 @@ std::vector<uint8_t> takeDesktopAudio();
 bool desktopAudioCaptureFailed();
 void stopPhoneScreenForPeer(const std::string& peerId);
 void setPauseScreenAudioDuringMusic(bool enabled);
+// The desktop API (api_server.cpp, docs/desktop-api.md): a JSON request a line from a local
+// client, or that client gone (`closed`); answers and events go back with apiReply, a line each.
+struct ApiRequest {
+    uint64_t connection = 0;
+    std::string line;
+    bool closed = false;
+};
+void serveApi();
+std::vector<ApiRequest> takeApiRequests();
+void apiReply(uint64_t connection, const std::string& line);
+// A request from a caller without a connection (Android: AirLinkApi's provider, `caller` its
+// uid): its answer, waited for up to `timeoutMs`. Method "events" gives what came since.
+std::string apiCall(uint32_t caller, const std::string& line, int timeoutMs);
+// files.stream (API 5): an http://127.0.0.1 address that serves another device's file (`size`
+// bytes; byte ranges too) while AirLink runs, read from it with files.read as a player asks.
+std::string apiStreamUrl(const std::string& device, const std::string& path, const std::string& name, int64_t size);
 // Android: the phone's QR reader (or its camera), for a computer's pairing QR code.
 void openQrScanner();
 void setScreenShareAudio(bool enabled);

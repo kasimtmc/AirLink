@@ -84,10 +84,10 @@ set(AIRLINK_SOURCES src/app_state.cpp src/qr.cpp src/cloud_state.cpp src/update_
                     src/ui_devices.cpp src/ui_files.cpp src/ui_phone_files.cpp src/ui_remote.cpp src/ui_messages.cpp src/ui_screen.cpp
                     src/ui_settings.cpp src/ui_tray_panel.cpp)
 if(ANDROID)
-    add_library(main SHARED ${AIRLINK_SOURCES} src/platform_android.cpp)
+    add_library(main SHARED ${AIRLINK_SOURCES} src/platform_android.cpp src/api_server.cpp src/media_info.cpp)
     set(AIRLINK_TARGET main)
 else()
-    add_executable(airlink ${AIRLINK_SOURCES} src/platform_desktop.cpp)
+    add_executable(airlink ${AIRLINK_SOURCES} src/platform_desktop.cpp src/api_server.cpp src/media_info.cpp)
     if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
         target_sources(airlink PRIVATE src/call_audio_linux.cpp src/desktop_audio_capture.cpp)
         target_link_libraries(airlink PRIVATE PkgConfig::PULSE_SIMPLE)

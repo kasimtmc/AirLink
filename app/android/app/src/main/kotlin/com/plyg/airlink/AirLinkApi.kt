@@ -22,7 +22,7 @@ import android.view.WindowManager
  * The contract: Gallery's docs/airlink-contract.md (v1, with §3a's progress: api_version 2).
  */
 object AirLinkApi {
-    const val VERSION = 3
+    const val VERSION = 5
     const val AUTHORITY = "com.plyg.airlink.api"
     const val ACTION_SEND = "com.plyg.airlink.action.SEND_TO_DEVICE"
     const val EXTRA_DEVICE_ID = "com.plyg.airlink.extra.DEVICE_ID"
@@ -145,11 +145,30 @@ object AirLinkApi {
     /** Sends: "error:<why>", else "<transfer id>\n<the note to show for a fling>". Main thread. */
     @JvmStatic external fun nativeSend(device: String, paths: Array<String>, fromFling: Boolean): String
     @JvmStatic external fun nativeCancel(transfer: String)
+    /** A request of the local API (docs/desktop-api.md) for the app `uid`: its answer line. Any thread. */
+    @JvmStatic external fun nativeCall(uid: Int, line: String, timeoutMs: Int): String
 }
 
 /** `content://com.plyg.airlink.api/status` and `/devices`, read-only. */
 class AirLinkApiProvider : ContentProvider() {
     override fun onCreate() = true
+
+    /** The local API (docs/desktop-api.md) on Android: `call(uri, "request", <JSON line>, null)`
+     *  answers in the Bundle's "response" (one JSON line), waiting for it on the caller's binder
+     *  thread (at most 25 s). Events: the method "events" (params.wait_ms: how long to wait). */
+    override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {
+        val context = context ?: return null
+        val response = if (method != "request" || arg.isNullOrEmpty()) {
+            """{"id":null,"error":{"code":"bad_request"}}"""
+        } else if (context.checkCallingPermission("com.plyg.permission.AIRLINK_API") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            """{"id":null,"error":{"code":"not_allowed"}}"""
+        } else if (!MainActivity.nativeReady) {
+            """{"id":null,"error":{"code":"not_ready"}}"""
+        } else {
+            AirLinkApi.nativeCall(android.os.Binder.getCallingUid(), arg, 25_000)
+        }
+        return Bundle().apply { putString("response", response) }
+    }
 
     override fun query(uri: Uri, projection: Array<out String>?, selection: String?, selectionArgs: Array<out String>?,
                        sortOrder: String?): Cursor? {

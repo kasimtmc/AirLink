@@ -60,6 +60,30 @@ object PhoneFiles {
     fun handle(context: Context, peerId: String, kind: String, request: JSONObject) {
         worker.execute {
             try {
+                val req = request.opt("req")
+                if (kind == "media.list" || kind == "media.thumb") {
+                    // API 5 (asked for an app through the computer's or another phone's AirLink): the
+                    // answer carries the asker's req; an error comes as files.error.
+                    fun answer(k: String, body: JSONObject) {
+                        SmsBridge.send(peerId, k, body.put("req", req))
+                    }
+                    if (!granted(context)) {
+                        answer("files.error", JSONObject().put("path", "").put("error", "no_permission"))
+                        return@execute
+                    }
+                    val audio = request.optString("kind") == "audio"
+                    if (kind == "media.list") {
+                        val offset = request.optInt("offset").coerceAtLeast(0)
+                        answer("media.page", if (audio) music(context, offset) else gallery(context, offset))
+                    } else {
+                        val id = request.optLong("id")
+                        val size = request.optInt("size", THUMB).coerceIn(32, 1024)
+                        val jpeg = if (audio) coverThumb(context, id, size) else visualThumb(context, id, size)
+                        if (jpeg != null) answer("media.picture", JSONObject().put("id", id).put("jpeg", jpeg))
+                        else answer("files.error", JSONObject().put("path", "").put("error", "no_thumb"))
+                    }
+                    return@execute
+                }
                 if (!granted(context)) {
                     reply(peerId, kind, JSONObject().put("error", "no_permission")
                         .put("path", request.optString("path")).put("id", request.optLong("id")))
@@ -141,9 +165,61 @@ object PhoneFiles {
         return bitmap?.let(::jpeg)
     }
 
-    private fun jpeg(bitmap: Bitmap): String {
-        val scaled = if (bitmap.width > THUMB || bitmap.height > THUMB) {
-            val f = THUMB.toFloat() / maxOf(bitmap.width, bitmap.height)
+    /** A photo's or video's small picture, at most `size` pixels on its longer side. */
+    private fun visualThumb(context: Context, id: Long, size: Int): String? {
+        var video = false
+        context.contentResolver.query(ContentUris.withAppendedId(MediaStore.Files.getContentUri("external"), id),
+            arrayOf(MediaStore.Files.FileColumns.MEDIA_TYPE), null, null, null)?.use { c ->
+            if (!c.moveToFirst()) return null
+            video = c.getInt(0) == MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO
+        } ?: return null
+        val base = if (video) MediaStore.Video.Media.EXTERNAL_CONTENT_URI else MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return mediaThumb(context, id, video)
+        return try {
+            jpeg(context.contentResolver.loadThumbnail(ContentUris.withAppendedId(base, id), Size(size, size), null), size)
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /** A song's cover (its album's picture), at most `size` pixels on its longer side. */
+    private fun coverThumb(context: Context, id: Long, size: Int): String? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
+        return try {
+            jpeg(context.contentResolver.loadThumbnail(ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id),
+                Size(size, size), null), size)
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /** A page of the music, by artist, album and track. */
+    private fun music(context: Context, offset: Int): JSONObject {
+        val cols = arrayOf(MediaStore.Audio.Media._ID, MediaStore.Audio.Media.DISPLAY_NAME, MediaStore.Audio.Media.DATA,
+            MediaStore.Audio.Media.SIZE, MediaStore.Audio.Media.DATE_MODIFIED, MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.ARTIST,
+            MediaStore.Audio.Media.ALBUM, MediaStore.Audio.Media.TRACK, MediaStore.Audio.Media.DURATION)
+        val items = JSONArray()
+        var total = 0
+        context.contentResolver.query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, cols, "${MediaStore.Audio.Media.IS_MUSIC} != 0", null,
+            "${MediaStore.Audio.Media.ARTIST} COLLATE NOCASE, ${MediaStore.Audio.Media.ALBUM} COLLATE NOCASE, " +
+                "${MediaStore.Audio.Media.TRACK}, ${MediaStore.Audio.Media.TITLE} COLLATE NOCASE")?.use { c ->
+            total = c.count
+            if (offset < total && c.moveToPosition(offset)) {
+                do {
+                    val artist = c.getString(6).orEmpty().let { if (it == "<unknown>") "" else it }
+                    items.put(JSONObject().put("id", c.getLong(0)).put("name", c.getString(1).orEmpty())
+                        .put("path", c.getString(2).orEmpty()).put("size", c.getLong(3)).put("date", c.getLong(4) * 1000)
+                        .put("title", c.getString(5).orEmpty()).put("artist", artist).put("album", c.getString(7).orEmpty())
+                        .put("track", c.getInt(8) % 1000).put("duration", c.getLong(9)))
+                } while (items.length() < PAGE && c.moveToNext())
+            }
+        }
+        return JSONObject().put("offset", offset).put("total", total).put("items", items)
+    }
+
+    private fun jpeg(bitmap: Bitmap, side: Int = THUMB): String {
+        val scaled = if (bitmap.width > side || bitmap.height > side) {
+            val f = side.toFloat() / maxOf(bitmap.width, bitmap.height)
             Bitmap.createScaledBitmap(bitmap, (bitmap.width * f).toInt().coerceAtLeast(1), (bitmap.height * f).toInt().coerceAtLeast(1), true)
         } else bitmap
         val out = ByteArrayOutputStream()
@@ -156,7 +232,7 @@ object PhoneFiles {
         val uri = MediaStore.Files.getContentUri("external")
         val cols = arrayOf(MediaStore.Files.FileColumns._ID, MediaStore.Files.FileColumns.DISPLAY_NAME,
             MediaStore.Files.FileColumns.DATA, MediaStore.Files.FileColumns.SIZE, MediaStore.Files.FileColumns.MEDIA_TYPE,
-            MediaStore.Files.FileColumns.DATE_MODIFIED, "datetaken", "duration", "bucket_display_name")
+            MediaStore.Files.FileColumns.DATE_MODIFIED, "datetaken", "duration", "bucket_display_name", "width", "height")
         val selection = "${MediaStore.Files.FileColumns.MEDIA_TYPE} IN (${MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE}," +
             "${MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO})"
         val items = JSONArray()
@@ -171,7 +247,8 @@ object PhoneFiles {
                         .put("path", c.getString(2).orEmpty()).put("size", c.getLong(3))
                         .put("video", c.getInt(4) == MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO)
                         .put("date", if (taken > 0) taken else c.getLong(5) * 1000)
-                        .put("duration", c.getLong(7)).put("album", c.getString(8).orEmpty()))
+                        .put("duration", c.getLong(7)).put("album", c.getString(8).orEmpty())
+                        .put("width", c.getInt(9)).put("height", c.getInt(10)))
                 } while (items.length() < PAGE && c.moveToNext())
             }
         }

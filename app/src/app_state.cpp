@@ -28,6 +28,7 @@
 #include "cloud_state.hpp"
 #include "i18n.hpp"
 #include "json.hpp"
+#include "media_info.hpp"
 #include "platform.hpp"
 
 #if !defined(__ANDROID__)
@@ -108,6 +109,10 @@ std::string base64Encode(const std::vector<uint8_t>& in) {
 }
 
 // Paths as UTF-8 text both ways (a Windows path's narrow string is the ANSI code page's).
+// The API's version for plyGround's apps: Android's AirLinkApi.VERSION and the desktop API's
+// "status" (4: phones among the devices, the desktop API).
+constexpr int kApiVersion = 5;
+
 std::filesystem::path u8path(const std::string& text) { return std::filesystem::path(std::u8string(text.begin(), text.end())); }
 std::string u8str(const std::filesystem::path& path) {
     auto text = path.u8string();
@@ -538,6 +543,9 @@ struct App::Impl {
     std::map<std::string, std::vector<GalleryItem>> mediaLists;
     struct ThumbTask {
         std::string peerId, kind, key, path;
+        int size = 256;      // (the longest side, at most)
+        bool cover = false;  // (a song's: its embedded picture)
+        std::function<std::string()> make;  // (other work: the answer's body it makes)
     };
     struct ThumbWork {
         std::mutex mutex;
@@ -725,7 +733,10 @@ struct App::Impl {
 
     void serveFiles(const std::string& peerId, const std::string& kind, const json::Value& body) {
         namespace fs = std::filesystem;
-        auto answer = [&](const char* k, const std::string& json) {
+        // (an asker's "req" comes back in the answer: how the API pairs them, API 4)
+        std::string req = body["req"].isNull() ? std::string() : ",\"req\":" + body["req"].dump();
+        auto answer = [&](const char* k, std::string json) {
+            if (!req.empty() && json.ends_with("}")) json.insert(json.size() - 1, req);
             if (node) airlink_send_message(node, peerId.c_str(), k, json.c_str());
         };
         auto failed = [&](const std::string& path, const std::string& error) {
@@ -750,6 +761,28 @@ struct App::Impl {
 #else
         if (!shareFilesState.peek()) return failed(body["path"].str(), "not_shared");
 #endif
+        if (kind == "files.read") {
+            // A piece of a file (API 5's files.read and files.stream): at most 512 KiB, base64.
+            std::string path = body["path"].str();
+            auto full = inStorage(path);
+            bool isDir = false;
+            int64_t size = 0, mtime = 0;
+            if (!full || !statOf(*full, isDir, size, mtime)) return failed(path, "not_found");
+            if (isDir) return failed(path, "is_a_folder");
+            int64_t offset = std::max<int64_t>(0, body["offset"].i64());
+            int64_t length = std::clamp<int64_t>(body["length"].i64(), 0, 512 * 1024);
+            std::vector<uint8_t> bytes;
+            if (length > 0 && offset < size) {
+                std::ifstream in(*full, std::ios::binary);
+                in.seekg(offset);
+                bytes.resize(size_t(std::min(length, size - offset)));
+                in.read(reinterpret_cast<char*>(bytes.data()), std::streamsize(bytes.size()));
+                bytes.resize(size_t(std::max<std::streamsize>(0, in.gcount())));
+                if (bytes.empty()) return failed(path, "read_failed");
+            }
+            return answer("files.data", "{\"path\":" + json::quote(path) + ",\"offset\":" + std::to_string(offset) +
+                                            ",\"size\":" + std::to_string(size) + ",\"data\":" + json::quote(base64Encode(bytes)) + "}");
+        }
         if (kind == "files.list") {
             auto dir = inStorage(body["path"].str());
             if (!dir || !fs::is_directory(*dir, ec)) return failed(body["path"].str(), "not_found");
@@ -773,7 +806,10 @@ struct App::Impl {
             if (paths.empty()) return failed({}, "not_found");
             std::string list = "[";
             for (const auto& p : paths) list += (list.size() > 1 ? "," : "") + json::quote(p);
-            track(airlink_send_files(node, peerId.c_str(), (list + "]").c_str()), OpKind::SendFiles);
+            std::string asked = body["transfer_id"].str();  // (the asker's id for it, API 4)
+            if (!asked.empty() && asked.size() <= 64)
+                track(airlink_send_files_as(node, peerId.c_str(), (list + "]").c_str(), asked.c_str()), OpKind::SendFiles);
+            else track(airlink_send_files(node, peerId.c_str(), (list + "]").c_str()), OpKind::SendFiles);
         } else if (kind == "files.delete") {
             std::string parent;
             for (const auto& p : body["paths"].array()) {
@@ -858,11 +894,15 @@ struct App::Impl {
 
 #if !defined(__ANDROID__)
     // A small picture of a picture file (PNG, base64), made on a worker thread: answered from the tick.
-    void queueThumb(const std::string& peerId, const char* kind, const std::string& key, const std::string& path) {
+    void queueThumb(const std::string& peerId, const char* kind, const std::string& key, const std::string& path, int size = 256,
+                    bool cover = false) {
+        queueWork(ThumbTask{.peerId = peerId, .kind = kind, .key = key, .path = path, .size = size, .cover = cover});
+    }
+    void queueWork(ThumbTask next) {
         auto work = thumbWork;
         std::lock_guard lock(work->mutex);
         if (work->todo.size() > 400) return;
-        work->todo.push_back({peerId, kind, key, path});
+        work->todo.push_back(std::move(next));
         if (work->running) return;
         work->running = true;
         std::thread([work] {
@@ -877,12 +917,137 @@ struct App::Impl {
                     task = std::move(work->todo.front());
                     work->todo.pop_front();
                 }
-                std::string png = makeThumb(task.path);
+                if (task.make) {
+                    std::string made = task.make();
+                    std::lock_guard lock(work->mutex);
+                    task.key = std::move(made);
+                    work->done.push_back(std::move(task));
+                    continue;
+                }
+                std::string png = makeThumb(task.path, task.size, task.cover);
                 std::lock_guard lock(work->mutex);
                 task.key = "{" + task.key + ",\"jpeg\":" + json::quote(png) + "}";
                 work->done.push_back(std::move(task));
             }
         }).detach();
+    }
+
+    // This computer's music (its music folder) for API 5's media.list: by artist, album and track.
+    struct Song {
+        int64_t id = 0, size = 0, date = 0;
+        std::string name, path;
+        media::AudioTags tags;
+    };
+    struct Songs {
+        std::mutex mutex;
+        std::map<std::string, std::vector<Song>> lists;  // by asking device
+        std::map<std::string, std::pair<int64_t, media::AudioTags>> tags;  // by path: (mtime, tags)
+    };
+    std::shared_ptr<Songs> songs = std::make_shared<Songs>();
+
+    static std::vector<Song> scanSongs(Songs& cache) {
+        namespace fs = std::filesystem;
+        std::vector<Song> out;
+        for (const auto& folder : platform::mediaFolders(true)) {
+            std::error_code ec;
+            for (auto it = fs::recursive_directory_iterator(u8path(folder), fs::directory_options::skip_permission_denied, ec);
+                 !ec && it != fs::recursive_directory_iterator(); it.increment(ec)) {
+                std::string name = u8str(it->path().filename());
+                std::error_code ec2;
+                if (name.starts_with(".")) {
+                    if (it->is_directory(ec2)) it.disable_recursion_pending();
+                    continue;
+                }
+                bool isDir = false;
+                int64_t size = 0, mtime = 0;
+                if (!media::isAudio(name) || !statOf(it->path(), isDir, size, mtime) || isDir) continue;
+                Song song{.id = int64_t(std::hash<std::string>{}(u8str(it->path())) & 0x3fffffffffffffULL), .size = size, .date = mtime * 1000,
+                          .name = name, .path = u8str(it->path())};
+                {
+                    std::lock_guard lock(cache.mutex);
+                    if (auto c = cache.tags.find(song.path); c != cache.tags.end() && c->second.first == mtime) song.tags = c->second.second;
+                    else mtime = -mtime - 1;  // (to read)
+                }
+                if (mtime < 0) {
+                    media::readAudio(song.path, song.tags);
+                    std::lock_guard lock(cache.mutex);
+                    cache.tags[song.path] = {-(mtime + 1), song.tags};
+                }
+                if (song.tags.title.empty()) song.tags.title = u8str(it->path().stem());
+                out.push_back(std::move(song));
+                if (out.size() >= 50000) break;
+            }
+        }
+        auto key = [](const Song& s) { return std::tuple(lowerText(s.tags.artist), lowerText(s.tags.album), s.tags.track, lowerText(s.tags.title)); };
+        std::sort(out.begin(), out.end(), [&](const Song& a, const Song& b) { return key(a) < key(b); });
+        return out;
+    }
+
+    // API 5's media.list and media.thumb (answered as media.page and media.picture; an error as files.error).
+    void serveMediaApi(const std::string& peerId, const std::string& kind, const json::Value& body, const std::string& req) {
+        auto answer = [&](const char* k, std::string json) {
+            json.insert(json.size() - 1, req);
+            if (node) airlink_send_message(node, peerId.c_str(), k, json.c_str());
+        };
+        bool audio = body["kind"].str() == "audio";
+        if (kind == "media.thumb") {
+            int64_t id = body["id"].i64();
+            int size = int(std::clamp<int64_t>(body["size"].i64(256), 32, 1024));
+            std::string key = "\"id\":" + std::to_string(id) + req;
+            if (audio) {
+                std::string path;
+                {
+                    std::lock_guard lock(songs->mutex);
+                    for (const Song& s : songs->lists[peerId])
+                        if (s.id == id) path = s.path;
+                }
+                if (!path.empty()) return queueThumb(peerId, "media.picture", key, path, size, true);
+            } else {
+                for (const GalleryItem& g : mediaLists[peerId])
+                    if (g.id == id && !g.video) return queueThumb(peerId, "media.picture", key, g.path, size);
+            }
+            return answer("files.error", "{\"path\":\"\",\"error\":\"no_thumb\"}");
+        }
+        int64_t offset = std::max<int64_t>(0, body["offset"].i64());
+        if (audio) {  // (on the worker: a first look reads every song's tags)
+            ThumbTask task{.peerId = peerId, .kind = "media.page"};
+            task.make = [cache = songs, peerId, offset, req] {
+                std::vector<Song> list;
+                {
+                    std::lock_guard lock(cache->mutex);
+                    if (offset > 0) list = cache->lists[peerId];
+                }
+                if (offset == 0 || list.empty()) {
+                    list = scanSongs(*cache);
+                    std::lock_guard lock(cache->mutex);
+                    cache->lists[peerId] = list;
+                }
+                std::string out = "{\"offset\":" + std::to_string(offset) + ",\"total\":" + std::to_string(list.size()) + ",\"items\":[";
+                for (size_t i = size_t(offset); i < list.size() && i < size_t(offset) + 120; ++i) {
+                    const Song& s = list[i];
+                    out += std::string(i > size_t(offset) ? "," : "") + "{\"id\":" + std::to_string(s.id) + ",\"name\":" + json::quote(s.name) +
+                           ",\"path\":" + json::quote(s.path) + ",\"size\":" + std::to_string(s.size) + ",\"date\":" + std::to_string(s.date) +
+                           ",\"title\":" + json::quote(s.tags.title) + ",\"artist\":" + json::quote(s.tags.artist) +
+                           ",\"album\":" + json::quote(s.tags.album) + ",\"track\":" + std::to_string(s.tags.track) +
+                           ",\"duration\":" + std::to_string(s.tags.durationMs) + "}";
+                }
+                return out + "]" + req + "}";
+            };
+            return queueWork(std::move(task));
+        }
+        auto& list = mediaLists[peerId];
+        if (offset == 0 || list.empty()) list = scanMedia();
+        std::string out = "{\"offset\":" + std::to_string(offset) + ",\"total\":" + std::to_string(list.size()) + ",\"items\":[";
+        for (size_t i = size_t(offset); i < list.size() && i < size_t(offset) + 120; ++i) {
+            const GalleryItem& g = list[i];
+            int width = 0, height = 0;
+            if (!g.video) media::imageSize(g.path, width, height);
+            out += std::string(i > size_t(offset) ? "," : "") + "{\"id\":" + std::to_string(g.id) + ",\"name\":" + json::quote(g.name) +
+                   ",\"path\":" + json::quote(g.path) + ",\"album\":" + json::quote(g.album) + ",\"size\":" + std::to_string(g.size) +
+                   ",\"date\":" + std::to_string(g.date) + ",\"video\":" + (g.video ? "true" : "false") + ",\"width\":" +
+                   std::to_string(width) + ",\"height\":" + std::to_string(height) + ",\"duration\":0}";
+        }
+        answer("media.page", out + "]}");
     }
 
     // This computer's gallery (its pictures and videos folders), and small pictures of it and of
@@ -891,10 +1056,13 @@ struct App::Impl {
         auto answer = [&](const char* k, const std::string& json) {
             if (node) airlink_send_message(node, peerId.c_str(), k, json.c_str());
         };
+        std::string req = body["req"].isNull() ? std::string() : ",\"req\":" + body["req"].dump();
         if (!shareFilesState.peek()) {
             if (kind == "gallery.list") answer("gallery.page", "{\"offset\":0,\"error\":\"not_shared\"}");
+            if (!req.empty()) answer("files.error", "{\"path\":\"\",\"error\":\"not_shared\"" + req + "}");
             return;
         }
+        if (kind == "media.list" || kind == "media.thumb") return serveMediaApi(peerId, kind, body, req);
         if (kind == "files.thumb_request") {
             std::string path = body["path"].str();
             if (auto full = inStorage(path); full && mediaKind(u8str(full->filename())) == 1)
@@ -950,18 +1118,24 @@ struct App::Impl {
         return out;
     }
 
-    static std::string makeThumb(const std::string& path) {
-        std::ifstream in(u8path(path), std::ios::binary | std::ios::ate);
-        if (!in) return {};
-        auto size = int64_t(in.tellg());
-        if (size <= 0 || size > 80'000'000) return {};
-        std::vector<uint8_t> bytes(size_t(size), 0);
-        in.seekg(0);
-        if (!in.read(reinterpret_cast<char*>(bytes.data()), size)) return {};
+    static std::string makeThumb(const std::string& path, int side = 256, bool cover = false) {
+        std::vector<uint8_t> bytes;
+        if (cover) {
+            media::AudioTags tags;
+            if (!media::readAudio(path, tags, &bytes) || bytes.empty()) return {};
+        } else {
+            std::ifstream in(u8path(path), std::ios::binary | std::ios::ate);
+            if (!in) return {};
+            auto size = int64_t(in.tellg());
+            if (size <= 0 || size > 80'000'000) return {};
+            bytes.assign(size_t(size), 0);
+            in.seekg(0);
+            if (!in.read(reinterpret_cast<char*>(bytes.data()), size)) return {};
+        }
         auto image = kompoz::decodeToImageBitmap(bytes);
         if (image.empty()) return {};
         int sample = 1;
-        while (std::max(image.width(), image.height()) / (sample * 2) >= 256) sample *= 2;
+        while (std::max(image.width(), image.height()) / (sample * 2) >= side) sample *= 2;
         if (sample > 1) image = kompoz::scaleDown(image, sample);
         const uint8_t* rgba = image.pixels();
         if (!rgba) return {};
@@ -1812,15 +1986,15 @@ struct App::Impl {
             flingListening = on;
             platform::setFlingActive(on);
         }
-        publishApi();
 #endif
+        publishApi();
     }
 
-    // What plyGround's apps read (AirLinkApi's provider): the fling target, then one line per
-    // paired computer (id, name, platform, online, takes flings), tab-separated. Told when it changes.
+    // What plyGround's apps read (AirLinkApi's provider; the desktop API's "devices"): the fling
+    // target, then one line per paired device (id, name, platform, online, takes flings),
+    // tab-separated; phones too (API 4). Told when it changes.
     std::string apiState;
     void publishApi() {
-#if defined(__ANDROID__)
         auto clean = [](std::string s) {
             for (char& c : s)
                 if (c == '\t' || c == '\n' || c == '\r') c = ' ';
@@ -1828,13 +2002,383 @@ struct App::Impl {
         };
         std::string out = flingTarget() + "\n";
         for (const Peer& p : peers.peek())
-            if (p.paired && p.platform != "android")
+            if (p.paired)
                 out += clean(p.id) + "\t" + clean(peerNameOf(p.id)) + "\t" + clean(p.platform) + "\t" +
                        (p.online ? "1" : "0") + "\t" + (deviceFlag(p.id, "fling") ? "1" : "0") + "\n";
         if (out == apiState) return;
         apiState = out;
         platform::setApiState(out);
-#endif
+        apiEvent("{\"event\":\"devices\",\"devices\":" + apiDevices() + "}");
+    }
+
+    // ---- The desktop API (platform::serveApi; docs/desktop-api.md) ----
+    // Clients that asked for events ("subscribe"), and every transfer's last row (kept a minute
+    // after it ended, as Android's /transfers keeps them).
+    std::set<uint64_t> apiSubscribers;
+    struct ApiRow {
+        std::string json;
+        int64_t endedAt = 0;  // (steady ms; 0 while it runs)
+    };
+    std::map<std::string, ApiRow> apiRows;
+    static int64_t steadyMs() {
+        return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    }
+    void apiEvent(const std::string& line) {
+        for (uint64_t c : apiSubscribers) platform::apiReply(c, line);
+    }
+    std::string apiDevices() const {
+        std::string out = "[";
+        for (const Peer& p : peers.peek()) {
+            if (!p.paired) continue;
+            if (out.size() > 1) out += ",";
+            out += "{\"id\":" + json::quote(p.id) + ",\"name\":" + json::quote(peerNameOf(p.id)) + ",\"platform\":" + json::quote(p.platform) +
+                   ",\"online\":" + (p.online ? "true" : "false") + ",\"takes_fling\":" + (deviceFlag(p.id, "fling") ? "true" : "false") + "}";
+        }
+        return out + "]";
+    }
+    // A transfer row as publishApiTransfers tells it (tab-separated): kept, and told to subscribers.
+    void apiTransferTold(const std::string& row) {
+        std::vector<std::string> f;
+        for (size_t at = 0;;) {
+            size_t tab = row.find('\t', at);
+            f.push_back(row.substr(at, tab == std::string::npos ? std::string::npos : tab - at));
+            if (tab == std::string::npos) break;
+            at = tab + 1;
+        }
+        if (f.size() < 11) return;
+        std::string json = "{\"id\":" + json::quote(f[0]) + ",\"device_id\":" + json::quote(f[1]) + ",\"name\":" + json::quote(f[2]) +
+                           ",\"files_done\":" + f[3] + ",\"files_total\":" + f[4] + ",\"bytes_done\":" + f[5] + ",\"bytes_total\":" + f[6] +
+                           ",\"state\":" + json::quote(f[7]) + ",\"error\":" + json::quote(f[8]) + ",\"direction\":" + json::quote(f[9]) +
+                           ",\"origin\":" + json::quote(f[10]) + "}";
+        bool ended = f[7] == "done" || f[7] == "failed" || f[7] == "cancelled";
+        apiRows[f[0]] = ApiRow{.json = json, .endedAt = ended ? steadyMs() : 0};
+        apiEvent("{\"event\":\"transfer\",\"transfer\":" + json + "}");
+    }
+    std::string apiTransferList() {
+        int64_t now = steadyMs();
+        std::string out = "[";
+        for (auto it = apiRows.begin(); it != apiRows.end();) {
+            if (it->second.endedAt && now - it->second.endedAt > 60000) {
+                it = apiRows.erase(it);
+                continue;
+            }
+            if (out.size() > 1) out += ",";
+            out += it->second.json;
+            ++it;
+        }
+        return out + "]";
+    }
+    // One request: {"id": …, "method": …, "params": {…}} → {"id": …, "result": …} or
+    // {"id": …, "error": {"code": …}}. Sending is App::apiSendFiles (as Android's SEND_TO_DEVICE).
+    void apiRequest(const App& app, uint64_t connection, const std::string& line) {
+        json::Value request = json::Value::parse(line);
+        std::string id = request["id"].isNull() ? "null" : request["id"].dump();
+        std::string method = request["method"].str();
+        const json::Value& params = request["params"];
+        auto result = [&](const std::string& value) { platform::apiReply(connection, "{\"id\":" + id + ",\"result\":" + value + "}"); };
+        auto error = [&](const std::string& code) {
+            platform::apiReply(connection, "{\"id\":" + id + ",\"error\":{\"code\":" + json::quote(code) + "}}");
+        };
+        if (method.empty()) return error("bad_request");
+        if (method == "status") {
+            DeviceInfo self = me.peek();
+            return result("{\"api_version\":" + std::to_string(kApiVersion) + ",\"ready\":" + (node ? "true" : "false") +
+                          ",\"device_id\":" + json::quote(self.id) + ",\"name\":" + json::quote(self.name) +
+                          ",\"platform\":" + json::quote(self.platform) + ",\"fling_target\":" + json::quote(flingTarget()) + "}");
+        }
+        if (!node) return error("not_ready");
+        if (method == "devices") return result(apiDevices());
+        if (method == "transfers") return result(apiTransferList());
+        if (method == "subscribe") {
+            apiSubscribers.insert(connection);
+            return result("{}");
+        }
+        if (method == "unsubscribe") {
+            apiSubscribers.erase(connection);
+            return result("{}");
+        }
+        if (method == "send") {
+            std::vector<std::string> paths;
+            for (const auto& p : params["paths"].array())
+                if (!p.str().empty()) paths.push_back(p.str());
+            namespace fs = std::filesystem;
+            for (const auto& p : paths) {
+                std::error_code ec;
+                if (!fs::path(u8path(p)).is_absolute() || !fs::exists(u8path(p), ec)) return error("read_failed");
+            }
+            std::string sent = app.apiSendFiles(params["device"].str(), paths, false);
+            if (sent.starts_with("error:")) return error(sent.substr(6));
+            return result("{\"transfer_id\":" + json::quote(sent.substr(0, sent.find('\n'))) + "}");
+        }
+        if (method == "cancel") {
+            std::string transfer = params["transfer_id"].str();
+            if (transfer.empty()) return error("bad_request");
+            airlink_cancel_transfer(node, transfer.c_str());
+            return result("{}");
+        }
+        if (method == "received") {
+            std::string out = "[";
+            for (const auto& r : apiReceived) out += (out.size() > 1 ? "," : "") + r;
+            return result(out + "]");
+        }
+        if (method.starts_with("files.") || method.starts_with("media.")) return apiFiles(app, connection, id, method, params);
+        error("unknown_method");
+    }
+
+    // ---- The API's files of another device (files.*: asked of it, answered when it answers) ----
+    struct ApiAsk {
+        uint64_t connection = 0;
+        std::string id;      // the request's (as JSON)
+        std::string peer;
+        std::string method;  // the API's
+        std::string path;    // files.thumb's (its answer carries the path, not the req)
+        int64_t at = 0;
+    };
+    std::map<int64_t, ApiAsk> apiAsks;  // by req
+    int64_t apiNextReq = 1;
+    // A files.get's: where its files go, and its transfer.
+    struct ApiPull {
+        std::string peer, dest, transferId;
+        std::set<std::string> names;
+        uint64_t connection = 0;
+    };
+    std::vector<ApiPull> apiPulls;
+    std::set<std::string> apiPulled;  // their transfers (told with origin "api")
+    std::deque<std::string> apiReceived;  // the last files that came ("received" events' bodies)
+
+    // Files that came from a device (not a files.get's, not a folder sync's): told as "received".
+    void apiTellReceived(const std::string& transferId, const std::string& peerId, const std::vector<std::string>& files) {
+        std::string paths = "[";
+        for (const auto& f : files) paths += (paths.size() > 1 ? "," : "") + json::quote(f);
+        std::string body = "{\"transfer_id\":" + json::quote(transferId) + ",\"device_id\":" + json::quote(peerId) +
+                           ",\"paths\":" + paths + "],\"at\":" + std::to_string(nowMillis()) + "}";
+        apiReceived.push_back(body);
+        while (apiReceived.size() > 50) apiReceived.pop_front();
+        apiEvent("{\"event\":\"received\"," + body.substr(1));
+    }
+
+    static std::string randomId() {
+        static const char* hex = "0123456789abcdef";
+        std::random_device random;
+        std::string out;
+        for (int i = 0; i < 16; ++i) out += hex[random() % 16];
+        return out;
+    }
+
+    void apiFiles(const App& app, uint64_t connection, const std::string& id, const std::string& method, const json::Value& params) {
+        namespace fs = std::filesystem;
+        auto result = [&](const std::string& value) { platform::apiReply(connection, "{\"id\":" + id + ",\"result\":" + value + "}"); };
+        auto error = [&](const std::string& code) {
+            platform::apiReply(connection, "{\"id\":" + id + ",\"error\":{\"code\":" + json::quote(code) + "}}");
+        };
+        std::string peer = params["device"].str();
+        auto p = std::find_if(peers.peek().begin(), peers.peek().end(), [&](const Peer& p) { return p.id == peer && p.paired; });
+        if (p == peers.peek().end()) return error("not_paired");
+        if (!p->online) return error("device_offline");
+        auto strings = [](const json::Value& list) {
+            std::string out = "[";
+            for (const auto& v : list.array()) out += (out.size() > 1 ? "," : "") + json::quote(v.str());
+            return out + "]";
+        };
+        auto ask = [&](const char* kind, std::string body, const std::string& path = {}) {
+            int64_t req = apiNextReq++;
+            apiAsks[req] = ApiAsk{.connection = connection, .id = id, .peer = peer, .method = method, .path = path, .at = steadyMs()};
+            body.insert(body.size() - 1, std::string(body.size() > 2 ? "," : "") + "\"req\":" + std::to_string(req));
+            airlink_send_message(node, peer.c_str(), kind, body.c_str());
+        };
+        if (method == "files.list") return ask("files.list", "{\"path\":" + json::quote(params["path"].str()) + "}");
+        if (method == "media.list") {
+            std::string kind = params["kind"].str().empty() ? "visual" : params["kind"].str();
+            if (kind != "visual" && kind != "audio") return error("bad_request");
+            return ask("media.list", "{\"kind\":" + json::quote(kind) + ",\"offset\":" + std::to_string(std::max<int64_t>(0, params["offset"].i64())) + "}");
+        }
+        if (method == "media.thumb") {
+            std::string kind = params["kind"].str().empty() ? "visual" : params["kind"].str();
+            if ((kind != "visual" && kind != "audio") || params["id"].isNull()) return error("bad_request");
+            return ask("media.thumb", "{\"kind\":" + json::quote(kind) + ",\"id\":" + std::to_string(params["id"].i64()) +
+                                          ",\"size\":" + std::to_string(std::clamp<int64_t>(params["size"].i64(256), 32, 1024)) + "}");
+        }
+        if (method == "files.read") {
+            std::string path = params["path"].str();
+            if (path.empty()) return error("bad_request");
+            return ask("files.read", "{\"path\":" + json::quote(path) + ",\"offset\":" + std::to_string(std::max<int64_t>(0, params["offset"].i64())) +
+                                         ",\"length\":" + std::to_string(std::clamp<int64_t>(params["length"].i64(512 * 1024), 0, 512 * 1024)) + "}");
+        }
+        if (method == "files.stream") {  // (its size first: a file that isn't there is told now)
+            std::string path = params["path"].str();
+            if (path.empty()) return error("bad_request");
+            return ask("files.read", "{\"path\":" + json::quote(path) + ",\"offset\":0,\"length\":0}", path);
+        }
+        if (method == "files.thumb") {
+            std::string path = params["path"].str();
+            if (path.empty()) return error("bad_request");
+            if (mediaKind(u8str(u8path(path).filename())) != 1) return error("not_a_picture");  // (never answered)
+            return ask("files.thumb_request", "{\"path\":" + json::quote(path) + "}", path);
+        }
+        if (method == "files.delete") return ask("files.delete", "{\"paths\":" + strings(params["paths"]) + "}");
+        if (method == "files.rename" || method == "files.mkdir")
+            return ask(method.c_str(), "{\"path\":" + json::quote(params["path"].str()) + ",\"name\":" + json::quote(params["name"].str()) + "}");
+        if (method == "files.copy" || method == "files.move")
+            return ask(method.c_str(), "{\"paths\":" + strings(params["paths"]) + ",\"dir\":" + json::quote(params["dir"].str()) + "}");
+        if (method == "files.get") {
+            // Into `dest`, a folder of this device's: its transfer's id is told at once.
+            std::string dest = params["dest"].str();
+            std::error_code ec;
+            if (dest.empty() || !u8path(dest).is_absolute()) return error("bad_request");
+            fs::create_directories(u8path(dest), ec);
+            if (!fs::is_directory(u8path(dest), ec)) return error("write_failed");
+            ApiPull pull{.peer = peer, .dest = dest, .transferId = randomId(), .connection = connection};
+            for (const auto& v : params["paths"].array()) pull.names.insert(u8str(u8path(v.str()).filename()));
+            if (pull.names.empty()) return error("bad_request");
+            std::string transfer = pull.transferId;
+            apiPulled.insert(transfer);
+            apiPulls.push_back(std::move(pull));
+            ask("files.get", "{\"paths\":" + strings(params["paths"]) + ",\"transfer_id\":" + json::quote(transfer) + "}");
+            apiAsks.rbegin()->second.method = "files.get:" + transfer;  // (answered now; an error later fails the transfer)
+            return result("{\"transfer_id\":" + json::quote(transfer) + "}");
+        }
+        if (method == "files.upload") {
+            // This device's files (paths) into the other's folder `dir`; its transfer's id told.
+            std::vector<std::string> paths;
+            std::string names = "[";
+            for (const auto& v : params["paths"].array()) {
+                std::error_code ec;
+                if (!u8path(v.str()).is_absolute() || !fs::exists(u8path(v.str()), ec)) return error("read_failed");
+                paths.push_back(v.str());
+                names += (names.size() > 1 ? "," : "") + json::quote(u8str(u8path(v.str()).filename()));
+            }
+            if (paths.empty() || params["dir"].str().empty()) return error("bad_request");
+            airlink_send_message(node, peer.c_str(), "files.upload",
+                                 ("{\"dir\":" + json::quote(params["dir"].str()) + ",\"names\":" + names + "]}").c_str());
+            std::string sent = app.apiSendFiles(peer, paths, false);
+            if (sent.starts_with("error:")) return error(sent.substr(6));
+            return result("{\"transfer_id\":" + json::quote(sent.substr(0, sent.find('\n'))) + "}");
+        }
+        error("unknown_method");
+    }
+
+    // Another device's answer: the API's when its req (or, for a small picture, its path) says so.
+    bool apiFilesAnswer(const std::string& peerId, const std::string& kind, const json::Value& body) {
+        auto it = apiAsks.end();
+        if (kind == "files.thumb") {
+            for (auto a = apiAsks.begin(); a != apiAsks.end(); ++a)
+                if (a->second.peer == peerId && a->second.method == "files.thumb" && a->second.path == body["path"].str()) it = a;
+        } else if (!body["req"].isNull()) {
+            it = apiAsks.find(body["req"].i64());
+            if (it != apiAsks.end() && it->second.peer != peerId) it = apiAsks.end();
+        }
+        if (it == apiAsks.end()) return false;
+        ApiAsk a = it->second;
+        apiAsks.erase(it);
+        std::string error = body["error"].str();
+        if (a.method.starts_with("files.get:")) {  // (only an error answers a files.get)
+            std::string transfer = a.method.substr(10);
+            std::erase_if(apiPulls, [&](const ApiPull& p) { return p.transferId == transfer; });
+            apiTransferTold(transfer + "\t" + peerId + "\t\t0\t0\t0\t0\tfailed\t" + (error.empty() ? "failed" : error) + "\tincoming\tapi");
+            return true;
+        }
+        if (!error.empty()) {
+            platform::apiReply(a.connection, "{\"id\":" + a.id + ",\"error\":{\"code\":" + json::quote(error) + "}}");
+            return true;
+        }
+        std::string value;
+        if (kind == "files.data" && a.method == "files.stream") {
+            std::string url = platform::apiStreamUrl(peerId, a.path, u8str(u8path(a.path).filename()), body["size"].i64());
+            if (url.empty()) {
+                platform::apiReply(a.connection, "{\"id\":" + a.id + ",\"error\":{\"code\":\"failed\"}}");
+                return true;
+            }
+            value = "{\"url\":" + json::quote(url) + ",\"size\":" + std::to_string(body["size"].i64()) + "}";
+        } else if (kind == "files.data") {
+            value = "{\"path\":" + json::quote(body["path"].str()) + ",\"offset\":" + std::to_string(body["offset"].i64()) +
+                    ",\"size\":" + std::to_string(body["size"].i64()) + ",\"data\":" + json::quote(body["data"].str()) + "}";
+        } else if (kind == "media.page") {
+            value = "{\"offset\":" + std::to_string(body["offset"].i64()) + ",\"total\":" + std::to_string(body["total"].i64()) +
+                    ",\"items\":" + body["items"].dump() + "}";
+        } else if (kind == "media.picture") {
+            if (body["jpeg"].str().empty()) {
+                platform::apiReply(a.connection, "{\"id\":" + a.id + ",\"error\":{\"code\":\"no_thumb\"}}");
+                return true;
+            }
+            value = "{\"id\":" + std::to_string(body["id"].i64()) + ",\"image\":" + json::quote(body["jpeg"].str()) + "}";
+        } else if (kind == "files.listing") {
+            value = "{\"path\":" + json::quote(body["path"].str()) + ",\"root\":" + json::quote(body["root"].str()) + ",\"entries\":" +
+                    body["entries"].dump() + "}";
+        } else if (kind == "files.thumb") {
+            value = "{\"path\":" + json::quote(body["path"].str()) + ",\"image\":" + json::quote(body["jpeg"].str()) + "}";
+        } else {
+            value = "{\"changed\":" + json::quote(body["path"].str()) + "}";
+        }
+        platform::apiReply(a.connection, "{\"id\":" + a.id + ",\"result\":" + value + "}");
+        return true;
+    }
+
+    // Asks unanswered for 20 seconds (a device gone, or one too old to say req) end in "timeout".
+    void apiAsksExpire() {
+        int64_t now = steadyMs();
+        for (auto it = apiAsks.begin(); it != apiAsks.end();) {
+            if (now - it->second.at < 20000 || it->second.method.starts_with("files.get:")) {
+                ++it;
+                continue;
+            }
+            platform::apiReply(it->second.connection, "{\"id\":" + it->second.id + ",\"error\":{\"code\":\"timeout\"}}");
+            it = apiAsks.erase(it);
+        }
+    }
+
+    // Files that came: a files.get's go on to its folder (a name taken there gets " (2)" …), told
+    // as "files.got". True if they were one's.
+    bool apiTakePulled(const std::string& peerId, const std::string& transferId, const std::vector<std::string>& files) {
+        namespace fs = std::filesystem;
+        auto it = std::find_if(apiPulls.begin(), apiPulls.end(), [&](const ApiPull& p) { return p.peer == peerId && p.transferId == transferId; });
+        fs::path base = u8path(me.peek().downloadDir);
+        if (it == apiPulls.end())  // (a device that didn't take the id: by the names it sent)
+            it = std::find_if(apiPulls.begin(), apiPulls.end(), [&](const ApiPull& p) {
+                return p.peer == peerId && std::any_of(files.begin(), files.end(), [&](const std::string& f) {
+                           fs::path rel = u8path(f).lexically_relative(base);
+                           return !rel.empty() && *rel.begin() != ".." && p.names.count(u8str(*rel.begin())) > 0;
+                       });
+            });
+        if (it == apiPulls.end()) return false;
+        std::map<std::string, std::string> tops;  // as they came: as they are in dest
+        std::set<std::string> placed;
+        std::error_code ec;
+        for (const auto& f : files) {
+            fs::path rel = u8path(f).lexically_relative(base);
+            if (rel.empty() || *rel.begin() == "..") rel = u8path(f).filename();
+            std::string top = u8str(*rel.begin());
+            auto& to = tops[top];
+            if (to.empty()) {
+                fs::path first = u8path(top);
+                std::string stem = u8str(first.stem()), ext = u8str(first.extension());
+                if (std::distance(rel.begin(), rel.end()) > 1) stem = top, ext.clear();
+                to = top;
+                for (int n = 2; fs::exists(u8path(it->dest) / u8path(to), ec); ++n) to = stem + " (" + std::to_string(n) + ")" + ext;
+            }
+            fs::path rest;
+            for (auto part = std::next(rel.begin()); part != rel.end(); ++part) rest /= *part;
+            fs::path target = rest.empty() ? u8path(it->dest) / u8path(to) : u8path(it->dest) / u8path(to) / rest;
+            fs::create_directories(target.parent_path(), ec);
+            ec.clear();
+            fs::rename(u8path(f), target, ec);
+            if (ec) {
+                ec.clear();
+                fs::copy(u8path(f), target, fs::copy_options::overwrite_existing, ec);
+                if (!ec) fs::remove(u8path(f), ec);
+            }
+            // (where it is: in dest, or still where it came if it couldn't go there, e.g. no access)
+            placed.insert(fs::exists(target, ec) ? u8str(u8path(it->dest) / u8path(to)) : u8str(base / *rel.begin()));
+            for (fs::path up = u8path(f).parent_path(); up != base && !up.lexically_relative(base).empty() &&
+                                                         *up.lexically_relative(base).begin() != "..";
+                 up = up.parent_path())
+                if (!fs::remove(up, ec)) break;  // (a folder's emptied folders here go)
+        }
+        std::string paths = "[";
+        for (const auto& p : placed) paths += (paths.size() > 1 ? "," : "") + json::quote(p);
+        platform::apiReply(it->connection, "{\"event\":\"files.got\",\"transfer_id\":" + json::quote(it->transferId) + ",\"device_id\":" +
+                                               json::quote(peerId) + ",\"paths\":" + paths + "]}");
+        apiPulls.erase(it);
+        return true;
     }
 
     // Transfers for plyGround's apps (AirLinkApi's /transfers), told as they change, at most four
@@ -1849,9 +2393,9 @@ struct App::Impl {
         int64_t toldAt = 0;
     };
     std::map<std::string, ApiTransfer> apiTransfers;
+    std::set<std::string> apiStarted;  // every send an app started (its row stays "api" once it ended)
     std::map<std::string, std::pair<std::string, int64_t>> otherTransfersTold;  // id: (row, when)
     void publishApiTransfers() {
-#if defined(__ANDROID__)
         int64_t now = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
         auto clean = [](std::string s) {
             for (char& c : s)
@@ -1897,6 +2441,7 @@ struct App::Impl {
                               state + "\t" + clean(error) + "\toutgoing\tapi";
             if (row != a.told && (ended || now - a.toldAt >= 250)) {
                 platform::setApiTransfer(row);
+                apiTransferTold(row);
                 a.told = row;
                 a.toldAt = now;
             }
@@ -1904,7 +2449,7 @@ struct App::Impl {
             else ++it;
         }
         for (const Transfer& t : transfers.peek()) {
-            if (apiTransfers.count(t.id)) continue;
+            if (apiStarted.count(t.id)) continue;
             auto& [told, toldAt] = otherTransfersTold[t.id];
             std::string state = t.completed ? "done"
                               : !t.error.empty() ? (t.error == tr("İptal edildi") ? "cancelled" : "failed")
@@ -1913,14 +2458,14 @@ struct App::Impl {
             std::string row = clean(t.id) + "\t" + clean(t.peerId) + "\t\t" + std::to_string(t.completed ? t.fileCount : 0) + "\t" +
                               std::to_string(t.fileCount) + "\t" + std::to_string(t.completed ? t.total : t.done) + "\t" +
                               std::to_string(t.total) + "\t" + state + "\t" + clean(t.error) + "\t" +
-                              (t.incoming ? "incoming" : "outgoing") + "\tairlink";
+                              (t.incoming ? "incoming" : "outgoing") + "\t" + (apiPulled.count(t.id) ? "api" : "airlink");
             if (row != told && (ended || now - toldAt >= 250)) {
                 platform::setApiTransfer(row);
+                apiTransferTold(row);
                 told = row;
                 toldAt = now;
             }
         }
-#endif
     }
 
     // A plyGround app's "Send to computer" (AirLinkApi): the computer it names, else the fling
@@ -1932,7 +2477,7 @@ struct App::Impl {
             return target;
         }
         for (const Peer& p : peers.peek())
-            if (p.id == deviceId && p.paired && p.platform != "android") {
+            if (p.id == deviceId && p.paired) {  // (phones too, API 4)
                 if (!p.online) {
                     error = "device_offline";
                     return {};
@@ -2179,6 +2724,18 @@ struct App::Impl {
         } else if (kind == "file_offer") {
             // Files this computer asked the phone for: taken without asking.
             std::string from = e["peer"]["id"].str();
+            for (const ApiPull& pull : apiPulls) {  // (and those a plyGround app asked for)
+                if (pull.peer != from) continue;
+                bool all = !e["files"].array().empty();
+                for (const auto& f : e["files"].array()) {
+                    std::string top = f["path"].str();
+                    all = all && pull.names.count(top.substr(0, top.find('/')));
+                }
+                if (all) {
+                    airlink_respond(node, e["request_id"].u64(), true);
+                    return;
+                }
+            }
             for (const Pull& pull : pulls) {
                 if (pull.peerId != from) continue;
                 bool all = true;
@@ -2239,6 +2796,7 @@ struct App::Impl {
             for (const auto& f : e["files"].array()) files.push_back(f.str());
             bool quiet = false;  // (a folder sync's files: nothing said, nothing in the history)
             if (incoming) files = placeUpload(e["peer_id"].str(), std::move(files), quiet);
+            if (incoming && !quiet) quiet = apiTakePulled(e["peer_id"].str(), e["transfer_id"].str(), files);
 #if !defined(__ANDROID__)
             if (incoming && !quiet) quiet = takePulled(e["peer_id"].str(), files);
             else if (!incoming) quiet = syncRun && syncRun->uploading && e["peer_id"].str() == syncRun->phone;
@@ -2250,7 +2808,10 @@ struct App::Impl {
                 t.fileCount = int(files.size());
             });
             if (quiet) return;
-            if (incoming) rememberReceived(files);
+            if (incoming) {
+                rememberReceived(files);
+                apiTellReceived(e["transfer_id"].str(), e["peer_id"].str(), files);
+            }
             notices.push_back(incoming ? trf("{} dosya alındı", files.size()) : trf("{} dosya gönderildi", files.size()));
             recordFiles(e["peer_id"].str(), files, incoming);
             if (incoming) {
@@ -2390,7 +2951,8 @@ struct App::Impl {
                                             "phone.battery_request", "phone.find", "phone.find_stop",
                                             "screen.start", "screen.stop", "screen.input",
                                             "apps.list", "apps.open", "apps.close", "apps.input",
-                                            "files.thumb_request", "gallery.list", "gallery.thumb_request", "sms.part_request"};
+                                            "files.thumb_request", "gallery.list", "gallery.thumb_request", "sms.part_request",
+                                            "media.list", "media.thumb"};
         return std::find(std::begin(kinds), std::end(kinds), kind) != std::end(kinds);
     }
 
@@ -2539,7 +3101,7 @@ struct App::Impl {
             }
 #endif
         } else if (kind == "files.list" || kind == "files.get" || kind == "files.delete" || kind == "files.rename" ||
-                   kind == "files.copy" || kind == "files.move" ||
+                   kind == "files.copy" || kind == "files.move" || kind == "files.read" ||
                    kind == "files.mkdir" || kind == "files.upload" || kind == "files.tree") {
 #if defined(__ANDROID__)
             serveFiles(peerId, kind, body);  // a computer asks this phone
@@ -2547,6 +3109,10 @@ struct App::Impl {
             if (kind == "files.tree") syncTreeCame(body);  // the phone's files, for a folder sync
             else serveFiles(peerId, kind, body);  // another device asks this computer (folder syncs are a phone's)
 #endif
+        } else if ((kind == "files.listing" || kind == "files.thumb" || kind == "files.changed" || kind == "files.error" ||
+                    kind == "files.data" || kind == "media.page" || kind == "media.picture") &&
+                   apiFilesAnswer(peerId, kind, body)) {
+            return;
         } else if (kind == "files.listing") {
             if (peerId != filesPeerShown.peek()) return;
             phoneDirState.update([&](PhoneDir& d) {
@@ -2610,7 +3176,8 @@ struct App::Impl {
                 galleryThumbs.update([&](std::map<int64_t, kompoz::ImageBitmap>& m) { m[body["id"].i64()] = picture; });
             }
 #if !defined(__ANDROID__)
-        } else if (kind == "gallery.list" || kind == "files.thumb_request" || kind == "gallery.thumb_request") {
+        } else if (kind == "gallery.list" || kind == "files.thumb_request" || kind == "gallery.thumb_request" || kind == "media.list" ||
+                   kind == "media.thumb") {
             serveMedia(peerId, kind, body);  // another device browses this computer
 #endif
         } else if (isPhoneRequest(kind)) {
@@ -3056,6 +3623,14 @@ void App::pump() const {
         int serial = s.panelRequest.peek().serial + 1;
         s.panelRequest.set(PanelRequest{.serial = serial, .x = at->first, .y = at->second});
     }
+#if defined(__ANDROID__)
+    platform::serveApi();  // (once; the desktop's starts with the single-instance socket)
+#endif
+    for (auto& r : platform::takeApiRequests()) {
+        if (r.closed) s.apiSubscribers.erase(r.connection);
+        else s.apiRequest(*this, r.connection, r.line);
+    }
+    s.apiAsksExpire();
     for (auto& dir : platform::takePasteRequests()) {
         if (dir.starts_with("\x1e" "copy\t")) {  // (`airlink --copy-files FILE…`: those)
             std::vector<std::string> files;
@@ -3698,6 +4273,7 @@ std::string App::apiSendFiles(const std::string& deviceId, const std::vector<std
     list += "]";
     impl_->noteComputer(target);
     impl_->apiTransfers[transferId] = std::move(followed);
+    impl_->apiStarted.insert(transferId);
     impl_->track(airlink_send_files_as(impl_->node, target.c_str(), list.c_str(), transferId.c_str()), OpKind::SendFiles);
     std::string note;
     if (fromFling) {
