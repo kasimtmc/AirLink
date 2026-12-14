@@ -825,6 +825,7 @@ struct App::Impl {
                 if (!full || *full == fs::weakly_canonical(u8path(platform::storageRoot()), ec)) continue;
                 parent = u8str(full->parent_path());
                 fs::remove_all(*full, ec);
+                platform::filesReceived({u8str(*full)});  // (gone from the media store too)
                 if (ec) return failed(p.str(), ec.message());
             }
             answer("files.changed", "{\"path\":" + json::quote(parent) + "}");
@@ -838,6 +839,7 @@ struct App::Impl {
             if (kind == "files.mkdir") fs::create_directory(dir / u8path(name), ec);
             else fs::rename(*at, dir / u8path(name), ec);
             if (ec) return failed(name, ec.message());
+            if (kind == "files.rename") platform::filesReceived({u8str(*at), u8str(dir / u8path(name))});
             answer("files.changed", "{\"path\":" + json::quote(u8str(dir)) + "}");
         } else if (kind == "files.copy" || kind == "files.move") {
             // A paste on this device: the paths into `dir` (a name taken gets " (2)" …).
@@ -867,6 +869,7 @@ struct App::Impl {
                 } else {
                     fs::copy(*from, to, fs::copy_options::recursive, ec);
                 }
+                platform::filesReceived(kind == "files.move" ? std::vector{u8str(*from), u8str(to)} : std::vector{u8str(to)});
                 if (ec) return failed(p.str(), ec.message());
             }
             for (const auto& d : changed) answer("files.changed", "{\"path\":" + json::quote(d) + "}");
@@ -2511,6 +2514,7 @@ struct App::Impl {
                  up = up.parent_path())
                 if (!fs::remove(up, ec)) break;  // (a folder's emptied folders here go)
         }
+        platform::filesReceived({placed.begin(), placed.end()});
         std::string paths = "[";
         for (const auto& p : placed) paths += (paths.size() > 1 ? "," : "") + json::quote(p);
         platform::apiReply(it->connection, "{\"event\":\"files.got\",\"transfer_id\":" + json::quote(it->transferId) + ",\"device_id\":" +
@@ -2945,6 +2949,7 @@ struct App::Impl {
                 t.done = t.total;
                 t.fileCount = int(files.size());
             });
+            if (incoming) platform::filesReceived(files);  // (quiet ones too: an upload's, a sync's)
             if (quiet) return;
             if (incoming) {
                 rememberReceived(files);
@@ -2953,7 +2958,6 @@ struct App::Impl {
             notices.push_back(incoming ? trf("{} dosya alındı", files.size()) : trf("{} dosya gönderildi", files.size()));
             recordFiles(e["peer_id"].str(), files, incoming);
             if (incoming) {
-                platform::filesReceived(files);
                 platform::notifyReceived(peerNameOf(e["peer_id"].str()), files, {});
                 receivedCount.set(receivedCount.peek() + 1);
             }

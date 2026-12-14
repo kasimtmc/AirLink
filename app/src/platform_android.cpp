@@ -878,26 +878,18 @@ void smsRequest(const std::string& peerId, const std::string& kind, const std::s
 }
 
 void filesReceived(const std::vector<std::string>& paths) {
+    // (MainActivity.mediaChanged: from the service's context, so with the app's screen closed too)
     JNIEnv* e = env();
-    jobject a;
-    {
-        std::lock_guard lock(mutex);
-        a = activity;
+    if (!e || !activityClass || paths.empty()) return;
+    static jmethodID method = e->GetStaticMethodID(activityClass, "mediaChanged", "([Ljava/lang/String;)V");
+    if (!method) {
+        if (e->ExceptionCheck()) e->ExceptionClear();
+        return;
     }
-    if (!e || !a || paths.empty()) return;
-    jclass stringClass = e->FindClass("java/lang/String");
-    jobjectArray array = e->NewObjectArray(jsize(paths.size()), stringClass, nullptr);
-    for (size_t i = 0; i < paths.size(); ++i) {
-        jstring s = e->NewStringUTF(paths[i].c_str());
-        e->SetObjectArrayElement(array, jsize(i), s);
-        e->DeleteLocalRef(s);
-    }
-    jclass cls = e->GetObjectClass(a);
-    e->CallVoidMethod(a, e->GetMethodID(cls, "scanFiles", "([Ljava/lang/String;)V"), array);
+    jobjectArray list = toJava(e, paths);
+    e->CallStaticVoidMethod(activityClass, method, list);
     if (e->ExceptionCheck()) e->ExceptionClear();
-    e->DeleteLocalRef(cls);
-    e->DeleteLocalRef(array);
-    e->DeleteLocalRef(stringClass);
+    e->DeleteLocalRef(list);
 }
 
 }  // namespace airlink::platform

@@ -96,10 +96,6 @@ class MainActivity : KompozActivity() {
         catch (_: Exception) { nativeFilesPicked(emptyArray()) }
     }
 
-    fun scanFiles(paths: Array<String>) {
-        MediaScannerConnection.scanFile(this, paths, null, null)
-    }
-
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == ScreenShare.REQUEST) {
@@ -148,6 +144,27 @@ class MainActivity : KompozActivity() {
 
     companion object {
         private const val PICK_FILES = 7001
+
+        /** Files or folders that came, changed or went in the shared storage (AirLink wrote them: a
+         *  transfer, a files.get, another device's paste, rename or delete): the media store learns
+         *  of them, so that the gallery, file and music apps see them; gone ones leave it. */
+        @JvmStatic fun mediaChanged(paths: Array<String>) {
+            val context = AirLinkService.appContext ?: return
+            Thread {
+                val present = ArrayList<String>()
+                for (path in paths) {
+                    val file = File(path)
+                    if (file.isDirectory) file.walkTopDown().filter { it.isFile }.take(20_000).forEach { present.add(it.path) }
+                    else if (file.exists()) present.add(path)
+                    else try {  // (gone: its rows, and a folder's rows under it)
+                        val under = path.trimEnd('/').replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "/%"
+                        context.contentResolver.delete(android.provider.MediaStore.Files.getContentUri("external"),
+                            "_data = ? OR _data LIKE ? ESCAPE '\\'", arrayOf(path, under))
+                    } catch (_: Exception) { }
+                }
+                if (present.isNotEmpty()) MediaScannerConnection.scanFile(context, present.toTypedArray(), null, null)
+            }.start()
+        }
         private const val SHARE_SCREEN = "com.plyg.airlink.SHARE_SCREEN"
         private const val SHARE_AUDIO = "com.plyg.airlink.SHARE_AUDIO"
 

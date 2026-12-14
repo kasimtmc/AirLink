@@ -318,7 +318,8 @@ bool shareWithApps(const std::string& path);
 // A line in the platform's log (Android's logcat, stderr on the desktop).
 void log(const std::string& line);
 
-// Files that arrived (Android makes them visible to the gallery and file apps).
+// Files or folders that came, changed or went in the shared storage (Android's media store learns of
+// them: the gallery and file apps see them; gone ones leave it). Nothing on the desktop.
 void filesReceived(const std::vector<std::string>& paths);
 
 }  // namespace airlink::platform
