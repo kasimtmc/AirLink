@@ -32,29 +32,50 @@
   <p>AirLink açılışta ve günde yaklaşık iki kez GitHub'da yeni bir sürüm olup olmadığına bakar; bunu Ayarlar'dan kapatabilirsiniz. Bunun için GitHub'ın herkese açık API'sinden AirLink'in son sürümünü sorar ve siz güncellemeyi seçince o sürümün dosyasını GitHub'dan indirir. Bu isteklerde kişisel veri yoktur; yalnızca her web isteğinde olduğu gibi IP adresiniz ve kullanıcı aracısında AirLink'in sürümü bulunur. Bu istekler GitHub'ın kendi <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">gizlilik bildirimine</a> tabidir.</p>
 
   <h2>Bulut sürücüleri (Google Drive, OneDrive, Dropbox)</h2>
-  <p>Bilgisayarda Google Drive, Microsoft OneDrive ya da Dropbox hesabınızı bağlayarak dosyalarını AirLink'te açabilirsiniz. Bir hesap bağladığınızda:</p>
+  <p>Bilgisayarda (Linux ya da Windows) Google Drive, Microsoft OneDrive ya da Dropbox hesabınızı bağlayarak dosyalarını AirLink'te açabilirsiniz: hesabın kendi sekmesinde, tepsi panelinde ve <strong>Bağla</strong>'yı seçerseniz dosya yöneticinizde bir klasör olarak. Tarayıcınızda sağlayıcının kendi sayfasında giriş yapar ve AirLink'e erişim iznini orada verirsiniz (PKCE ile OAuth 2). AirLink şifrenizi hiç görmez. Aşağıdaki bölümler, Google Drive API'sinden alınan Google kullanıcı verileri dahil, bağlı bir sürücünün verileriyle AirLink'in tam olarak ne yaptığını anlatır.</p>
+
+  <h3>Erişilen veriler</h3>
   <ul>
-    <li>Tarayıcınızda sağlayıcının kendi sayfasında giriş yapar ve AirLink'e erişim izni verirsiniz. AirLink şifrenizi hiç görmez.</li>
-    <li>Sağlayıcı AirLink'e bir erişim anahtarı ve bir yenileme anahtarı verir. Yenileme anahtarı bilgisayarınızda, sistemin anahtar zincirinde saklanır (Linux'ta KWallet ya da GNOME Keyring, Windows'ta Kimlik Bilgileri Yöneticisi); anahtar zinciri yoksa yalnızca kullanıcı hesabınızın okuyabildiği bir dosyada. Hesabın adı ve e-posta adresi sekmeyi adlandırmak için bilgisayarınızda tutulur.</li>
-    <li>AirLink bu erişimi dosya ve klasörlerinizi göstermek, aramak, kullanılan alanı göstermek, dosyaları bilgisayarınıza indirmek, seçtiğiniz dosyaları yüklemek, klasör oluşturmak, yeniden adlandırmak, öğeleri sürücünün çöp kutusuna taşımak ve istediğinizde bir dosyayı eşleşmiş cihazlarınızdan birine göndermek için kullanır.</li>
-    <li>Bunların hepsi bilgisayarınızla sağlayıcı arasında doğrudan olur. Dosyalarınız, anahtarlarınız ve hesap bilgileriniz bize ya da üçüncü kişilere hiç gönderilmez.</li>
+    <li><strong>Hesabınızın temel bilgileri:</strong> adınız, e-posta adresiniz ve sağlayıcının hesabınıza verdiği kimlik. Hesabın sekmesini adlandırmak ve hesaplarınızı birbirinden ayırmak için kullanılır.</li>
+    <li><strong>Dosya ve klasörlerinizin bilgileri:</strong> adları, boyutları, tarihleri, türleri, bulundukları klasör, sürücünün görsel ve videolar için yaptığı küçük önizleme resimleri ve depolama alanınızın ne kadarının kullanıldığı.</li>
+    <li><strong>Dosyaların içeriği:</strong> açtığınız, indirdiğiniz, cihazlarınızdan birine gönderdiğiniz ya da bağlanan klasörde görüntülediğiniz dosyaların, ve yüklediğiniz ya da değiştirdiğiniz dosyaların içeriği. Sürücüde, göz attığınız bir görselin ya da videonun önizleme resmi yoksa AirLink önizlemeyi bilgisayarınızda yapmak için görseli (ya da videonun başını) okur ve okuduğunu hemen siler.</li>
   </ul>
-  <p>AirLink'in istediği izinler:</p>
+  <p>AirLink bunların hiçbirinden toplu ya da anonimleştirilmiş veri üretmez.</p>
+
+  <h3>Verilerin kullanımı</h3>
+  <p>Yalnızca AirLink'te kullandığınız özellikleri sunmak için: dosya ve klasörlerinizi önizleme resimleriyle göstermek, aramak, kullanılan alanı göstermek, dosyaları açmak ve indirmek, seçtiğiniz dosyaları yüklemek, klasör oluşturmak, yeniden adlandırmak, öğeleri taşımak ve sürücünün çöp kutusuna taşımak, sürücüyü dosya yöneticinizde bir klasör olarak göstermek ve istediğinizde bir dosyayı kendi eşleşmiş cihazlarınızdan birine göndermek. AirLink sürücünüzde yalnızca siz bunlardan birini yaptığınızda işlem yapar. Verilerinizi reklam, profil çıkarma, analiz ya da yapay zekâ veya makine öğrenimi modellerini eğitmek için kullanmaz.</p>
+
+  <h3>Verilerin paylaşımı</h3>
+  <p>Dosyalarınız, anahtarlarınız ve hesap bilgileriniz bize hiç gönderilmez; AirLink bunları başka kimseyle paylaşmaz, satmaz, aktarmaz. Bütün istekler bilgisayarınızla sağlayıcı arasında doğrudan gider. Sürücünüzün verilerinin gidebildiği tek başka yer kendi cihazınızdır: <strong>Cihaza gönder</strong>'i seçtiğinizde AirLink dosyayı indirir ve yukarıda anlatılan şifreli bağlantı üzerinden doğrudan o eşleşmiş cihaza gönderir.</p>
+
+  <h3>Verilerin korunması</h3>
   <ul>
-    <li><strong>Google Drive:</strong> <code>https://www.googleapis.com/auth/drive</code> (Google Drive dosyalarınızı görme, düzenleme, oluşturma ve silme). Sürücünüzün tamamında gezinip yönettiğiniz için yukarıdaki işlemlerde tüm sürücüde kullanılır.</li>
+    <li>AirLink sağlayıcıyla HTTPS (TLS) üzerinden, doğrudan bilgisayarınızdan konuşur. Verilerinizi alabilecek bir sunucumuz yoktur; bu yüzden plyGround'da kimse onları göremez.</li>
+    <li>Bağlı kalmanızı sağlayan yenileme anahtarı sistemin anahtar zincirinde saklanır (Linux'ta KWallet ya da GNOME Keyring, Windows'ta Kimlik Bilgileri Yöneticisi); anahtar zinciri yoksa yalnızca kullanıcı hesabınızın okuyabildiği bir dosyada. Kısa ömürlü erişim anahtarları yalnızca bellekte tutulur.</li>
+    <li>Cihazlarınıza gönderilen dosyalar yalnızca, iki ekrandaki kodu karşılaştırarak eşleştirdiğiniz cihazlar arasında, QUIC ve karşılıklı TLS üzerinden gider.</li>
+    <li>AirLink açık kaynaklıdır; verilerinizi nasıl işlediğini herkes denetleyebilir: <a href="https://github.com/kasimtmc/AirLink">github.com/kasimtmc/AirLink</a>.</li>
+  </ul>
+
+  <h3>Verilerin saklanması ve silinmesi</h3>
+  <ul>
+    <li><strong>Oturum ve hesap bilgileri</strong> siz hesabı kaldırana kadar bilgisayarınızda tutulur: AirLink'te <strong>Ayarlar → Bulut sürücüleri</strong>'ni açın ve <strong>Kaldır</strong>'ı seçin. Bu, saklanan anahtarı ve hesap bilgilerini siler ve sürücüyü ayırır. Sürücüdeki dosyalarınıza dokunulmaz.</li>
+    <li><strong>Aktarım geçmişi</strong> (yüklediğiniz ya da indirdiğiniz dosyaların adları ve zamanları), siz hesabın <strong>Geçmiş</strong> sayfasında temizleyene kadar bilgisayarınızda tutulur (<strong>Geçmişi temizle</strong>, tek bir kayıt için <strong>Geçmişten kaldır</strong>).</li>
+    <li>Göz attığınız görsel ve videoların <strong>önizleme resimleri</strong>, yeniden indirilmesinler diye AirLink'in veri klasöründe tutulur. Linux'ta bağlanan bir sürücünün önizlemeleri, her dosyanınki gibi sistemin küçük resim önbelleğine de (<code>~/.cache/thumbnails</code>) yazılır.</li>
+    <li><strong>Bağlanan sürücüler:</strong> Linux'ta açtığınız bir dosya, açık kaldığı sürece <code>~/.cache/airlink/drives</code> içine kopyalanır ve kapatılınca silinir (yüklenemeyen değiştirilmiş bir kopya, değişikliğiniz kaybolmasın diye tutulur). Windows'ta, OneDrive'daki gibi, açtığınız dosyaların parçaları <code>%USERPROFILE%\AirLink</code> altındaki bağlanan klasörde, siz sürücüyü ayırana ya da hesabı kaldırana kadar tutulur; ikisi de o klasörü siler.</li>
+    <li>Cihazlarınızdan birine gönderilen bir dosya geçici bir klasöre indirilir; bu klasör AirLink bir sonraki açılışında silinir. Kendiniz indirdiğiniz dosyalar <code>İndirilenler/AirLink</code> klasörüne kaydedilir; saklamak ya da silmek size kalmıştır.</li>
+    <li>AirLink'in erişimini sağlayıcıdan da geri alabilirsiniz: <a href="https://myaccount.google.com/permissions">Google</a>, <a href="https://account.live.com/consent/Manage">Microsoft</a> ya da Dropbox'ta <em>Ayarlar → Bağlı uygulamalar</em>.</li>
+    <li>AirLink'i kaldırıp veri klasörünü silmek, o bilgisayarda tuttuğu her şeyi siler.</li>
+  </ul>
+
+  <h3>AirLink'in istediği izinler</h3>
+  <ul>
+    <li><strong>Google Drive:</strong> <code>https://www.googleapis.com/auth/drive</code> (Google Drive dosyalarınızı görme, düzenleme, oluşturma ve silme). AirLink sürücünüzün tamamı için bir istemcidir: var olan bütün dosyalarınızda ondan gezinir, arar, onları yönetirsiniz ve sürücünün tamamını dosya yöneticinizde görürsünüz. Daha dar izinler ya yalnızca AirLink'in oluşturduğu ya da tek tek seçtiğiniz dosyaları kapsar (<code>drive.file</code>), ya da yükleme, yeniden adlandırma ve silmeye izin vermez (<code>drive.readonly</code>).</li>
     <li><strong>OneDrive:</strong> <code>Files.ReadWrite</code>, <code>User.Read</code> (sekme için adınız ve e-postanız) ve <code>offline_access</code> (bağlı kalmak için).</li>
     <li><strong>Dropbox:</strong> <code>files.metadata.read</code>, <code>files.content.read/write</code> ve <code>account_info.read</code>.</li>
   </ul>
 
   <h2>Google API Hizmetleri</h2>
-  <p>AirLink'in Google API'lerinden aldığı bilgileri kullanması ve aktarması, Sınırlı Kullanım şartları dahil <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Hizmetleri Kullanıcı Verileri Politikası</a>'na uyar. AirLink Google kullanıcı verilerini yalnızca yukarıda anlatılan, kullanıcıya dönük özellikler için kullanır; bu özellikleri isteğiniz üzerine sunmak için gerekenler dışında (örneğin bir dosyayı kendi eşleşmiş cihazınıza göndermek) kimseye aktarmaz, reklam için kullanmaz, satmaz, yapay zekâ ya da makine öğrenimi modellerini eğitmek için kullanmaz ve insanların okumasına izin vermez.</p>
-
-  <h2>Erişimi ve verileri kaldırma</h2>
-  <ul>
-    <li>AirLink'te <strong>Ayarlar → Bulut sürücüleri</strong>'ni açın ve hesabın yanındaki <strong>Kaldır</strong>'ı seçin. Bu, saklanan anahtarı ve hesap bilgilerini bilgisayarınızdan siler. Sürücüdeki dosyalarınıza dokunulmaz.</li>
-    <li>AirLink'in erişimini sağlayıcıdan da geri alabilirsiniz: <a href="https://myaccount.google.com/permissions">Google</a>, <a href="https://account.live.com/consent/Manage">Microsoft</a> ya da Dropbox'ta <em>Ayarlar → Bağlı uygulamalar</em>.</li>
-    <li>AirLink'i kaldırıp veri klasörünü silmek, o cihazda tuttuğu her şeyi siler.</li>
-  </ul>
+  <p>AirLink'in Google API'lerinden aldığı bilgileri kullanması ve aktarması, Sınırlı Kullanım şartları dahil <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Hizmetleri Kullanıcı Verileri Politikası</a>'na uyar. AirLink Google kullanıcı verilerini, ham ya da türetilmiş, yalnızca yukarıda anlatılan, kullanıcıya dönük özellikler için kullanır. Bu verileri, o özellikleri isteğiniz üzerine sunmak için gerekenler dışında (örneğin bir dosyayı kendi eşleşmiş cihazınıza göndermek) kimseye aktarmaz. Reklam için kullanmaz, satmaz, yapay zekâ ya da makine öğrenimi modelleri geliştirmek, iyileştirmek veya eğitmek için kullanmaz, hiçbir yapay zekâ hizmetine vermez ve insanların okumasına izin vermez.</p>
 
   <h2>Çocuklar</h2>
   <p>AirLink 13 yaşından küçük çocuklara yönelik değildir ve onların verilerini bilerek işlemeyiz. Zaten AirLink bize hiçbir veri göndermez.</p>

@@ -32,29 +32,50 @@
   <p>AirLink looks for a newer version on GitHub when it starts and about twice a day; you can turn this off in Settings. It asks GitHub's public API for AirLink's latest release and, when you choose to update, downloads that release's file from GitHub. These requests carry no personal data, only what any web request does: your IP address and AirLink's version in its user agent. GitHub's own <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">privacy statement</a> covers them.</p>
 
   <h2>Cloud drives (Google Drive, OneDrive, Dropbox)</h2>
-  <p>On a computer, you can connect your Google Drive, Microsoft OneDrive or Dropbox account so that its files open in AirLink. When you connect one:</p>
+  <p>On a computer (Linux or Windows), you can connect your Google Drive, Microsoft OneDrive or Dropbox account so that its files open in AirLink: in the account's own tab, in the tray panel, and, if you choose <strong>Mount</strong>, as a folder in your file manager. You sign in on the provider's own page in your browser and allow AirLink access there (OAuth 2 with PKCE). AirLink never sees your password. The sections below say exactly what AirLink does with the data of a connected drive, including Google user data received from the Google Drive API.</p>
+
+  <h3>Data accessed</h3>
   <ul>
-    <li>You sign in on the provider's own page in your browser and allow AirLink access. AirLink never sees your password.</li>
-    <li>The provider gives AirLink an access token and a refresh token. The refresh token is stored on your computer in the system keyring (KWallet or GNOME Keyring on Linux, Credential Manager on Windows), or, where no keyring is available, in a file that only your user account can read. The account's name and email address are stored on your computer to label its tab.</li>
-    <li>AirLink uses the access to show your files and folders, search them, show how much space is used, download files to your computer, upload files you choose, create folders, rename items, move items to the drive's trash, and send a file to one of your paired devices when you ask it to.</li>
-    <li>All of this happens directly between your computer and the provider. Your files, tokens and account details are never sent to us or to any third party.</li>
+    <li><strong>Your account's basic details:</strong> your name, email address and the provider's id for your account. They label the account's tab and tell your accounts apart.</li>
+    <li><strong>Information about your files and folders:</strong> names, sizes, dates, types, the folder they are in, the drive's small preview pictures of images and videos, and how much of your storage is used.</li>
+    <li><strong>The content of files:</strong> of the files you open, download, send to one of your devices or view in the mounted folder, and of the files you upload or change. When the drive has no preview picture of an image or a video you are browsing, AirLink reads the image (or the first part of the video) to make one on your computer, and deletes what it read right away.</li>
   </ul>
-  <p>The permissions AirLink requests:</p>
+  <p>AirLink does not create aggregated or anonymized data from any of this.</p>
+
+  <h3>How the data is used</h3>
+  <p>Only to provide the features you use in AirLink: showing your files and folders with preview pictures, searching them, showing the space used, opening and downloading files, uploading files you choose, creating folders, renaming, moving items and moving them to the drive's trash, showing the drive as a folder in your file manager, and sending a file to one of your own paired devices when you ask it to. AirLink acts on your drive only when you do one of these things. It does not use your data for advertising, profiling, analytics or to train AI or machine-learning models.</p>
+
+  <h3>Data sharing</h3>
+  <p>Your files, tokens and account details are never sent to us, and AirLink never shares, sells or transfers them to anyone else. All requests go directly between your computer and the provider. The only other place your drive's data goes is a device of your own: when you choose <strong>Send to device</strong>, AirLink downloads the file and sends it directly to that paired device over the encrypted connection described above.</p>
+
+  <h3>Data protection</h3>
   <ul>
-    <li><strong>Google Drive:</strong> <code>https://www.googleapis.com/auth/drive</code> (see, edit, create and delete your Google Drive files), used for the actions above across your whole drive, since you browse and manage all of it from AirLink.</li>
+    <li>AirLink talks to the provider over HTTPS (TLS), directly from your computer. We run no server that could receive your data, so nobody at plyGround can see it.</li>
+    <li>The refresh token that keeps you connected is stored in the system keyring (KWallet or GNOME Keyring on Linux, Credential Manager on Windows), or, where no keyring is available, in a file that only your user account can read. Short-lived access tokens are kept only in memory.</li>
+    <li>Files sent to your devices travel only between devices you have paired after comparing a code on both screens, over QUIC with mutual TLS.</li>
+    <li>AirLink is open source, so anyone can check how it handles your data: <a href="https://github.com/kasimtmc/AirLink">github.com/kasimtmc/AirLink</a>.</li>
+  </ul>
+
+  <h3>Data retention and deletion</h3>
+  <ul>
+    <li><strong>Sign-in and account details</strong> are kept on your computer until you remove the account: in AirLink, open <strong>Settings → Cloud drives</strong> and choose <strong>Remove</strong>. This deletes the stored token and account details and unmounts the drive. Your files in the drive are not touched.</li>
+    <li><strong>Transfer history</strong> (the names and times of the files you uploaded or downloaded) is kept on your computer until you clear it on the account's <strong>History</strong> page (<strong>Clear history</strong>, or <strong>Remove from history</strong> for one entry).</li>
+    <li><strong>Preview pictures</strong> of images and videos you have browsed are kept in AirLink's data folder, so they are not fetched again. On Linux, the previews of a mounted drive also go to the system's thumbnail cache (<code>~/.cache/thumbnails</code>), as for any other file.</li>
+    <li><strong>Mounted drives:</strong> on Linux, a file you open is copied to <code>~/.cache/airlink/drives</code> while it is open and deleted when it is closed (a changed copy that could not be uploaded is kept, so your change is not lost). On Windows, as with OneDrive, the parts of files you open are kept in the mounted folder under <code>%USERPROFILE%\AirLink</code> until you unmount the drive or remove the account, which deletes that folder.</li>
+    <li>A file sent to one of your devices is downloaded to a temporary folder, which is deleted the next time AirLink starts. Files you download yourself are saved in <code>Downloads/AirLink</code> and are yours to keep or delete.</li>
+    <li>You can also revoke AirLink's access with the provider: <a href="https://myaccount.google.com/permissions">Google</a>, <a href="https://account.live.com/consent/Manage">Microsoft</a>, or Dropbox's <em>Settings → Connected apps</em>.</li>
+    <li>Uninstalling AirLink and deleting its data folder removes everything it kept on that computer.</li>
+  </ul>
+
+  <h3>Permissions AirLink requests</h3>
+  <ul>
+    <li><strong>Google Drive:</strong> <code>https://www.googleapis.com/auth/drive</code> (see, edit, create and delete your Google Drive files). AirLink is a client for your whole drive: you browse, search and manage all of your existing files from it and see the whole drive in your file manager. Narrower permissions cover only the files AirLink created or that you picked one by one (<code>drive.file</code>), or cannot upload, rename or delete (<code>drive.readonly</code>).</li>
     <li><strong>OneDrive:</strong> <code>Files.ReadWrite</code>, <code>User.Read</code> (your name and email for the tab) and <code>offline_access</code> (to stay connected).</li>
     <li><strong>Dropbox:</strong> <code>files.metadata.read</code>, <code>files.content.read/write</code> and <code>account_info.read</code>.</li>
   </ul>
 
   <h2>Google API Services</h2>
-  <p>AirLink's use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements. AirLink uses Google user data only to provide the user-facing features described above, does not transfer it to anyone except as needed to provide those features at your request (such as sending a file to your own paired device), does not use it for advertising, does not sell it, does not use it to train AI or machine-learning models, and does not let humans read it.</p>
-
-  <h2>Removing access and data</h2>
-  <ul>
-    <li>In AirLink, open <strong>Settings → Cloud drives</strong> and choose <strong>Remove</strong> next to an account. This deletes its stored token and account details from your computer. Your files in the drive are not touched.</li>
-    <li>You can also revoke AirLink's access with the provider: <a href="https://myaccount.google.com/permissions">Google</a>, <a href="https://account.live.com/consent/Manage">Microsoft</a>, or Dropbox's <em>Settings → Connected apps</em>.</li>
-    <li>Uninstalling AirLink and deleting its data folder removes everything it kept on that device.</li>
-  </ul>
+  <p>AirLink's use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements. AirLink uses Google user data, raw or derived, only to provide the user-facing features described above. It does not transfer that data to anyone except as needed to provide those features at your request (such as sending a file to your own paired device). It does not use the data for advertising, does not sell it, does not use it to develop, improve or train AI or machine-learning models, does not pass it to any AI service, and does not let humans read it.</p>
 
   <h2>Children</h2>
   <p>AirLink is not directed at children under 13, and we do not knowingly handle their data. In any case, AirLink sends no data to us.</p>
