@@ -264,7 +264,19 @@ std::vector<ApiRequest> takeApiRequests();
 void apiReply(uint64_t connection, const std::string& line);
 // A request from a caller without a connection (Android: AirLinkApi's provider, `caller` its
 // uid): its answer, waited for up to `timeoutMs`. Method "events" gives what came since.
-std::string apiCall(uint32_t caller, const std::string& line, int timeoutMs);
+// Who is on a connection: an app's executable (a computer) or package (Android); `plyground`
+// for plyGround's own apps (Android: signed with AirLink's key; a computer: by its program's name).
+struct ApiApp {
+    std::string id;    // its executable's path, Flatpak id or package name ("" if not known)
+    std::string name;  // what the user is shown (until its hello names it)
+    bool plyground = false;
+};
+ApiApp apiAppOf(uint64_t connection);
+// An app asking to use AirLink: a notification with İzin ver / Reddet (a computer's, or Android's
+// AirLinkService's); `answer` from it (on any thread). cancelAppAccess takes it away (answered elsewhere).
+void askAppAccess(uint64_t id, const std::string& title, const std::string& text, std::function<void(bool)> answer);
+void cancelAppAccess(uint64_t id);
+std::string apiCall(const ApiApp& app, uint32_t caller, const std::string& line, int timeoutMs);
 // files.stream (API 5): an http://127.0.0.1 address that serves another device's file (`size`
 // bytes; byte ranges too) while AirLink runs, read from it with files.read as a player asks.
 std::string apiStreamUrl(const std::string& device, const std::string& path, const std::string& name, int64_t size);

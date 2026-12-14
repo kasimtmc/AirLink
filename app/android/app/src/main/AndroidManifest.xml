@@ -148,13 +148,13 @@
             </intent-filter>
         </activity>
 
-        <!-- What plyGround's apps read: AirLink's status and computers (AirLinkApi.kt) -->
+        <!-- AirLink's API (AirLinkApi.kt, docs/api): call("request") for any app (plyGround's may do
+             everything, another app what the user allowed it); the queries for plyGround's apps
+             only. Open to all apps so that call() can be reached: the provider checks itself. -->
         <provider
             android:name=".AirLinkApiProvider"
             android:authorities="com.plyg.airlink.api"
-            android:exported="true"
-            android:readPermission="com.plyg.permission.AIRLINK_API"
-            android:writePermission="com.plyg.permission.AIRLINK_API" />
+            android:exported="true" />
 
         <service
             android:name=".AirLinkService"

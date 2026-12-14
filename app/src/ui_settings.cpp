@@ -61,6 +61,43 @@ fun ShareFilesCard(app: App) {
     }
 }
 
+// Other apps on this device using AirLink (its local API, docs/api): allowed at all, and the
+// apps the user answered, each with what it may do and a button to forget it (asked again then).
+@Kompozable
+fun OtherAppsCard(app: App) {
+    val cs = MaterialTheme.colorScheme
+    val apps = app.apiApps()
+    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Icon(AppIcons.Apps, contentDescription = null, tint = cs.primary)
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(tr("Diğer uygulamalar AirLink'i kullanabilsin"), style = MaterialTheme.typography.titleMedium)
+                    Text(tr("Açıkken bu cihazdaki uygulamalar AirLink'ten cihazlarınızı görmek, dosya göndermek ya da dosyalara erişmek isteyebilir. Her uygulama ilk kez istediğinde sorulur. plyGround'un uygulamaları için gerekmez."),
+                         style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Switch(checked = app.otherApps(), onCheckedChange = { app.setOtherApps(it) })
+            }
+            for (a in apps) {
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(a.name.ifEmpty { a.id }, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(if (a.denied) tr("Reddedildi")
+                             else if (a.scopes.contains("files")) tr("Cihazlar, gönderme ve dosyalar")
+                             else tr("Cihazlar ve gönderme"),
+                             style = MaterialTheme.typography.bodySmall, color = if (a.denied) cs.error else cs.onSurfaceVariant)
+                        Text(a.id, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    OutlinedButton(onClick = { app.forgetApiApp(a.id) }) { Text(tr("Kaldır")) }
+                }
+            }
+        }
+    }
+}
+
 // AirLink's global shortcuts, each with its keys and a button to change them.
 @Kompozable
 fun ShortcutsCard(app: App) {
@@ -408,6 +445,8 @@ fun SettingsScreen(app: App) {
         if (isDesktop()) item { ShareFilesCard(app) }
         item { UpdatesCard() }
         if (canStartAtLogin()) item { StartAtLoginCard() }
+        item { SectionTitle(tr("Diğer uygulamalar")) }
+        item { OtherAppsCard(app) }
         if (app.canSetShortcuts()) {
             item { SectionTitle(tr("Kısayollar")) }
             item { ShortcutsCard(app) }

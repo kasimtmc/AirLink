@@ -10,7 +10,9 @@
 #include <deque>
 
 #include <atomic>
+#include <cctype>
 #include <cstdlib>
+#include <algorithm>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -33,6 +35,8 @@
 #include <arpa/inet.h>
 #include <netinet/in.h>
 #include <cerrno>
+#include <fstream>
+#include <climits>
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/un.h>
@@ -46,6 +50,26 @@ namespace {
 
 std::mutex requestsMutex;
 std::vector<ApiRequest> requests;
+std::mutex appsMutex;
+std::map<uint64_t, ApiApp> apps;  // by connection
+
+void appIs(uint64_t connection, ApiApp app) {
+    std::lock_guard lock(appsMutex);
+    apps[connection] = std::move(app);
+}
+
+// plyGround's own programs on a computer, by name (a program of the user's can't be told apart
+// any better: it could do as much as the user anyway).
+bool plygroundProgram(std::string name) {
+    for (char& c : name) c = char(std::tolower(static_cast<unsigned char>(c)));
+    if (name.ends_with(".exe")) name.resize(name.size() - 4);
+    if (name.starts_with("plyground-")) name = name.substr(10);
+    return name == "sergi" || name == "gallery" || name == "raf" || name == "player";
+}
+std::string baseName(const std::string& path) {
+    size_t slash = path.find_last_of("/\\");
+    return slash == std::string::npos ? path : path.substr(slash + 1);
+}
 std::atomic<uint64_t> nextConnection{1};
 
 void heard(uint64_t connection, std::string line) {
@@ -53,6 +77,10 @@ void heard(uint64_t connection, std::string line) {
     requests.push_back(ApiRequest{.connection = connection, .line = std::move(line), .closed = false});
 }
 void closed(uint64_t connection) {
+    {
+        std::lock_guard lock(appsMutex);
+        apps.erase(connection);
+    }
     std::lock_guard lock(requestsMutex);
     requests.push_back(ApiRequest{.connection = connection, .line = {}, .closed = true});
 }
@@ -78,6 +106,28 @@ struct Client {
 };
 std::mutex clientsMutex;
 std::map<uint64_t, std::shared_ptr<Client>> clients;
+
+std::string utf8Of(const wchar_t* text) {
+    int n = WideCharToMultiByte(CP_UTF8, 0, text, -1, nullptr, 0, nullptr, nullptr);
+    std::string out(size_t(n > 0 ? n - 1 : 0), '\0');
+    if (n > 1) WideCharToMultiByte(CP_UTF8, 0, text, -1, out.data(), n, nullptr, nullptr);
+    return out;
+}
+
+// The program at the pipe's other end.
+ApiApp pipeApp(HANDLE pipe) {
+    ULONG pid = 0;
+    if (!GetNamedPipeClientProcessId(pipe, &pid)) return {};
+    HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (!process) return {};
+    wchar_t path[32768];
+    DWORD size = 32768;
+    bool ok = QueryFullProcessImageNameW(process, 0, path, &size);
+    CloseHandle(process);
+    if (!ok) return {};
+    std::string exe = utf8Of(path), name = baseName(exe);
+    return ApiApp{.id = exe, .name = name.ends_with(".exe") ? name.substr(0, name.size() - 4) : name, .plyground = plygroundProgram(name)};
+}
 
 std::wstring pipeName() {
     wchar_t name[256];
@@ -130,6 +180,25 @@ std::string socketPath() {
     return "/tmp/airlink-api-" + std::to_string(getuid()) + ".sock";
 }
 
+// The program at the socket's other end (a Flatpak's id, else its executable).
+ApiApp socketApp(int fd) {
+    ucred cred{};
+    socklen_t len = sizeof cred;
+    if (getsockopt(fd, SOL_SOCKET, SO_PEERCRED, &cred, &len) != 0 || cred.pid <= 0) return {};
+    std::string proc = "/proc/" + std::to_string(cred.pid);
+    std::ifstream info(proc + "/root/.flatpak-info");
+    for (std::string line; std::getline(info, line);)
+        if (line.starts_with("name=")) {
+            std::string id = line.substr(5);
+            return ApiApp{.id = id, .name = id.substr(id.rfind('.') + 1), .plyground = id.starts_with("com.plyg.")};
+        }
+    char exe[PATH_MAX];
+    ssize_t n = readlink((proc + "/exe").c_str(), exe, sizeof exe - 1);
+    if (n <= 0) return {};
+    std::string path(exe, size_t(n)), name = baseName(path);
+    return ApiApp{.id = path, .name = name, .plyground = plygroundProgram(name)};
+}
+
 void readClient(uint64_t id, std::shared_ptr<Client> client) {
     std::string pending;
     char buf[4096];
@@ -170,8 +239,15 @@ std::shared_ptr<Virtual> virtualOf(uint64_t connection) {
 
 }  // namespace
 
-std::string apiCall(uint32_t caller, const std::string& line, int timeoutMs) {
+ApiApp apiAppOf(uint64_t connection) {
+    std::lock_guard lock(appsMutex);
+    auto it = apps.find(connection);
+    return it == apps.end() ? ApiApp{} : it->second;
+}
+
+std::string apiCall(const ApiApp& app, uint32_t caller, const std::string& line, int timeoutMs) {
     uint64_t connection = kVirtual | caller;
+    appIs(connection, app);
     auto v = virtualOf(connection);
     json::Value request = json::Value::parse(line);
     std::string id = request["id"].isNull() ? "null" : request["id"].dump();
@@ -229,6 +305,7 @@ void serveApi() {
                 continue;
             }
             uint64_t id = nextConnection++;
+            appIs(id, pipeApp(pipe));
             auto client = std::make_shared<Client>();
             client->pipe = pipe;
             {
@@ -266,6 +343,7 @@ void serveApi() {
             }
 
             uint64_t id = nextConnection++;
+            appIs(id, socketApp(fd));
             auto client = std::make_shared<Client>();
             client->fd = fd;
             {
@@ -412,7 +490,8 @@ bool readChunk(const Stream& s, int64_t offset, int64_t length, std::vector<uint
     std::string line = "{\"id\":\"s" + std::to_string(streamAsks++) + "\",\"method\":\"files.read\",\"params\":{\"device\":" +
                        json::quote(s.device) + ",\"path\":" + json::quote(s.path) + ",\"offset\":" + std::to_string(offset) +
                        ",\"length\":" + std::to_string(length) + "}}";
-    json::Value answer = json::Value::parse(apiCall(kStreamCaller, line, 30000));
+    static const ApiApp self{.id = "airlink", .name = "AirLink", .plyground = true};
+    json::Value answer = json::Value::parse(apiCall(self, kStreamCaller, line, 30000));
     if (!answer["error"].isNull()) return false;
     out = unbase64(answer["result"]["data"].str());
     return true;

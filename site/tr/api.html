@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<script>if (location.hostname.endsWith('github.io')) location.replace('https://plyground.org/airlink' + location.pathname.replace(/^\/AirLink/i, '') + location.search + location.hash);</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AirLink API · AirLink</title>
+<link rel="icon" href="../airlink.svg">
+<link rel="stylesheet" href="../style.css">
+<link rel="alternate" hreflang="en" href="https://plyground.org/airlink/api.html">
+</head>
+<body>
+<header>
+  <img src="../airlink.svg" alt="">
+  <a href="./">AirLink</a>
+  <nav><a href="https://github.com/kasimtmc/AirLink/tree/main/docs/api">GitHub</a><span class="lang"><span aria-current="true">TR</span><a href="../api.html" hreflang="en" lang="en">EN</a></span></nav>
+</header>
+<main class="doc">
+<!-- Made from docs/api/README.tr.md by scripts/site/api_pages.py: edit that, not this. -->
+<h1>AirLink API</h1>
+<p>AirLink, telefonunuzu ve bilgisayarlarınızı yerel ağda birbirine bağlar. Yerel API'si, aynı cihazdaki başka uygulamaların bu bağlantıyı kullanmasını sağlar:</p>
+<ul><li>eşleşmiş cihazları listelemek;</li><li>onlara dosya göndermek ve aktarımları izlemek;</li><li>eşleşmiş bir cihazın dosyalarını, fotoğraflarını, videolarını ve müziğini gezmek;</li><li>bu dosyaları almak ya da indirmeden çalmak.</li></ul>
+<p>API Linux, Windows ve Android'de aynıdır: her satırda bir nesne olmak üzere JSON istekleri ve yanıtları. Bu sayfa API sürüm <strong>5</strong>'i anlatır.</p>
+<p><em><a href="../api.html">English</a></em></p>
+<h2 id="hızlı-başlangıç">Hızlı başlangıç</h2>
+<p>Linux'ta, AirLink açıkken:</p>
+<pre><code>import json, os, socket
+
+s = socket.socket(socket.AF_UNIX)
+s.connect(os.environ[&quot;XDG_RUNTIME_DIR&quot;] + &quot;/airlink-api.sock&quot;)
+f = s.makefile(&quot;rwb&quot;)
+
+def call(id, method, params={}):
+    f.write((json.dumps({&quot;id&quot;: id, &quot;method&quot;: method, &quot;params&quot;: params}) + &quot;\n&quot;).encode())
+    f.flush()
+    while True:
+        line = json.loads(f.readline())
+        if line.get(&quot;id&quot;) == id:
+            return line
+
+print(call(1, &quot;hello&quot;, {&quot;name&quot;: &quot;Uygulamam&quot;, &quot;scopes&quot;: [&quot;basic&quot;]}))
+print(call(2, &quot;devices&quot;))</code></pre>
+<p>İlk <code>hello</code> isteği <code>&quot;state&quot;: &quot;asking&quot;</code> yanıtını verir ve AirLink kullanıcıya sorar. Kullanıcı izin verince <code>devices</code> eşleşmiş cihazları listeler.</p>
+<h2 id="bağlanma">Bağlanma</h2>
+<table>
+<thead><tr><th>Platform</th><th>Nereye</th><th>Notlar</th></tr></thead>
+<tbody>
+<tr><td>Linux</td><td>Unix soketi <code>$XDG_RUNTIME_DIR/airlink-api.sock</code> (yoksa <code>/tmp/airlink-api-&lt;uid&gt;.sock</code>)</td><td>Yalnızca kullanıcının kendi programları açabilir (izinler 0600).</td></tr>
+<tr><td>Windows</td><td>Named pipe <code>\\.\pipe\airlink-api-&lt;kullanıcı adı&gt;</code></td><td>Yalnızca kullanıcının kendi programları; başka bilgisayarlardan bağlanılamaz.</td></tr>
+<tr><td>Android</td><td><code>ContentResolver.call(Uri.parse(&quot;content://com.plyg.airlink.api&quot;), &quot;request&quot;, &lt;istek satırı&gt;, null)</code></td><td>Her çağrıda bir istek; aşağıya bakın.</td></tr>
+</tbody></table>
+<p>Adres yalnızca AirLink çalışırken vardır. Bağlanamıyorsanız AirLink çalışmıyordur.</p>
+<h3 id="android-de">Android'de</h3>
+<pre><code>val uri = Uri.parse(&quot;content://com.plyg.airlink.api&quot;)
+
+fun call(line: String): String? =  // bir iş parçacığında: yanıtı bekler
+    context.contentResolver.call(uri, &quot;request&quot;, line, null)?.getString(&quot;response&quot;)
+
+val answer = call(&quot;&quot;&quot;{&quot;id&quot;:1,&quot;method&quot;:&quot;hello&quot;,&quot;params&quot;:{&quot;name&quot;:&quot;Uygulamam&quot;,&quot;scopes&quot;:[&quot;basic&quot;]}}&quot;&quot;&quot;)</code></pre>
+<ul><li>Android 11 ve sonrası sağlayıcıyı uygulamanıza göstersin diye manifest'e ekleyin: <code>&lt;queries&gt;&lt;provider android:authorities=&quot;com.plyg.airlink.api&quot; /&gt;&lt;/queries&gt;</code></li><li><code>call</code> bir Bundle döndürür; içindeki <code>&quot;response&quot;</code> yanıt satırıdır. AirLink kurulu değilse <code>call</code> <code>IllegalArgumentException</code> fırlatır (bilinmeyen sağlayıcı).</li><li>Çağrı yanıt gelene kadar, en çok 25 saniye bekler. Asla UI iş parçacığında çağırmayın.</li><li>Olaylar kendiliğinden gelmez. Bir iş parçacığında döngüyle isteyin: <ul><li><code>{&quot;id&quot;: …, &quot;method&quot;: &quot;events&quot;, &quot;params&quot;: {&quot;wait_ms&quot;: 20000}}</code> gönderin.</li><li>Yanıt <code>&quot;result&quot;: [&lt;olay&gt;, …]</code> olur: son çağrınızdan beri gelen her şey. En az bir olay için <code>wait_ms</code> kadar bekler.</li><li>Uygulamanız için en çok 1000 olay saklanır.</li></ul></li><li>AirLink'in ekranda olması gerekmez; arka plan servisi yanıtlar.</li></ul>
+<h2 id="satırlar">Satırlar</h2>
+<ul><li><strong>İstek:</strong> <code>{&quot;id&quot;: &lt;herhangi bir JSON değeri&gt;, &quot;method&quot;: &quot;&lt;ad&gt;&quot;, &quot;params&quot;: {…}}</code>. <code>params</code> yazılmayabilir.</li><li><strong>Yanıt:</strong> <code>{&quot;id&quot;: &lt;aynısı&gt;, &quot;result&quot;: …}</code> ya da <code>{&quot;id&quot;: &lt;aynısı&gt;, &quot;error&quot;: {&quot;code&quot;: &quot;&lt;kod&gt;&quot;}}</code>. Yanıtlar herhangi bir sırayla gelebilir; <code>id</code> ile eşleştirin.</li><li><strong>Olay:</strong> <code>{&quot;event&quot;: &quot;&lt;ad&gt;&quot;, …}</code>, <code>id</code> taşımaz. Masaüstü bağlantılarına olaylar <code>subscribe</code>'dan sonra gelir; <code>access</code> ve <code>files.got</code> her zaman gelir.</li></ul>
+<h2 id="erişim">Erişim</h2>
+<p>Bir uygulama AirLink'i kullanmadan önce AirLink kullanıcıya sorar.</p>
+<ul><li><strong>plyGround'un kendi uygulamaları</strong> (Galeri, Dosya Yöneticisi, Oynatıcı) izin gerektirmez. <ul><li>Android'de bunlar AirLink'in anahtarıyla imzalanmış uygulamalardır.</li><li>Bilgisayarda AirLink onları program adlarından tanır (<code>gallery</code>, <code>sergi</code>, <code>raf</code>, <code>player</code>; başında <code>plyground-</code> olabilir).</li></ul></li><li><strong>Diğer her uygulama</strong> API'yi ancak şu iki koşul birlikte sağlanırsa kullanabilir: <ul><li>Kullanıcı <strong>Ayarlar → Diğer uygulamalar → Diğer uygulamalar AirLink'i kullanabilsin</strong> anahtarını açmıştır. Bu anahtar varsayılan olarak kapalıdır; kapalıyken her istek <code>apps_disabled</code> yanıtını alır.</li><li>Kullanıcı o uygulamaya izin vermiştir. Uygulama ilk kez bir şey istediğinde AirLink <strong>İzin ver</strong> ve <strong>Reddet</strong> düğmeleriyle sorar: penceresinde, tepsi panelinde ve bir bildirimde.</li></ul></li></ul>
+<p>AirLink uygulamaları şuna göre ayırt eder:</p>
+<table>
+<thead><tr><th>Platform</th><th>Uygulamayı ne tanımlar</th></tr></thead>
+<tbody>
+<tr><td>Linux</td><td>Programın yolu ya da Flatpak kimliği</td></tr>
+<tr><td>Windows</td><td><code>.exe</code> dosyasının yolu</td></tr>
+<tr><td>Android</td><td>Paket adı</td></tr>
+</tbody></table>
+<p>Kullanıcının yanıtı hatırlanır. Kullanıcı bir uygulamayı <strong>Ayarlar → Diğer uygulamalar</strong>'dan kaldırabilir; AirLink o zaman bir dahaki sefere yeniden sorar.</p>
+<h3 id="kapsamlar">Kapsamlar</h3>
+<table>
+<thead><tr><th>Kapsam</th><th>Yöntemler</th></tr></thead>
+<tbody>
+<tr><td><code>basic</code></td><td><code>devices</code>, <code>subscribe</code>, <code>send</code>, <code>transfers</code>, <code>cancel</code>, <code>received</code></td></tr>
+<tr><td><code>files</code></td><td><code>files.*</code>, <code>media.*</code>: başka bir cihazın dosyalarını gezmek, almak, değiştirmek ve silmek; fotoğraflar, videolar, müzik; akış</td></tr>
+</tbody></table>
+<p><code>hello</code>, <code>status</code>, <code>unsubscribe</code> ve <code>events</code> kapsam gerektirmez.</p>
+<h3 id="hello">hello</h3>
+<p>İşe <code>hello</code> ile başlayın. Uygulamanızın adını AirLink'in sorusunda gösterir ve istediğiniz kapsamları bildirir; böylece kullanıcıya bir kez sorulur:</p>
+<pre><code>{&quot;id&quot;: 1, &quot;method&quot;: &quot;hello&quot;, &quot;params&quot;: {&quot;name&quot;: &quot;Uygulamam&quot;, &quot;scopes&quot;: [&quot;basic&quot;, &quot;files&quot;]}}</code></pre>
+<pre><code>{&quot;id&quot;: 1, &quot;result&quot;: {&quot;api_version&quot;: 5, &quot;app&quot;: &quot;Uygulamam&quot;, &quot;plyground&quot;: false, &quot;state&quot;: &quot;asking&quot;, &quot;granted&quot;: []}}</code></pre>
+<p><code>state</code> şunlardan biridir:</p>
+<table>
+<thead><tr><th>Durum</th><th>Anlamı</th></tr></thead>
+<tbody>
+<tr><td><code>granted</code></td><td>İstenen her şeye izin var.</td></tr>
+<tr><td><code>asking</code></td><td>Kullanıcıya şu an soruluyor; yanıt verince bir <code>access</code> olayı gelir.</td></tr>
+<tr><td><code>denied</code></td><td>Kullanıcı reddetti. Kullanıcı uygulamayı Ayarlar'dan kaldırana kadar bir daha sorulmaz.</td></tr>
+<tr><td><code>disabled</code></td><td>"Diğer uygulamalar AirLink'i kullanabilsin" kapalı.</td></tr>
+</tbody></table>
+<p><code>granted</code> şimdiye kadar izin verilen kapsamları listeler.</p>
+<p><code>hello</code>'yu atlarsanız, kapsam gerektiren ilk istek o kapsamı sorar ve <code>asking</code> yanıtını alır.</p>
+<p><code>access</code> olayı uygulamanızın her bağlantısına gönderilir:</p>
+<pre><code>{&quot;event&quot;: &quot;access&quot;, &quot;granted&quot;: [&quot;basic&quot;, &quot;files&quot;], &quot;denied&quot;: false}</code></pre>
+<p>Android'de bu olayı <code>events</code> ile okuyun.</p>
+<h2 id="yöntemler">Yöntemler</h2>
+<h3 id="cihazlar-ve-aktarımlar">Cihazlar ve aktarımlar</h3>
+<table>
+<thead><tr><th>Yöntem</th><th>Kapsam</th><th>Parametreler</th><th>Sonuç</th></tr></thead>
+<tbody>
+<tr><td><code>status</code></td><td>—</td><td>—</td><td><code>{api_version, ready, device_id, name, platform, fling_target}</code></td></tr>
+<tr><td><code>devices</code></td><td>basic</td><td>—</td><td><code>[{id, name, platform, online, takes_fling}]</code>: eşleşmiş her cihaz. <code>platform</code> <code>android</code>, <code>linux</code> ya da <code>windows</code> olur.</td></tr>
+<tr><td><code>subscribe</code> / <code>unsubscribe</code></td><td>basic / —</td><td>—</td><td><code>{}</code>. Bu bağlantıda <code>transfer</code>, <code>devices</code> ve <code>received</code> olaylarını başlatır ya da durdurur. Bağlantı kapanınca da dururlar.</td></tr>
+<tr><td><code>send</code></td><td>basic</td><td><code>device</code> (kimlik; son kullanılan bilgisayar için <code>&quot;&quot;</code>), <code>paths</code> (bu cihazdaki mutlak dosya ya da klasör yolları)</td><td><code>{transfer_id}</code>. Klasörün yapısı korunur.</td></tr>
+<tr><td><code>transfers</code></td><td>basic</td><td>—</td><td>Aktarım satırları: sürenler ve son bir dakika içinde bitenler.</td></tr>
+<tr><td><code>cancel</code></td><td>basic</td><td><code>transfer_id</code></td><td><code>{}</code>. Listelenen her aktarımda çalışır, gelenlerde de.</td></tr>
+<tr><td><code>received</code></td><td>basic</td><td>—</td><td>Son 50 gelen, en eskisi önce: <code>[{transfer_id, device_id, paths, at}]</code>. <code>at</code>, 1970'ten beri geçen milisaniyedir.</td></tr>
+</tbody></table>
+<p><strong>Aktarım satırları</strong></p>
+<table>
+<thead><tr><th>Alan</th><th>Anlamı</th></tr></thead>
+<tbody>
+<tr><td><code>id</code>, <code>device_id</code></td><td>Aktarım ve karşı cihaz.</td></tr>
+<tr><td><code>name</code></td><td>O an gönderilen dosya.</td></tr>
+<tr><td><code>files_done</code>, <code>files_total</code>, <code>bytes_done</code>, <code>bytes_total</code></td><td>İlerleme.</td></tr>
+<tr><td><code>state</code></td><td><code>queued</code>, <code>running</code>, <code>done</code>, <code>failed</code> ya da <code>cancelled</code>. Karşı cihazın kullanıcısının kabulünü bekleyen bir gönderim <code>queued</code> kalır.</td></tr>
+<tr><td><code>error</code></td><td>Aktarım başarısız olduysa ya da iptal edildiyse bir metin, değilse <code>&quot;&quot;</code>.</td></tr>
+<tr><td><code>direction</code></td><td><code>outgoing</code> ya da <code>incoming</code>.</td></tr>
+<tr><td><code>origin</code></td><td>Bir uygulamanın başlattığı aktarımlar için <code>api</code>, diğerleri için <code>airlink</code>.</td></tr>
+</tbody></table>
+<h3 id="başka-bir-cihazın-dosyaları-kapsam-files">Başka bir cihazın dosyaları (kapsam <code>files</code>)</h3>
+<p>Bunların hepsi <code>device</code> alır. Yollar, <code>files.list</code>'in verdiği gibi, o cihazın kendi mutlak yollarıdır.</p>
+<table>
+<thead><tr><th>Yöntem</th><th>Parametreler</th><th>Sonuç</th></tr></thead>
+<tbody>
+<tr><td><code>files.list</code></td><td><code>path</code> (kökü için <code>&quot;&quot;</code>)</td><td><code>{path, root, entries: [{name, dir, size, mtime}]}</code></td></tr>
+<tr><td><code>files.thumb</code></td><td><code>path</code> (bir resim)</td><td><code>{path, image}</code>: küçük bir resim, base64.</td></tr>
+<tr><td><code>files.mkdir</code></td><td><code>path</code> (üst klasör), <code>name</code></td><td><code>{changed}</code>: değişen klasör.</td></tr>
+<tr><td><code>files.rename</code></td><td><code>path</code>, <code>name</code></td><td><code>{changed}</code></td></tr>
+<tr><td><code>files.delete</code></td><td><code>paths</code></td><td><code>{changed}</code></td></tr>
+<tr><td><code>files.copy</code> / <code>files.move</code></td><td><code>paths</code>, <code>dir</code> (ikisi de o cihazda)</td><td><code>{changed}</code></td></tr>
+<tr><td><code>files.get</code></td><td><code>paths</code>, <code>dest</code> (bu cihazda mutlak bir klasör; yoksa oluşturulur)</td><td>Hemen <code>{transfer_id}</code>. Ardından <code>transfer</code> olayları, sonra son yollarla bir <code>files.got</code> olayı.</td></tr>
+<tr><td><code>files.upload</code></td><td><code>paths</code> (bu cihazda), <code>dir</code> (o cihazda)</td><td><code>{transfer_id}</code></td></tr>
+<tr><td><code>files.read</code></td><td><code>path</code>, <code>offset</code> (varsayılan 0), <code>length</code> (varsayılan ve en çok 524288)</td><td><code>{path, offset, size, data}</code>. <code>data</code> base64'tür ve dosyanın sonunda daha kısa olur; <code>size</code> dosyanın tamamının boyutudur.</td></tr>
+<tr><td><code>files.stream</code></td><td><code>path</code></td><td><code>{url, size}</code>: "İndirmeden çalmak" bölümüne bakın.</td></tr>
+</tbody></table>
+<p>Nelere erişilebilir:</p>
+<ul><li>Bir bilgisayar yalnızca <strong>Ayarlar → Dosyalarımı eşleşmiş cihazlarla paylaş</strong> açıkken yanıt verir (değilse <code>not_shared</code>). O zaman ev klasörü gezilebilir.</li><li>Bir telefon, AirLink'in Tüm dosyalar izni varsa depolamasını paylaşır (değilse <code>no_permission</code>).</li></ul>
+<p><code>files.get</code> üzerine notlar:</p>
+<ul><li><code>dest</code>'te adı alınmış bir dosya " (2)", " (3)" diye adlandırılır.</li><li><code>files.got</code> olayı <code>{transfer_id, device_id, paths}</code> biçimindedir.</li><li>Android'de AirLink'in kendi klasörü dışına yazabilmesi için Tüm dosyalar izni gerekir. İzin yoksa dosyalar AirLink'in indirme klasöründe kalır; <code>paths</code> nerede olduklarını söyler.</li></ul>
+<h3 id="fotoğraflar-videolar-ve-müzik-kapsam-files">Fotoğraflar, videolar ve müzik (kapsam <code>files</code>)</h3>
+<p>Bunların hepsi <code>device</code> alır. <code>kind</code>, <code>visual</code> (fotoğraflar ve videolar; varsayılan) ya da <code>audio</code> (müzik) olur.</p>
+<table>
+<thead><tr><th>Yöntem</th><th>Parametreler</th><th>Sonuç</th></tr></thead>
+<tbody>
+<tr><td><code>media.list</code></td><td><code>kind</code>, <code>offset</code> (varsayılan 0)</td><td><code>{offset, total, items}</code>, sayfa başına 120 öğe. <code>offset</code> 0 listeyi yeniden tarar; sonraki sayfalar o taramanın devamıdır.</td></tr>
+<tr><td><code>media.thumb</code></td><td><code>kind</code>, <code>id</code>, <code>size</code> (32–1024, varsayılan 256)</td><td><code>{id, image}</code>: base64 JPEG ya da PNG, uzun kenarı yaklaşık <code>size</code> piksel. <code>audio</code> için albüm kapağı.</td></tr>
+</tbody></table>
+<p><strong>Bir <code>visual</code> öğesi:</strong> <code>{id, name, path, album, size, date, video, width, height, duration}</code></p>
+<ul><li>En yeni önce gelir.</li><li><code>album</code>, bulunduğu klasördür.</li><li><code>date</code>, çekildiği zamandır; 1970'ten beri ms (yoksa dosyanın değiştirilme zamanı).</li><li><code>width</code> ve <code>height</code>, EXIF döndürmesinden önceki saklanan boyutlardır.</li><li><code>duration</code>, bir videonun ms cinsinden süresidir.</li></ul>
+<p><strong>Bir <code>audio</code> öğesi:</strong> <code>{id, name, path, size, date, title, artist, album, track, duration}</code></p>
+<ul><li>Sanatçıya, albüme, parça numarasına, sonra başlığa göre sıralanır.</li><li><code>duration</code> ms cinsindendir.</li><li>Bilinmeyen değerler: <code>track</code> 0; <code>artist</code> ve <code>album</code> <code>&quot;&quot;</code> olur.</li></ul>
+<p>Öğeler nereden gelir:</p>
+<table>
+<thead><tr><th></th><th>Telefon</th><th>Bilgisayar</th></tr></thead>
+<tbody>
+<tr><td>Fotoğraflar ve videolar</td><td>Android'in medya deposu</td><td>Resimler ve Videolar klasörleri</td></tr>
+<tr><td>Müzik</td><td>Android'in müzik saydıkları</td><td>Müzik klasörü</td></tr>
+<tr><td>Şarkı etiketleri</td><td>Android'in medya deposu</td><td>MP3, FLAC, Ogg Vorbis/Opus, M4A ve WAV dosyalarından okunur</td></tr>
+</tbody></table>
+<p>Bilgisayarda:</p>
+<ul><li>Videoların boyutu, süresi ve küçük resmi yoktur.</li><li>Kapağı olmayan bir şarkı <code>no_thumb</code> yanıtını alır.</li></ul>
+<p>Bir öğenin <code>path</code>'ini almak için <code>files.get</code>'e, çalmak için <code>files.stream</code>'e verin.</p>
+<h3 id="i-ndirmeden-çalmak">İndirmeden çalmak</h3>
+<p><code>files.stream</code>, <code>http://127.0.0.1:&lt;port&gt;/&lt;anahtar&gt;/&lt;ad&gt;</code> gibi bir <code>url</code> döndürür. Bunu herhangi bir oynatıcıya sıradan bir adres gibi verin: ExoPlayer/Media3, GStreamer, FFmpeg, libVLC ya da bir web görünümünün <code>&lt;audio&gt;</code>/<code>&lt;video&gt;</code>'su.</p>
+<p>Nasıl çalışır:</p>
+<ul><li>AirLink <code>GET</code> ve <code>HEAD</code> isteklerini bayt aralıklarıyla (<code>Range</code>, <code>206 Partial Content</code>) yanıtlar; böylece ileri sarma çalışır.</li><li><code>Content-Type</code> dosyanın adından belirlenir.</li><li>AirLink dosyayı, oynatıcı istedikçe karşı cihazdan 512 KiB'lık parçalarla ve bir parça önden okur.</li></ul>
+<p>Bilinmesi gerekenler:</p>
+<ul><li>Anahtar, adresin tek güvencesidir. Adresi paylaşmayın.</li><li>Adres AirLink çalıştığı sürece geçerlidir. AirLink yeniden başlarsa yeniden isteyin.</li><li>Android'de uygulamanız 127.0.0.1'e düz HTTP'ye izin vermelidir. <code>res/xml/network_security_config.xml</code> içinde:</li></ul>
+<p>``<code>xml &lt;network-security-config&gt; &lt;domain-config cleartextTrafficPermitted=&quot;true&quot;&gt; &lt;domain includeSubdomains=&quot;false&quot;&gt;127.0.0.1&lt;/domain&gt; &lt;/domain-config&gt; &lt;/network-security-config&gt; </code>``</p>
+<ul><li>Karşı cihaz ilk parçayı veremezse yanıt <code>502</code> olur. Daha sonra verememesi yanıtı erken bitirir.</li></ul>
+<h2 id="olaylar">Olaylar</h2>
+<table>
+<thead><tr><th>Olay</th><th>Alanlar</th><th>Ne zaman gelir</th></tr></thead>
+<tbody>
+<tr><td><code>transfer</code></td><td><code>transfer</code>: bir aktarım satırı</td><td><code>subscribe</code>'dan sonra; bir aktarım sürerken saniyede en çok 4 kez</td></tr>
+<tr><td><code>devices</code></td><td><code>devices</code>: <code>devices</code>'ın döndürdüğü gibi</td><td><code>subscribe</code>'dan sonra, eşleşmiş cihazlar değişince</td></tr>
+<tr><td><code>received</code></td><td><code>transfer_id</code>, <code>device_id</code>, <code>paths</code>, <code>at</code></td><td><code>subscribe</code>'dan sonra, dosya gelince (<code>files.get</code>'in getirdikleri hariç)</td></tr>
+<tr><td><code>files.got</code></td><td><code>transfer_id</code>, <code>device_id</code>, <code>paths</code></td><td>her zaman, bir <code>files.get</code> bitince</td></tr>
+<tr><td><code>access</code></td><td><code>granted</code>, <code>denied</code></td><td>her zaman, kullanıcı uygulamanız için yanıt verince</td></tr>
+</tbody></table>
+<h2 id="hata-kodları">Hata kodları</h2>
+<table>
+<thead><tr><th>Kod</th><th>Anlamı</th></tr></thead>
+<tbody>
+<tr><td><code>bad_request</code></td><td>Eksik ya da boş bir parametre, ya da istek olmayan bir satır.</td></tr>
+<tr><td><code>unknown_method</code></td><td>Böyle bir yöntem yok.</td></tr>
+<tr><td><code>not_ready</code></td><td>AirLink henüz açılıyor.</td></tr>
+<tr><td><code>apps_disabled</code></td><td>"Diğer uygulamalar AirLink'i kullanabilsin" kapalı.</td></tr>
+<tr><td><code>asking</code></td><td>Kullanıcıya şu an soruluyor. <code>access</code> olayını bekleyin.</td></tr>
+<tr><td><code>denied</code></td><td>Kullanıcı uygulamanızı reddetti.</td></tr>
+<tr><td><code>not_allowed</code></td><td>AirLink hangi uygulama olduğunuzu anlayamadı.</td></tr>
+<tr><td><code>not_paired</code>, <code>device_offline</code>, <code>no_device</code></td><td>O cihaz şu an kullanılamıyor.</td></tr>
+<tr><td><code>read_failed</code></td><td>Bu cihazdaki bir yol mutlak değil ya da yok.</td></tr>
+<tr><td><code>write_failed</code></td><td><code>dest</code> oluşturulamıyor.</td></tr>
+<tr><td><code>timeout</code></td><td>Karşı cihaz 20 saniyede yanıt vermedi: ayrıldı ya da AirLink'i o yöntem için fazla eski. Android'de çağrının kendi 25 saniyesinin dolduğu anlamına da gelebilir.</td></tr>
+<tr><td><code>no_thumb</code></td><td>O öğenin resmi yok.</td></tr>
+<tr><td><code>is_a_folder</code></td><td>Bir klasörde <code>files.read</code> / <code>files.stream</code>.</td></tr>
+<tr><td><code>not_found</code>, <code>not_shared</code>, <code>no_permission</code>, <code>exists</code>, <code>bad_name</code>, <code>into_itself</code></td><td>Karşı cihazın kendi yanıtı.</td></tr>
+</tbody></table>
+<h2 id="daha-fazla-örnek">Daha fazla örnek</h2>
+<h3 id="windows-c">Windows (C#)</h3>
+<pre><code>using System.IO.Pipes;
+using System.Text;
+
+using var pipe = new NamedPipeClientStream(&quot;.&quot;, &quot;airlink-api-&quot; + Environment.UserName, PipeDirection.InOut);
+pipe.Connect(2000);
+var reader = new StreamReader(pipe, Encoding.UTF8);
+var writer = new StreamWriter(pipe, new UTF8Encoding(false)) { AutoFlush = true };
+
+writer.WriteLine(&quot;{\&quot;id\&quot;:1,\&quot;method\&quot;:\&quot;hello\&quot;,\&quot;params\&quot;:{\&quot;name\&quot;:\&quot;Uygulamam\&quot;,\&quot;scopes\&quot;:[\&quot;basic\&quot;]}}&quot;);
+Console.WriteLine(reader.ReadLine());</code></pre>
+<h3 id="dosya-gönderip-izlemek-python">Dosya gönderip izlemek (Python)</h3>
+<pre><code>call(1, &quot;subscribe&quot;)
+phone = next(d for d in call(2, &quot;devices&quot;)[&quot;result&quot;] if d[&quot;platform&quot;] == &quot;android&quot; and d[&quot;online&quot;])
+transfer = call(3, &quot;send&quot;, {&quot;device&quot;: phone[&quot;id&quot;], &quot;paths&quot;: [&quot;/home/ben/foto.jpg&quot;]})[&quot;result&quot;][&quot;transfer_id&quot;]
+while True:
+    event = json.loads(f.readline())
+    if event.get(&quot;event&quot;) == &quot;transfer&quot; and event[&quot;transfer&quot;][&quot;id&quot;] == transfer:
+        print(event[&quot;transfer&quot;][&quot;state&quot;], event[&quot;transfer&quot;][&quot;bytes_done&quot;])
+        if event[&quot;transfer&quot;][&quot;state&quot;] in (&quot;done&quot;, &quot;failed&quot;, &quot;cancelled&quot;):
+            break</code></pre>
+<h3 id="telefondaki-bir-şarkıyı-çalmak-kotlin-media3">Telefondaki bir şarkıyı çalmak (Kotlin, Media3)</h3>
+<pre><code>val songs = JSONObject(call(&quot;&quot;&quot;{&quot;id&quot;:2,&quot;method&quot;:&quot;media.list&quot;,&quot;params&quot;:{&quot;device&quot;:&quot;$phoneId&quot;,&quot;kind&quot;:&quot;audio&quot;}}&quot;&quot;&quot;))
+    .getJSONObject(&quot;result&quot;).getJSONArray(&quot;items&quot;)
+val path = songs.getJSONObject(0).getString(&quot;path&quot;)
+val url = JSONObject(call(&quot;&quot;&quot;{&quot;id&quot;:3,&quot;method&quot;:&quot;files.stream&quot;,&quot;params&quot;:{&quot;device&quot;:&quot;$phoneId&quot;,&quot;path&quot;:${JSONObject.quote(path)}}}&quot;&quot;&quot;))
+    .getJSONObject(&quot;result&quot;).getString(&quot;url&quot;)
+player.setMediaItem(MediaItem.fromUri(url))
+player.prepare()
+player.play()</code></pre>
+<h2 id="sürümler">Sürümler</h2>
+<p><code>status</code> ve <code>hello</code>, <code>api_version</code> döndürür. Her sürüm bir öncekine yalnızca ekleme yapar; eski bir sürüm için yazılmış uygulama çalışmaya devam eder.</p>
+<table>
+<thead><tr><th>Sürüm</th><th>Eklenenler</th></tr></thead>
+<tbody>
+<tr><td>5</td><td><code>media.list</code>, <code>media.thumb</code>, <code>files.read</code>, <code>files.stream</code>, <code>received</code>; diğer uygulamalar (<code>hello</code>, kapsamlar, <code>access</code> olayı)</td></tr>
+<tr><td>4</td><td>Linux ve Windows'ta API; başka bir cihazın dosyaları (<code>files.*</code>); <code>devices</code>'ta telefonlar</td></tr>
+<tr><td>3</td><td>Yalnızca Android: plyGround'un uygulamaları için <code>send</code>, <code>transfers</code>, <code>cancel</code>, <code>devices</code></td></tr>
+</tbody></table>
+<p>Bu yöntemlerin dayandığı AirLink cihazları arasındaki mesajlar <a href="https://github.com/kasimtmc/AirLink/blob/main/docs/api/../protocol.md">protocol.md</a>'de anlatılır.</p>
+</main>
+</body>
+</html>

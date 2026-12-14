@@ -327,6 +327,10 @@ pairing port shown beside the six-digit code. The connection and pairing ports a
 
 AirLink then starts a small helper as the shell user. The helper opens each app on a display of its own, streams its frames and injects your input. Only AirLink can talk to the helper, which checks a token on a local socket. The helper stops when AirLink does.
 
+## API for other apps
+
+Apps on the same device can use AirLink through its local API: list the paired devices, send files, browse another device's files, photos and music, and play them without downloading. plyGround's apps use it freely; any other app needs the user to turn on **Settings → Other apps** and to allow it. See [docs/api](docs/api/README.md) or [plyground.org/airlink/api.html](https://plyground.org/airlink/api.html).
+
 ## Command-line tool
 
 Build it:

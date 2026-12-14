@@ -68,6 +68,7 @@ object Texts {
         "{} dosya, {} ve diğerleri" to "{} files, {} and others",
         "Kabul et" to "Accept",
         "Reddet" to "Decline",
+        "İzin ver" to "Allow",
         // Received files and clipboard
         "Gelen dosyalar ve pano" to "Received files and clipboard",
         "{} bir şifre gönderdi" to "{} sent a password",

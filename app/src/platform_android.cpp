@@ -567,6 +567,14 @@ void askSendPassword(std::function<void(bool)>) {
 }
 
 void askFileOffer(const std::string&, const std::string&, std::function<void(bool)>) {}  // (AirLinkService's notification)
+// (AirLinkService's notification, as for the core's requests; its buttons answer through App::respond)
+void askAppAccess(uint64_t id, const std::string& title, const std::string& text, std::function<void(bool)>) {
+    promptHeard(nullptr, ("{\"event\":\"app_access\",\"request_id\":" + std::to_string(id) + ",\"title\":" + json::quote(title) +
+                          ",\"text\":" + json::quote(text) + ",\"peer\":{\"name\":\"\"}}").c_str());
+}
+void cancelAppAccess(uint64_t id) {
+    promptHeard(nullptr, ("{\"event\":\"request_answered\",\"request_id\":" + std::to_string(id) + "}").c_str());
+}
 
 void passwordAnswered() {
     JNIEnv* e = env();
@@ -997,12 +1005,13 @@ std::vector<std::string> pathsOf(JNIEnv* e, jobjectArray paths) {
 }
 }  // namespace
 
-// A plyGround app's request through AirLinkApi's provider (a binder thread): docs/desktop-api.md.
-extern "C" JNIEXPORT jstring JNICALL Java_com_plyg_airlink_AirLinkApi_nativeCall(JNIEnv* e, jclass, jint uid, jstring line, jint timeoutMs) {
-    const char* text = e->GetStringUTFChars(line, nullptr);
-    std::string request = text ? text : "";
-    if (text) e->ReleaseStringUTFChars(line, text);
-    return e->NewStringUTF(airlink::platform::apiCall(uint32_t(uid), request, int(timeoutMs)).c_str());
+// An app's request through AirLinkApi's provider (a binder thread): docs/desktop-api.md. `package`
+// and `label` say which app; `plyground`: signed with AirLink's key.
+extern "C" JNIEXPORT jstring JNICALL Java_com_plyg_airlink_AirLinkApi_nativeCall(JNIEnv* e, jclass, jint uid, jstring package, jstring label,
+                                                                             jboolean plyground, jstring line, jint timeoutMs) {
+    airlink::platform::ApiApp app{.id = fromJava(e, package), .name = fromJava(e, label), .plyground = plyground == JNI_TRUE};
+    std::string request = fromJava(e, line);
+    return e->NewStringUTF(airlink::platform::apiCall(app, uint32_t(uid), request, int(timeoutMs)).c_str());
 }
 
 // An `airlink://pair?…` link opened (a computer's pairing QR code, read by the phone's camera).

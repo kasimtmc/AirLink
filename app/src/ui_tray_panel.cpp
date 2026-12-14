@@ -492,12 +492,15 @@ fun TrayPrompt(app: App, prompt: Prompt) {
     val cs = MaterialTheme.colorScheme
     Column(modifier = Modifier.fillMaxWidth().background(cs.secondaryContainer, RoundedCornerShape(12.dp)).padding(start = 12.dp, top = 10.dp, end = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(if (prompt.isPairing) AppIcons.Link else AppIcons.Download, contentDescription = null, tint = cs.onSecondaryContainer)
+            Icon(if (prompt.isApp) AppIcons.Apps else if (prompt.isPairing) AppIcons.Link else AppIcons.Download, contentDescription = null, tint = cs.onSecondaryContainer)
             Spacer(modifier = Modifier.width(8.dp))
-            Text(if (prompt.isPairing) trf("{} eşleşmek istiyor", prompt.peerName) else trf("{} dosya göndermek istiyor", prompt.peerName),
+            Text(if (prompt.isApp) trf("{} AirLink'i kullanmak istiyor", prompt.peerName)
+                 else if (prompt.isPairing) trf("{} eşleşmek istiyor", prompt.peerName) else trf("{} dosya göndermek istiyor", prompt.peerName),
                  style = MaterialTheme.typography.titleSmall, color = cs.onSecondaryContainer, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        if (prompt.isPairing) {
+        if (prompt.isApp) {
+            Text(appAccessText(prompt), style = MaterialTheme.typography.bodySmall, color = cs.onSecondaryContainer, modifier = Modifier.padding(top = 4.dp))
+        } else if (prompt.isPairing) {
             Text(trf("Kod: {}", spacedCode(prompt.code)), style = MaterialTheme.typography.bodyMedium, color = cs.onSecondaryContainer,
                  modifier = Modifier.padding(top = 4.dp))
         } else {
@@ -508,7 +511,9 @@ fun TrayPrompt(app: App, prompt: Prompt) {
         }
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             TextButton(onClick = { app.respond(prompt.requestId, false) }) { Text(tr("Reddet")) }
-            TextButton(onClick = { app.respond(prompt.requestId, true) }) { Text(if (prompt.isPairing) tr("Kodlar aynı") else tr("Kabul et")) }
+            TextButton(onClick = { app.respond(prompt.requestId, true) }) {
+                Text(if (prompt.isApp) tr("İzin ver") else if (prompt.isPairing) tr("Kodlar aynı") else tr("Kabul et"))
+            }
         }
     }
 }

@@ -628,12 +628,31 @@ fun PairingCode(code: String, hint: String) {
     }
 }
 
+// What an app asks to do (Prompt.scopes), and which app it is.
+fun appAccessText(prompt: Prompt): String {
+    var out = tr("Bu uygulama şunları yapmak istiyor:")
+    for (s in prompt.scopes) {
+        out += "\n• " + (if (s == "files") tr("Eşleşmiş cihazların dosyalarını, fotoğraflarını ve müziklerini görmek, almak, değiştirmek ve silmek")
+                          else tr("Cihazlarınızı görmek, onlara dosya göndermek ve aktarımları izlemek"))
+    }
+    return out + "\n" + prompt.appId
+}
+
 @Kompozable
 fun IncomingPrompt(app: App) {
     val p = app.prompt()
     if (p != null) {
         val prompt = p!!
-        if (prompt.isPairing) {
+        if (prompt.isApp) {
+            AlertDialog(
+                onDismissRequest = {},
+                icon = { Icon(AppIcons.Apps, contentDescription = null) },
+                title = { Text(trf("{} AirLink'i kullanmak istiyor", prompt.peerName)) },
+                text = { Text(appAccessText(prompt)) },
+                confirmButton = { TextButton(onClick = { app.respond(prompt.requestId, true) }) { Text(tr("İzin ver")) } },
+                dismissButton = { TextButton(onClick = { app.respond(prompt.requestId, false) }) { Text(tr("Reddet")) } },
+            )
+        } else if (prompt.isPairing) {
             AlertDialog(
                 onDismissRequest = {},
                 icon = { Icon(AppIcons.Link, contentDescription = null) },

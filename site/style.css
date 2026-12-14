@@ -99,3 +99,14 @@ img.zoomable:focus-visible { outline: 3px solid var(--accent); outline-offset: 3
 }
 .anims { display: flex; flex-direction: column; gap: 12px; margin-bottom: 12px; }
 .anims img { width: 100%; height: auto; border-radius: 16px; display: block; }
+
+/* ---- Developer pages (api.html: made from docs/api by scripts/site/api_pages.py) ---- */
+main.doc { max-width: 900px; padding-bottom: 48px; }
+.doc h3 { font-size: 1.05rem; margin: 24px 0 6px; }
+.doc code { font: 0.9em ui-monospace, "Cascadia Code", "DejaVu Sans Mono", monospace; background: var(--card); border-radius: 4px; padding: 1px 4px; }
+.doc pre { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; overflow-x: auto; line-height: 1.45; }
+.doc pre code { background: none; padding: 0; font-size: 0.85rem; }
+.doc table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 0.92rem; display: block; overflow-x: auto; }
+.doc th, .doc td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; }
+.doc th { background: var(--card); }
+.doc li > ul { margin: 4px 0; }

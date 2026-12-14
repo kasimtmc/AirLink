@@ -36,4 +36,16 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://plyground.org/airlink/terms.html"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://plyground.org/airlink/tr/terms.html"/>
   </url>
+  <url>
+    <loc>https://plyground.org/airlink/api.html</loc>
+    <lastmod>2026-12-14</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://plyground.org/airlink/api.html"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://plyground.org/airlink/tr/api.html"/>
+  </url>
+  <url>
+    <loc>https://plyground.org/airlink/tr/api.html</loc>
+    <lastmod>2026-12-14</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://plyground.org/airlink/api.html"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://plyground.org/airlink/tr/api.html"/>
+  </url>
 </urlset>

@@ -18,4 +18,5 @@ app/build-*/
 /docs/*
 !/docs/protocol.md
 !/docs/desktop-api.md
+!/docs/api/
 !/docs/releases/

@@ -164,6 +164,12 @@ class AirLinkService : Service() {
                             .setContentText(Texts.trf("Kod: {} {} — diğer cihazdakiyle aynıysa onaylayın", code.take(3), code.drop(3)))
                         Texts.tr("Kodlar aynı")
                     }
+                    "app_access" -> {
+                        builder.setContentTitle(event.getString("title"))
+                            .setStyle(Notification.BigTextStyle().bigText(event.getString("text")))
+                            .setContentText(event.getString("text"))
+                        Texts.tr("İzin ver")
+                    }
                     "file_offer" -> {
                         val files = event.getJSONArray("files")
                         val first = files.getJSONObject(0).getString("path")

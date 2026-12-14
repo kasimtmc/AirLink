@@ -51,7 +51,19 @@ struct Prompt {
     std::string code;                // pairing
     std::vector<OfferedFile> files;  // file offer
     int64_t totalSize = 0;
+    // An app asking to use AirLink (the local API; requestId has kAppPromptBit): which scopes.
+    bool isApp = false;
+    std::string appId;
+    std::vector<std::string> scopes;  // "basic", "files"
     bool operator==(const Prompt&) const = default;
+};
+
+// An app the user answered (Settings → Other apps): what it may use, or that it may not.
+struct ApiAppEntry {
+    std::string id, name;
+    std::vector<std::string> scopes;
+    bool denied = false;
+    bool operator==(const ApiAppEntry&) const = default;
 };
 
 // Our own pairing attempt, waiting for the user to compare the code.
@@ -549,6 +561,11 @@ public:
     // A computer: whether paired devices may browse its home folder, pictures and videos.
     bool shareFiles() const;
     void setShareFiles(bool on) const;
+    // Other apps (not plyGround's) using AirLink's local API: allowed at all, and each one's answer.
+    bool otherApps() const;
+    void setOtherApps(bool on) const;
+    std::vector<ApiAppEntry> apiApps() const;
+    void forgetApiApp(const std::string& id) const;
     // AirLink's global shortcuts (id "paste-text"), keys as "Ctrl+Alt+V" ("": none): whether they
     // can be set from AirLink here (Windows; Plasma), what one is now and its default, and giving
     // it keys: "" done, else why not ("taken", "bad_keys", "unsupported").

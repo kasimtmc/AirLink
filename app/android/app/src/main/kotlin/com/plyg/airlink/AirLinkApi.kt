@@ -146,7 +146,7 @@ object AirLinkApi {
     @JvmStatic external fun nativeSend(device: String, paths: Array<String>, fromFling: Boolean): String
     @JvmStatic external fun nativeCancel(transfer: String)
     /** A request of the local API (docs/desktop-api.md) for the app `uid`: its answer line. Any thread. */
-    @JvmStatic external fun nativeCall(uid: Int, line: String, timeoutMs: Int): String
+    @JvmStatic external fun nativeCall(uid: Int, pkg: String, label: String, plyground: Boolean, line: String, timeoutMs: Int): String
 }
 
 /** `content://com.plyg.airlink.api/status` and `/devices`, read-only. */
@@ -160,12 +160,22 @@ class AirLinkApiProvider : ContentProvider() {
         val context = context ?: return null
         val response = if (method != "request" || arg.isNullOrEmpty()) {
             """{"id":null,"error":{"code":"bad_request"}}"""
-        } else if (context.checkCallingPermission("com.plyg.permission.AIRLINK_API") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            """{"id":null,"error":{"code":"not_allowed"}}"""
         } else if (!MainActivity.nativeReady) {
             """{"id":null,"error":{"code":"not_ready"}}"""
         } else {
-            AirLinkApi.nativeCall(android.os.Binder.getCallingUid(), arg, 25_000)
+            // plyGround's apps (signed with AirLink's key) may do everything; any other app only what
+            // the user allowed it (AirLink asks, the first time: app_state.cpp's apiRequest).
+            val uid = android.os.Binder.getCallingUid()
+            val plyground = context.checkCallingPermission("com.plyg.permission.AIRLINK_API") ==
+                android.content.pm.PackageManager.PERMISSION_GRANTED
+            val pm = context.packageManager
+            val pkg = pm.getPackagesForUid(uid)?.firstOrNull().orEmpty()
+            val label = try {
+                pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
+            } catch (_: Exception) {
+                pkg
+            }
+            AirLinkApi.nativeCall(uid, pkg, label, plyground, arg, 25_000)
         }
         return Bundle().apply { putString("response", response) }
     }
@@ -173,6 +183,9 @@ class AirLinkApiProvider : ContentProvider() {
     override fun query(uri: Uri, projection: Array<out String>?, selection: String?, selectionArgs: Array<out String>?,
                        sortOrder: String?): Cursor? {
         val context = context ?: return null
+        // (the queries are plyGround's apps' only, as before; other apps use call("request"))
+        if (context.checkCallingPermission("com.plyg.permission.AIRLINK_API") != android.content.pm.PackageManager.PERMISSION_GRANTED)
+            throw SecurityException("AirLink's queries are for plyGround's apps; use call(\"request\") (docs/api)")
         return when (uri.pathSegments.firstOrNull()) {
             "status" -> MatrixCursor(arrayOf("api_version", "fling_enabled", "fling_target")).apply {
                 addRow(arrayOf<Any?>(AirLinkApi.VERSION, if (FlingDetector.enabled(context)) 1 else 0, AirLinkApi.flingTarget))

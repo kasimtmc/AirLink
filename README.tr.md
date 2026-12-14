@@ -323,6 +323,10 @@ AirLink telefonun kendi ADB mDNS servisini bulamazsa, telefondaki *Kablosuz hata
 
 AirLink ardından kabuk kullanıcısı olarak küçük bir yardımcı başlatır. Yardımcı her uygulamayı kendi ekranında açar, karelerini gönderir ve girdilerinizi uygulamaya iletir. Yardımcıyla yalnızca AirLink konuşabilir; yardımcı yerel sokette bir belirteç doğrular. AirLink kapanınca yardımcı da durur.
 
+## Diğer uygulamalar için API
+
+Aynı cihazdaki uygulamalar AirLink'i yerel API'si üzerinden kullanabilir: eşleşmiş cihazları listelemek, dosya göndermek, başka bir cihazın dosyalarını, fotoğraflarını ve müziğini gezmek ve bunları indirmeden çalmak. plyGround'un uygulamaları bunu serbestçe kullanır. Diğer uygulamalar için kullanıcının **Ayarlar → Diğer uygulamalar** anahtarını açması ve o uygulamaya izin vermesi gerekir. Ayrıntılar: [docs/api](docs/api/README.tr.md) ya da [plyground.org/airlink/tr/api.html](https://plyground.org/airlink/tr/api.html).
+
 ## Komut satırı aracı
 
 Derleyin:

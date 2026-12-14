@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>if (location.hostname.endsWith('github.io')) location.replace('https://plyground.org/airlink' + location.pathname.replace(/^\/AirLink/i, '') + location.search + location.hash);</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AirLink API · AirLink</title>
+<link rel="icon" href="airlink.svg">
+<link rel="stylesheet" href="style.css">
+<link rel="alternate" hreflang="tr" href="https://plyground.org/airlink/tr/api.html">
+</head>
+<body>
+<header>
+  <img src="airlink.svg" alt="">
+  <a href="./">AirLink</a>
+  <nav><a href="https://github.com/kasimtmc/AirLink/tree/main/docs/api">GitHub</a><span class="lang"><a href="tr/api.html" hreflang="tr" lang="tr">TR</a><span aria-current="true">EN</span></span></nav>
+</header>
+<main class="doc">
+<!-- Made from docs/api/README.md by scripts/site/api_pages.py: edit that, not this. -->
+<h1>AirLink API</h1>
+<p>AirLink connects your phone and computers on the local network. Its local API lets other apps on the same device use that connection:</p>
+<ul><li>list the paired devices;</li><li>send them files and follow the transfers;</li><li>browse a paired device's files, photos, videos and music;</li><li>fetch those files, or play them without downloading.</li></ul>
+<p>The API is the same on Linux, Windows and Android: JSON requests and answers, one object per line. This page covers API version <strong>5</strong>.</p>
+<p><em><a href="tr/api.html">Türkçe</a></em></p>
+<h2 id="quick-start">Quick start</h2>
+<p>On Linux, with AirLink running:</p>
+<pre><code>import json, os, socket
+
+s = socket.socket(socket.AF_UNIX)
+s.connect(os.environ[&quot;XDG_RUNTIME_DIR&quot;] + &quot;/airlink-api.sock&quot;)
+f = s.makefile(&quot;rwb&quot;)
+
+def call(id, method, params={}):
+    f.write((json.dumps({&quot;id&quot;: id, &quot;method&quot;: method, &quot;params&quot;: params}) + &quot;\n&quot;).encode())
+    f.flush()
+    while True:
+        line = json.loads(f.readline())
+        if line.get(&quot;id&quot;) == id:
+            return line
+
+print(call(1, &quot;hello&quot;, {&quot;name&quot;: &quot;My App&quot;, &quot;scopes&quot;: [&quot;basic&quot;]}))
+print(call(2, &quot;devices&quot;))</code></pre>
+<p>The first <code>hello</code> answers <code>&quot;state&quot;: &quot;asking&quot;</code> and AirLink asks the user. When the user allows it, <code>devices</code> lists the paired devices.</p>
+<h2 id="connecting">Connecting</h2>
+<table>
+<thead><tr><th>Platform</th><th>Where</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td>Linux</td><td>Unix socket <code>$XDG_RUNTIME_DIR/airlink-api.sock</code> (else <code>/tmp/airlink-api-&lt;uid&gt;.sock</code>)</td><td>Only the user's own programs can open it (mode 0600).</td></tr>
+<tr><td>Windows</td><td>Named pipe <code>\\.\pipe\airlink-api-&lt;user name&gt;</code></td><td>Only the user's own programs; no connections from other computers.</td></tr>
+<tr><td>Android</td><td><code>ContentResolver.call(Uri.parse(&quot;content://com.plyg.airlink.api&quot;), &quot;request&quot;, &lt;request line&gt;, null)</code></td><td>One request per call; see below.</td></tr>
+</tbody></table>
+<p>The address exists only while AirLink runs. If you can't connect, AirLink isn't running.</p>
+<h3 id="on-android">On Android</h3>
+<pre><code>val uri = Uri.parse(&quot;content://com.plyg.airlink.api&quot;)
+
+fun call(line: String): String? =  // on a worker thread: it waits for the answer
+    context.contentResolver.call(uri, &quot;request&quot;, line, null)?.getString(&quot;response&quot;)
+
+val answer = call(&quot;&quot;&quot;{&quot;id&quot;:1,&quot;method&quot;:&quot;hello&quot;,&quot;params&quot;:{&quot;name&quot;:&quot;My App&quot;,&quot;scopes&quot;:[&quot;basic&quot;]}}&quot;&quot;&quot;)</code></pre>
+<ul><li>Declare the provider in your manifest so that Android 11 and later let your app see it: <code>&lt;queries&gt;&lt;provider android:authorities=&quot;com.plyg.airlink.api&quot; /&gt;&lt;/queries&gt;</code></li><li><code>call</code> returns a Bundle; its <code>&quot;response&quot;</code> is the answer line. If AirLink isn't installed, <code>call</code> throws <code>IllegalArgumentException</code> (an unknown provider).</li><li>The call blocks until the answer comes, at most 25 seconds. Never make it on the UI thread.</li><li>Events aren't pushed. Ask for them in a loop on a worker thread: <ul><li>Send <code>{&quot;id&quot;: …, &quot;method&quot;: &quot;events&quot;, &quot;params&quot;: {&quot;wait_ms&quot;: 20000}}</code>.</li><li>It returns <code>&quot;result&quot;: [&lt;event&gt;, …]</code>: everything since your last call. It waits up to <code>wait_ms</code> for at least one.</li><li>Up to 1000 events are kept for your app.</li></ul></li><li>AirLink doesn't need to be on screen: its background service answers.</li></ul>
+<h2 id="lines">Lines</h2>
+<ul><li><strong>Request:</strong> <code>{&quot;id&quot;: &lt;any JSON value&gt;, &quot;method&quot;: &quot;&lt;name&gt;&quot;, &quot;params&quot;: {…}}</code>. <code>params</code> may be left out.</li><li><strong>Answer:</strong> <code>{&quot;id&quot;: &lt;the same&gt;, &quot;result&quot;: …}</code> or <code>{&quot;id&quot;: &lt;the same&gt;, &quot;error&quot;: {&quot;code&quot;: &quot;&lt;code&gt;&quot;}}</code>. Answers can come in any order; match them by <code>id</code>.</li><li><strong>Event:</strong> <code>{&quot;event&quot;: &quot;&lt;name&gt;&quot;, …}</code>, with no <code>id</code>. Desktop connections get events after <code>subscribe</code>; <code>access</code> and <code>files.got</code> events always come.</li></ul>
+<h2 id="access">Access</h2>
+<p>AirLink asks the user before an app can use it.</p>
+<ul><li><strong>plyGround's own apps</strong> (Gallery, File Manager, Player) need no permission. <ul><li>On Android, they are the apps signed with AirLink's key.</li><li>On a computer, AirLink recognizes them by their program name (<code>gallery</code>, <code>sergi</code>, <code>raf</code>, <code>player</code>, optionally with a <code>plyground-</code> prefix).</li></ul></li><li><strong>Every other app</strong> can use the API only if both of these are true: <ul><li>The user turned on <strong>Settings → Other apps → Let other apps use AirLink</strong>. It is off by default. While it is off, every request answers <code>apps_disabled</code>.</li><li>The user allowed that app. AirLink asks the first time the app needs something, with <strong>Allow</strong> and <strong>Decline</strong>, in its window, its tray panel and a notification.</li></ul></li></ul>
+<p>AirLink tells apps apart like this:</p>
+<table>
+<thead><tr><th>Platform</th><th>What identifies the app</th></tr></thead>
+<tbody>
+<tr><td>Linux</td><td>Its executable's path, or its Flatpak app id</td></tr>
+<tr><td>Windows</td><td>Its <code>.exe</code> path</td></tr>
+<tr><td>Android</td><td>Its package name</td></tr>
+</tbody></table>
+<p>The answer is remembered. The user can remove an app in <strong>Settings → Other apps</strong>; AirLink then asks it again the next time.</p>
+<h3 id="scopes">Scopes</h3>
+<table>
+<thead><tr><th>Scope</th><th>Methods</th></tr></thead>
+<tbody>
+<tr><td><code>basic</code></td><td><code>devices</code>, <code>subscribe</code>, <code>send</code>, <code>transfers</code>, <code>cancel</code>, <code>received</code></td></tr>
+<tr><td><code>files</code></td><td><code>files.*</code>, <code>media.*</code>: browsing, fetching, changing and deleting another device's files; photos, videos, music; streaming</td></tr>
+</tbody></table>
+<p><code>hello</code>, <code>status</code>, <code>unsubscribe</code> and <code>events</code> need no scope.</p>
+<h3 id="hello">hello</h3>
+<p>Start with <code>hello</code>. It names your app in AirLink's question and lists the scopes you want, so the user is asked once:</p>
+<pre><code>{&quot;id&quot;: 1, &quot;method&quot;: &quot;hello&quot;, &quot;params&quot;: {&quot;name&quot;: &quot;My App&quot;, &quot;scopes&quot;: [&quot;basic&quot;, &quot;files&quot;]}}</code></pre>
+<pre><code>{&quot;id&quot;: 1, &quot;result&quot;: {&quot;api_version&quot;: 5, &quot;app&quot;: &quot;My App&quot;, &quot;plyground&quot;: false, &quot;state&quot;: &quot;asking&quot;, &quot;granted&quot;: []}}</code></pre>
+<p><code>state</code> is one of:</p>
+<table>
+<thead><tr><th>State</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>granted</code></td><td>Everything asked for is allowed.</td></tr>
+<tr><td><code>asking</code></td><td>The user is being asked now. An <code>access</code> event comes when they answer.</td></tr>
+<tr><td><code>denied</code></td><td>The user declined. Nothing more is asked until they remove the app in Settings.</td></tr>
+<tr><td><code>disabled</code></td><td>"Let other apps use AirLink" is off.</td></tr>
+</tbody></table>
+<p><code>granted</code> lists the scopes allowed so far.</p>
+<p>If you skip <code>hello</code>, the first request that needs a scope asks for that scope. It answers <code>asking</code>.</p>
+<p>The <code>access</code> event is sent to every connection of your app:</p>
+<pre><code>{&quot;event&quot;: &quot;access&quot;, &quot;granted&quot;: [&quot;basic&quot;, &quot;files&quot;], &quot;denied&quot;: false}</code></pre>
+<p>On Android, read it from <code>events</code>.</p>
+<h2 id="methods">Methods</h2>
+<h3 id="devices-and-transfers">Devices and transfers</h3>
+<table>
+<thead><tr><th>Method</th><th>Scope</th><th>Params</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td><code>status</code></td><td>—</td><td>—</td><td><code>{api_version, ready, device_id, name, platform, fling_target}</code></td></tr>
+<tr><td><code>devices</code></td><td>basic</td><td>—</td><td><code>[{id, name, platform, online, takes_fling}]</code>: every paired device. <code>platform</code> is <code>android</code>, <code>linux</code> or <code>windows</code>.</td></tr>
+<tr><td><code>subscribe</code> / <code>unsubscribe</code></td><td>basic / —</td><td>—</td><td><code>{}</code>. Starts or stops <code>transfer</code>, <code>devices</code> and <code>received</code> events on this connection. They also stop when the connection closes.</td></tr>
+<tr><td><code>send</code></td><td>basic</td><td><code>device</code> (an id; <code>&quot;&quot;</code> for the last-used computer), <code>paths</code> (absolute files or folders on this device)</td><td><code>{transfer_id}</code>. A folder keeps its structure.</td></tr>
+<tr><td><code>transfers</code></td><td>basic</td><td>—</td><td>Transfer rows: the running ones, and the ended ones for a minute.</td></tr>
+<tr><td><code>cancel</code></td><td>basic</td><td><code>transfer_id</code></td><td><code>{}</code>. Works on any listed transfer, incoming ones too.</td></tr>
+<tr><td><code>received</code></td><td>basic</td><td>—</td><td>The last 50 arrivals, oldest first: <code>[{transfer_id, device_id, paths, at}]</code>. <code>at</code> is milliseconds since 1970.</td></tr>
+</tbody></table>
+<p><strong>Transfer rows</strong></p>
+<table>
+<thead><tr><th>Field</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>id</code>, <code>device_id</code></td><td>The transfer and the other device.</td></tr>
+<tr><td><code>name</code></td><td>The file being sent now.</td></tr>
+<tr><td><code>files_done</code>, <code>files_total</code>, <code>bytes_done</code>, <code>bytes_total</code></td><td>Progress.</td></tr>
+<tr><td><code>state</code></td><td><code>queued</code>, <code>running</code>, <code>done</code>, <code>failed</code> or <code>cancelled</code>. A send waiting for the other device's user to accept stays <code>queued</code>.</td></tr>
+<tr><td><code>error</code></td><td>A text when the transfer failed or was cancelled, else <code>&quot;&quot;</code>.</td></tr>
+<tr><td><code>direction</code></td><td><code>outgoing</code> or <code>incoming</code>.</td></tr>
+<tr><td><code>origin</code></td><td><code>api</code> for transfers an app started, else <code>airlink</code>.</td></tr>
+</tbody></table>
+<h3 id="another-device-s-files-scope-files">Another device's files (scope <code>files</code>)</h3>
+<p>Each of these takes <code>device</code>. Paths are the other device's own absolute paths, as <code>files.list</code> gives them.</p>
+<table>
+<thead><tr><th>Method</th><th>Params</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td><code>files.list</code></td><td><code>path</code> (<code>&quot;&quot;</code> for its root)</td><td><code>{path, root, entries: [{name, dir, size, mtime}]}</code></td></tr>
+<tr><td><code>files.thumb</code></td><td><code>path</code> (a picture)</td><td><code>{path, image}</code>: a small picture, base64.</td></tr>
+<tr><td><code>files.mkdir</code></td><td><code>path</code> (the parent folder), <code>name</code></td><td><code>{changed}</code>: the folder that changed.</td></tr>
+<tr><td><code>files.rename</code></td><td><code>path</code>, <code>name</code></td><td><code>{changed}</code></td></tr>
+<tr><td><code>files.delete</code></td><td><code>paths</code></td><td><code>{changed}</code></td></tr>
+<tr><td><code>files.copy</code> / <code>files.move</code></td><td><code>paths</code>, <code>dir</code> (both on that device)</td><td><code>{changed}</code></td></tr>
+<tr><td><code>files.get</code></td><td><code>paths</code>, <code>dest</code> (an absolute folder on this device; created if missing)</td><td><code>{transfer_id}</code> at once. Then <code>transfer</code> events, then a <code>files.got</code> event with the final paths.</td></tr>
+<tr><td><code>files.upload</code></td><td><code>paths</code> (on this device), <code>dir</code> (on that device)</td><td><code>{transfer_id}</code></td></tr>
+<tr><td><code>files.read</code></td><td><code>path</code>, <code>offset</code> (default 0), <code>length</code> (default and at most 524288)</td><td><code>{path, offset, size, data}</code>. <code>data</code> is base64 and shorter at the file's end; <code>size</code> is the whole file's size.</td></tr>
+<tr><td><code>files.stream</code></td><td><code>path</code></td><td><code>{url, size}</code>: see "Playing without downloading".</td></tr>
+</tbody></table>
+<p>What can be reached:</p>
+<ul><li>A computer answers only while its <strong>Settings → Share my files with paired devices</strong> is on (else <code>not_shared</code>). Then its home folder can be browsed.</li><li>A phone shares its storage when AirLink has All-files access (else <code>no_permission</code>).</li></ul>
+<p>Notes on <code>files.get</code>:</p>
+<ul><li>A name that is taken in <code>dest</code> gets " (2)", " (3)" and so on.</li><li>The <code>files.got</code> event is <code>{transfer_id, device_id, paths}</code>.</li><li>On Android, AirLink needs All-files access to write outside its own folder. Without it, the files stay in AirLink's download folder, and <code>paths</code> says where they are.</li></ul>
+<h3 id="photos-videos-and-music-scope-files">Photos, videos and music (scope <code>files</code>)</h3>
+<p>Each of these takes <code>device</code>. <code>kind</code> is <code>visual</code> (photos and videos; the default) or <code>audio</code> (music).</p>
+<table>
+<thead><tr><th>Method</th><th>Params</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td><code>media.list</code></td><td><code>kind</code>, <code>offset</code> (default 0)</td><td><code>{offset, total, items}</code>, 120 items per page. <code>offset</code> 0 looks again; later pages page through that look.</td></tr>
+<tr><td><code>media.thumb</code></td><td><code>kind</code>, <code>id</code>, <code>size</code> (32–1024, default 256)</td><td><code>{id, image}</code>: base64 JPEG or PNG, about <code>size</code> pixels on its longer side. For <code>audio</code>, the album cover.</td></tr>
+</tbody></table>
+<p><strong>A <code>visual</code> item:</strong> <code>{id, name, path, album, size, date, video, width, height, duration}</code></p>
+<ul><li>Newest first.</li><li><code>album</code> is the folder it's in.</li><li><code>date</code> is when it was taken, in ms since 1970 (else the file's modification time).</li><li><code>width</code> and <code>height</code> are the stored size, before EXIF rotation.</li><li><code>duration</code> is a video's length in ms.</li></ul>
+<p><strong>An <code>audio</code> item:</strong> <code>{id, name, path, size, date, title, artist, album, track, duration}</code></p>
+<ul><li>Sorted by artist, album, track, then title.</li><li><code>duration</code> is in ms.</li><li>Unknown values: <code>track</code> is 0; <code>artist</code> and <code>album</code> are <code>&quot;&quot;</code>.</li></ul>
+<p>Where the items come from:</p>
+<table>
+<thead><tr><th></th><th>Phone</th><th>Computer</th></tr></thead>
+<tbody>
+<tr><td>Photos and videos</td><td>Android's media store</td><td>Its Pictures and Videos folders</td></tr>
+<tr><td>Music</td><td>What Android counts as music</td><td>Its Music folder</td></tr>
+<tr><td>Song tags</td><td>Android's media store</td><td>Read from MP3, FLAC, Ogg Vorbis/Opus, M4A and WAV</td></tr>
+</tbody></table>
+<p>On a computer:</p>
+<ul><li>A video has no size, length or thumbnail.</li><li>A song with no cover answers <code>no_thumb</code>.</li></ul>
+<p>Give an item's <code>path</code> to <code>files.get</code> to fetch it, or to <code>files.stream</code> to play it.</p>
+<h3 id="playing-without-downloading">Playing without downloading</h3>
+<p><code>files.stream</code> returns a <code>url</code> like <code>http://127.0.0.1:&lt;port&gt;/&lt;token&gt;/&lt;name&gt;</code>. Give it to any player as an ordinary address: ExoPlayer/Media3, GStreamer, FFmpeg, libVLC, or a web view's <code>&lt;audio&gt;</code>/<code>&lt;video&gt;</code>.</p>
+<p>How it works:</p>
+<ul><li>AirLink answers <code>GET</code> and <code>HEAD</code>, with byte ranges (<code>Range</code>, <code>206 Partial Content</code>), so seeking works.</li><li><code>Content-Type</code> comes from the file's name.</li><li>AirLink reads the file from the other device in 512 KiB pieces as the player asks, one piece ahead.</li></ul>
+<p>Things to know:</p>
+<ul><li>The token is the address's only key. Don't share the address.</li><li>The address works while AirLink runs. Ask again after AirLink restarts.</li><li>On Android, your app must allow plain HTTP to 127.0.0.1. In <code>res/xml/network_security_config.xml</code>:</li></ul>
+<p>``<code>xml &lt;network-security-config&gt; &lt;domain-config cleartextTrafficPermitted=&quot;true&quot;&gt; &lt;domain includeSubdomains=&quot;false&quot;&gt;127.0.0.1&lt;/domain&gt; &lt;/domain-config&gt; &lt;/network-security-config&gt; </code>``</p>
+<ul><li>If the other device can't give the first piece, the answer is <code>502</code>. If it fails later, the answer ends early.</li></ul>
+<h2 id="events">Events</h2>
+<table>
+<thead><tr><th>Event</th><th>Fields</th><th>Comes</th></tr></thead>
+<tbody>
+<tr><td><code>transfer</code></td><td><code>transfer</code>: a transfer row</td><td>after <code>subscribe</code>; at most 4 times a second while a transfer runs</td></tr>
+<tr><td><code>devices</code></td><td><code>devices</code>: as <code>devices</code> returns</td><td>after <code>subscribe</code>, when the paired devices change</td></tr>
+<tr><td><code>received</code></td><td><code>transfer_id</code>, <code>device_id</code>, <code>paths</code>, <code>at</code></td><td>after <code>subscribe</code>, when files arrive (not those of <code>files.get</code>)</td></tr>
+<tr><td><code>files.got</code></td><td><code>transfer_id</code>, <code>device_id</code>, <code>paths</code></td><td>always, when a <code>files.get</code> finishes</td></tr>
+<tr><td><code>access</code></td><td><code>granted</code>, <code>denied</code></td><td>always, when the user answers for your app</td></tr>
+</tbody></table>
+<h2 id="error-codes">Error codes</h2>
+<table>
+<thead><tr><th>Code</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>bad_request</code></td><td>A missing or empty parameter, or a line that isn't a request.</td></tr>
+<tr><td><code>unknown_method</code></td><td>No such method.</td></tr>
+<tr><td><code>not_ready</code></td><td>AirLink is still starting.</td></tr>
+<tr><td><code>apps_disabled</code></td><td>"Let other apps use AirLink" is off.</td></tr>
+<tr><td><code>asking</code></td><td>The user is being asked now. Wait for the <code>access</code> event.</td></tr>
+<tr><td><code>denied</code></td><td>The user declined your app.</td></tr>
+<tr><td><code>not_allowed</code></td><td>AirLink couldn't tell which app you are.</td></tr>
+<tr><td><code>not_paired</code>, <code>device_offline</code>, <code>no_device</code></td><td>That device can't be used now.</td></tr>
+<tr><td><code>read_failed</code></td><td>A path on this device isn't absolute or doesn't exist.</td></tr>
+<tr><td><code>write_failed</code></td><td><code>dest</code> can't be created.</td></tr>
+<tr><td><code>timeout</code></td><td>The other device didn't answer within 20 s: it went away, or its AirLink is too old for the method. On Android it can also mean the call's own 25 s ran out.</td></tr>
+<tr><td><code>no_thumb</code></td><td>That item has no picture.</td></tr>
+<tr><td><code>is_a_folder</code></td><td><code>files.read</code> / <code>files.stream</code> on a folder.</td></tr>
+<tr><td><code>not_found</code>, <code>not_shared</code>, <code>no_permission</code>, <code>exists</code>, <code>bad_name</code>, <code>into_itself</code></td><td>The other device's own answer.</td></tr>
+</tbody></table>
+<h2 id="more-examples">More examples</h2>
+<h3 id="windows-c">Windows (C#)</h3>
+<pre><code>using System.IO.Pipes;
+using System.Text;
+
+using var pipe = new NamedPipeClientStream(&quot;.&quot;, &quot;airlink-api-&quot; + Environment.UserName, PipeDirection.InOut);
+pipe.Connect(2000);
+var reader = new StreamReader(pipe, Encoding.UTF8);
+var writer = new StreamWriter(pipe, new UTF8Encoding(false)) { AutoFlush = true };
+
+writer.WriteLine(&quot;{\&quot;id\&quot;:1,\&quot;method\&quot;:\&quot;hello\&quot;,\&quot;params\&quot;:{\&quot;name\&quot;:\&quot;My App\&quot;,\&quot;scopes\&quot;:[\&quot;basic\&quot;]}}&quot;);
+Console.WriteLine(reader.ReadLine());</code></pre>
+<h3 id="sending-a-file-and-following-it-python">Sending a file and following it (Python)</h3>
+<pre><code>call(1, &quot;subscribe&quot;)
+phone = next(d for d in call(2, &quot;devices&quot;)[&quot;result&quot;] if d[&quot;platform&quot;] == &quot;android&quot; and d[&quot;online&quot;])
+transfer = call(3, &quot;send&quot;, {&quot;device&quot;: phone[&quot;id&quot;], &quot;paths&quot;: [&quot;/home/me/photo.jpg&quot;]})[&quot;result&quot;][&quot;transfer_id&quot;]
+while True:
+    event = json.loads(f.readline())
+    if event.get(&quot;event&quot;) == &quot;transfer&quot; and event[&quot;transfer&quot;][&quot;id&quot;] == transfer:
+        print(event[&quot;transfer&quot;][&quot;state&quot;], event[&quot;transfer&quot;][&quot;bytes_done&quot;])
+        if event[&quot;transfer&quot;][&quot;state&quot;] in (&quot;done&quot;, &quot;failed&quot;, &quot;cancelled&quot;):
+            break</code></pre>
+<h3 id="playing-a-song-from-the-phone-kotlin-media3">Playing a song from the phone (Kotlin, Media3)</h3>
+<pre><code>val songs = JSONObject(call(&quot;&quot;&quot;{&quot;id&quot;:2,&quot;method&quot;:&quot;media.list&quot;,&quot;params&quot;:{&quot;device&quot;:&quot;$phoneId&quot;,&quot;kind&quot;:&quot;audio&quot;}}&quot;&quot;&quot;))
+    .getJSONObject(&quot;result&quot;).getJSONArray(&quot;items&quot;)
+val path = songs.getJSONObject(0).getString(&quot;path&quot;)
+val url = JSONObject(call(&quot;&quot;&quot;{&quot;id&quot;:3,&quot;method&quot;:&quot;files.stream&quot;,&quot;params&quot;:{&quot;device&quot;:&quot;$phoneId&quot;,&quot;path&quot;:${JSONObject.quote(path)}}}&quot;&quot;&quot;))
+    .getJSONObject(&quot;result&quot;).getString(&quot;url&quot;)
+player.setMediaItem(MediaItem.fromUri(url))
+player.prepare()
+player.play()</code></pre>
+<h2 id="versions">Versions</h2>
+<p><code>status</code> and <code>hello</code> return <code>api_version</code>. Each version only adds to the one before, so an app written for an older version keeps working.</p>
+<table>
+<thead><tr><th>Version</th><th>Added</th></tr></thead>
+<tbody>
+<tr><td>5</td><td><code>media.list</code>, <code>media.thumb</code>, <code>files.read</code>, <code>files.stream</code>, <code>received</code>; other apps (<code>hello</code>, scopes, the <code>access</code> event)</td></tr>
+<tr><td>4</td><td>The API on Linux and Windows; another device's files (<code>files.*</code>); phones in <code>devices</code></td></tr>
+<tr><td>3</td><td>Android only: <code>send</code>, <code>transfers</code>, <code>cancel</code>, <code>devices</code> for plyGround's apps</td></tr>
+</tbody></table>
+<p>The messages between AirLink devices that these methods rely on are described in <a href="https://github.com/kasimtmc/AirLink/blob/main/docs/api/../protocol.md">protocol.md</a>.</p>
+</main>
+</body>
+</html>

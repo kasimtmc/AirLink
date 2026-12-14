@@ -112,6 +112,7 @@ std::string base64Encode(const std::vector<uint8_t>& in) {
 // The API's version for plyGround's apps: Android's AirLinkApi.VERSION and the desktop API's
 // "status" (4: phones among the devices, the desktop API).
 constexpr int kApiVersion = 5;
+constexpr uint64_t kAppPromptBit = uint64_t(1) << 60;  // (an app's access question, not the core's request)
 
 std::filesystem::path u8path(const std::string& text) { return std::filesystem::path(std::u8string(text.begin(), text.end())); }
 std::string u8str(const std::filesystem::path& path) {
@@ -533,6 +534,8 @@ struct App::Impl {
     MutableState<bool> filesAccessState = mutableStateOf(false);
     // A computer: whether paired devices may browse its home folder and its pictures and videos.
     MutableState<bool> shareFilesState = mutableStateOf(false);
+    MutableState<bool> otherAppsState = mutableStateOf(false);
+    MutableState<std::vector<ApiAppEntry>> apiAppsState = mutableStateOf(std::vector<ApiAppEntry>{});
     // AirLink's global shortcuts as they are now (by id; "" none), read from the system at start.
     MutableState<std::map<std::string, std::string>> shortcutsState = mutableStateOf(std::map<std::string, std::string>{});
     // Files and Gallery: the device chosen, and the one shown (the first other while it is offline).
@@ -704,6 +707,11 @@ struct App::Impl {
                 if (in >> delay && delay >= 10) proximityDelay.set(delay);
             }
         }
+        if (auto path = settingPath("api-other-apps"); !path.empty()) {
+            int on = 0;
+            if (std::ifstream in(path); in >> on) otherAppsState.set(on != 0);
+        }
+        loadApiApps();
         if (auto path = settingPath("password-privacy"); !path.empty()) {
             std::ifstream in(path);
             int on = 1;
@@ -2070,6 +2078,111 @@ struct App::Impl {
     }
     // One request: {"id": …, "method": …, "params": {…}} → {"id": …, "result": …} or
     // {"id": …, "error": {"code": …}}. Sending is App::apiSendFiles (as Android's SEND_TO_DEVICE).
+    // ---- Other apps: what they may use (the user's answer, asked the first time) ----
+    std::map<uint64_t, platform::ApiApp> apiConnApps;  // by connection: who (its hello's name, if it said one)
+    uint64_t apiNextAppPrompt = 1;
+
+    static std::string scopeOf(const std::string& method) {
+        if (method == "hello" || method == "status" || method == "unsubscribe") return {};
+        if (method.starts_with("files.") || method.starts_with("media.")) return "files";
+        return "basic";
+    }
+    void loadApiApps() {
+        std::vector<ApiAppEntry> list;
+        if (auto path = settingPath("api-apps.json"); !path.empty()) {
+            std::ifstream in(path);
+            std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+            for (const auto& a : json::Value::parse(text).array()) {
+                ApiAppEntry e{.id = a["id"].str(), .name = a["name"].str(), .denied = a["denied"].boolean()};
+                for (const auto& s : a["scopes"].array()) e.scopes.push_back(s.str());
+                if (!e.id.empty()) list.push_back(std::move(e));
+            }
+        }
+        apiAppsState.set(std::move(list));
+    }
+    void saveApiApps() {
+        std::string out = "[";
+        for (const auto& e : apiAppsState.peek()) {
+            std::string scopes = "[";
+            for (const auto& s : e.scopes) scopes += (scopes.size() > 1 ? "," : "") + json::quote(s);
+            out += (out.size() > 1 ? ",\n" : "\n") + std::string("{\"id\":") + json::quote(e.id) + ",\"name\":" + json::quote(e.name) +
+                   ",\"scopes\":" + scopes + "],\"denied\":" + (e.denied ? "true" : "false") + "}";
+        }
+        if (auto path = settingPath("api-apps.json"); !path.empty()) std::ofstream(path) << out << "\n]\n";
+    }
+    // "" if the app may use `scopes` now; else why not (asking the user if nobody has yet).
+    std::string apiAccess(const platform::ApiApp& who, std::vector<std::string> scopes) {
+        if (who.plyground) return {};
+        if (!otherAppsState.peek()) return "apps_disabled";
+        if (who.id.empty()) return "not_allowed";
+        const auto& list = apiAppsState.peek();
+        auto e = std::find_if(list.begin(), list.end(), [&](const ApiAppEntry& a) { return a.id == who.id; });
+        if (e != list.end() && e->denied) return "denied";
+        if (e != list.end()) std::erase_if(scopes, [&](const std::string& s) { return std::count(e->scopes.begin(), e->scopes.end(), s) > 0; });
+        if (scopes.empty()) return {};
+        askApp(who, scopes);
+        return "asking";
+    }
+    void askApp(const platform::ApiApp& who, const std::vector<std::string>& scopes) {
+        for (const Prompt& p : prompts.peek())
+            if (p.isApp && p.appId == who.id) {
+                bool more = std::any_of(scopes.begin(), scopes.end(), [&](const std::string& s) { return !std::count(p.scopes.begin(), p.scopes.end(), s); });
+                if (!more) return;
+                uint64_t id = p.requestId;
+                std::vector<std::string> all = p.scopes;  // (before p goes)
+                removePrompt(id);
+                platform::cancelAppAccess(id);
+                for (const auto& s : scopes)
+                    if (!std::count(all.begin(), all.end(), s)) all.push_back(s);
+                return askApp(who, all);
+            }
+        Prompt p{.requestId = kAppPromptBit | apiNextAppPrompt++, .peerName = who.name.empty() ? who.id : who.name, .isApp = true,
+                 .appId = who.id, .scopes = scopes};
+        std::sort(p.scopes.begin(), p.scopes.end());  // ("basic" before "files")
+        uint64_t id = p.requestId;
+        std::string title = trf("{} AirLink'i kullanmak istiyor", p.peerName), text = appScopesText(p.scopes);
+        prompts.update([&](std::vector<Prompt>& list) { list.push_back(std::move(p)); });
+        platform::askAppAccess(id, title, text, [id](bool accept) {
+            std::lock_guard lock(offerAnswersMutex());
+            offerAnswers().emplace_back(id, accept);
+        });
+    }
+    // The user's answer: kept, and told to the app's connections ("access" event).
+    void answerApp(uint64_t requestId, bool allow) {
+        auto p = std::find_if(prompts.peek().begin(), prompts.peek().end(), [&](const Prompt& q) { return q.requestId == requestId; });
+        if (p == prompts.peek().end()) return;
+        Prompt prompt = *p;
+        removePrompt(requestId);
+        platform::cancelAppAccess(requestId);
+        std::vector<std::string> granted;
+        apiAppsState.update([&](std::vector<ApiAppEntry>& list) {
+            auto e = std::find_if(list.begin(), list.end(), [&](const ApiAppEntry& a) { return a.id == prompt.appId; });
+            if (e == list.end()) e = list.insert(list.end(), ApiAppEntry{.id = prompt.appId});
+            e->name = prompt.peerName;
+            if (allow) {
+                e->denied = false;
+                for (const auto& s : prompt.scopes)
+                    if (!std::count(e->scopes.begin(), e->scopes.end(), s)) e->scopes.push_back(s);
+            } else if (e->scopes.empty()) e->denied = true;  // (asked for more and refused: what it had stays)
+            granted = e->scopes;
+        });
+        saveApiApps();
+        std::string list = "[";
+        for (const auto& s : granted) list += (list.size() > 1 ? "," : "") + json::quote(s);
+        std::string event = "{\"event\":\"access\",\"granted\":" + list + "],\"denied\":" + (allow ? "false" : "true") + "}";
+        for (const auto& [connection, who] : apiConnApps)
+            if (who.id == prompt.appId) platform::apiReply(connection, event);
+    }
+    static std::string appScopesText(const std::vector<std::string>& scopes) {
+        std::string out;
+        for (const auto& s : scopes) {
+            if (!out.empty()) out += "\n";
+            out += s == "files" ? tr("Eşleşmiş cihazların dosyalarını, fotoğraflarını ve müziklerini görmek, almak, değiştirmek ve silmek")
+                                : tr("Cihazlarınızı görmek, onlara dosya göndermek ve aktarımları izlemek");
+        }
+        return out;
+    }
+
     void apiRequest(const App& app, uint64_t connection, const std::string& line) {
         json::Value request = json::Value::parse(line);
         std::string id = request["id"].isNull() ? "null" : request["id"].dump();
@@ -2080,6 +2193,31 @@ struct App::Impl {
             platform::apiReply(connection, "{\"id\":" + id + ",\"error\":{\"code\":" + json::quote(code) + "}}");
         };
         if (method.empty()) return error("bad_request");
+        // Who asks: plyGround's apps may do everything; another app what the user allowed it.
+        platform::ApiApp who = platform::apiAppOf(connection);
+        if (auto known = apiConnApps.find(connection); known != apiConnApps.end() && !known->second.name.empty()) who.name = known->second.name;
+        if (method == "hello") {
+            std::string name = params["name"].str();
+            if (!name.empty() && name.size() <= 80) who.name = name;
+            apiConnApps[connection] = who;
+            std::vector<std::string> wanted;
+            for (const auto& s : params["scopes"].array())
+                if ((s.str() == "basic" || s.str() == "files") && !std::count(wanted.begin(), wanted.end(), s.str())) wanted.push_back(s.str());
+            if (wanted.empty()) wanted.push_back("basic");
+            std::string why = apiAccess(who, wanted);
+            std::vector<std::string> granted = who.plyground ? std::vector<std::string>{"basic", "files"} : std::vector<std::string>{};
+            if (!who.plyground)
+                for (const auto& e : apiAppsState.peek())
+                    if (e.id == who.id && !e.denied) granted = e.scopes;
+            std::string list = "[";
+            for (const auto& s : granted) list += (list.size() > 1 ? "," : "") + json::quote(s);
+            std::string state = why.empty() ? "granted" : why == "apps_disabled" ? "disabled" : why;
+            return result("{\"api_version\":" + std::to_string(kApiVersion) + ",\"app\":" + json::quote(who.name) + ",\"plyground\":" +
+                          (who.plyground ? "true" : "false") + ",\"state\":" + json::quote(state) + ",\"granted\":" + list + "]}");
+        }
+        apiConnApps.try_emplace(connection, who);
+        if (std::string scope = scopeOf(method); !scope.empty())
+            if (std::string why = apiAccess(who, {scope}); !why.empty()) return error(why);
         if (method == "status") {
             DeviceInfo self = me.peek();
             return result("{\"api_version\":" + std::to_string(kApiVersion) + ",\"ready\":" + (node ? "true" : "false") +
@@ -3627,7 +3765,7 @@ void App::pump() const {
     platform::serveApi();  // (once; the desktop's starts with the single-instance socket)
 #endif
     for (auto& r : platform::takeApiRequests()) {
-        if (r.closed) s.apiSubscribers.erase(r.connection);
+        if (r.closed) s.apiSubscribers.erase(r.connection), s.apiConnApps.erase(r.connection);
         else s.apiRequest(*this, r.connection, r.line);
     }
     s.apiAsksExpire();
@@ -3664,6 +3802,10 @@ void App::pump() const {
         }
         for (auto [id, accept] : answers)
             if (std::any_of(s.prompts.peek().begin(), s.prompts.peek().end(), [&](const Prompt& p) { return p.requestId == id; })) {
+                if (id & kAppPromptBit) {
+                    s.answerApp(id, accept);
+                    continue;
+                }
                 if (s.node) airlink_respond(s.node, id, accept);
                 s.removePrompt(id);
             }
@@ -4787,6 +4929,7 @@ void App::confirmOutgoing(bool accept) const {
 void App::notice(const std::string& text) const { impl_->notices.push_back(text); }
 
 void App::respond(uint64_t requestId, bool accept) const {
+    if (requestId & kAppPromptBit) return impl_->answerApp(requestId, accept);
     airlink_respond(impl_->node, requestId, accept);
     impl_->removePrompt(requestId);
 }
@@ -5313,5 +5456,22 @@ void App::setShareFiles(bool on) const {
     if (auto path = impl_->settingPath("share-files"); !path.empty()) std::ofstream(path) << (on ? 1 : 0);
 }
 void App::requestFilesAccess() const { platform::requestFilesAccess(); }
+
+bool App::otherApps() const { return impl_->otherAppsState.get(); }
+void App::setOtherApps(bool on) const {
+    impl_->otherAppsState.set(on);
+    if (auto path = impl_->settingPath("api-other-apps"); !path.empty()) std::ofstream(path) << (on ? 1 : 0);
+    if (!on)  // (questions waiting go: their apps hear apps_disabled next time)
+        for (const Prompt& p : impl_->prompts.peek())
+            if (p.isApp) {
+                impl_->removePrompt(p.requestId);
+                platform::cancelAppAccess(p.requestId);
+            }
+}
+std::vector<ApiAppEntry> App::apiApps() const { return impl_->apiAppsState.get(); }
+void App::forgetApiApp(const std::string& id) const {
+    impl_->apiAppsState.update([&](std::vector<ApiAppEntry>& list) { std::erase_if(list, [&](const ApiAppEntry& e) { return e.id == id; }); });
+    impl_->saveApiApps();
+}
 
 }  // namespace airlink

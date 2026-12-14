@@ -1673,6 +1673,20 @@ void askFileOffer(const std::string& title, const std::string& text, std::functi
 #endif
 }
 
+void askAppAccess(uint64_t, const std::string& title, const std::string& text, std::function<void(bool)> answer) {
+#if defined(__linux__)
+    askInNotification(title, text, tr("İzin ver"), tr("Reddet"), std::move(answer));
+#elif defined(_WIN32)
+    (void)answer;
+    std::lock_guard lock(trayNotificationsMutex);
+    trayNotifications.emplace_back(title, tr("Yanıt vermek için AirLink simgesine tıklayın."));
+    (void)text;
+#else
+    (void)title, (void)text, (void)answer;
+#endif
+}
+void cancelAppAccess(uint64_t) {}  // (a notification's answer for a question gone is ignored)
+
 void showDesktopNotification(const std::string& title, const std::string& body) {
 #if defined(__linux__)
     // The desktop's own notifications (freedesktop.org), through notify-send: no shell, so the
