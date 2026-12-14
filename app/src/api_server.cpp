@@ -37,6 +37,7 @@
 #include <cerrno>
 #include <fstream>
 #include <climits>
+#include <poll.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/un.h>
@@ -401,8 +402,13 @@ void apiReply(uint64_t connection, const std::string& line) {
 #else
     if (client->fd < 0) return;
     for (size_t done = 0; done < out.size();) {
-        // (a client that stops reading is let go: AirLink's window doesn't wait on it)
+        // A line longer than the socket's buffer (files.read's 512 KiB are ~700 KB of base64) goes as the
+        // client reads it; a client that reads nothing for 2 s is let go (AirLink's window doesn't wait on it).
         ssize_t n = send(client->fd, out.data() + done, out.size() - done, MSG_NOSIGNAL | MSG_DONTWAIT);
+        if (n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)) {
+            pollfd p{.fd = client->fd, .events = POLLOUT};
+            if (errno == EINTR || poll(&p, 1, 2000) > 0) continue;
+        }
         if (n <= 0) {
             shutdown(client->fd, SHUT_RDWR);
             break;
