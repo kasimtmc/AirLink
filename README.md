@@ -18,7 +18,7 @@
   <a href="https://github.com/kasimtmc/Sergi"><img src="https://img.shields.io/badge/GitHub-kasimtmc%2FSergi-181717?logo=github" alt="Sergi on GitHub"></a>
 
 <p align="center">
-  <a href="https://github.com/kasimtmc/KompozR"><img src="https://github.com/kasimtmc/KompozR/raw/main/docs/logo/kompozr-32.png" width="20" alt="KompozR"> Powered by KompozR · Written in Rust</a>
+  <a href="https://github.com/kasimtmc/KompozR"><img src="https://raw.githubusercontent.com/kasimtmc/KompozR/main/docs/badges/kompozr-badge-animated.svg" alt="Powered by KompozR · Written in Rust"></a>
 </p>
 
 <table align="center"><tr><td align="center"><img src="AirLink_assets/framed/devices.png" width="440" alt="AirLink's Devices tab"></td><td align="center"><a href="AirLink_assets/video/panel-send.mp4"><img src="AirLink_assets/video/panel-send.webp" width="440" alt="Files sent from the tray panel, with the progress under the device"></a><br><sub>Sending from the tray panel (<a href="AirLink_assets/video/panel-send.mp4">video</a>)</sub></td></tr></table>
