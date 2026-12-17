@@ -165,6 +165,7 @@ dependencies = [
  "anyhow",
  "ashpd",
  "futures-util",
+ "libc",
  "openh264",
  "pipewire",
  "serde",
@@ -172,6 +173,7 @@ dependencies = [
  "tokio",
  "windows",
  "windows-sys 0.61.2",
+ "x11rb",
 ]
 
 [[package]]

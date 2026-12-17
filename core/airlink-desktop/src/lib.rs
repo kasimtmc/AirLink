@@ -4,6 +4,8 @@
 //!
 //! - Linux: xdg-desktop-portal's RemoteDesktop session with a ScreenCast stream (the desktop asks
 //!   the user once; the grant is kept with a restore token), frames over PipeWire.
+//!   On X11 without that portal (Cinnamon, MATE, Xfce…): the X server's screen (MIT-SHM) and
+//!   XTest input; AirLink's own question is the consent there.
 //! - Windows: the primary monitor through GDI, input through SendInput.
 //! - Elsewhere (Android): not available.
 
@@ -11,6 +13,8 @@ mod encoder;
 mod input;
 #[cfg(target_os = "linux")]
 mod linux;
+#[cfg(target_os = "linux")]
+mod x11;
 #[cfg(windows)]
 mod windows;
 #[cfg(windows)]

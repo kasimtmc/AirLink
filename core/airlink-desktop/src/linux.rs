@@ -1,6 +1,8 @@
 //! Linux: one xdg-desktop-portal RemoteDesktop session with a ScreenCast stream of a monitor. The
 //! desktop asks the user once; its restore token (kept in the data dir) skips the dialog later.
 //! Frames come over PipeWire on a thread of their own; input goes through the portal.
+//! An X11 session whose desktop has no such portal (Cinnamon, MATE, Xfce…) is shared through the X
+//! server instead (`crate::x11`).
 
 use std::os::fd::OwnedFd;
 use std::path::Path;
@@ -38,23 +40,79 @@ impl Backend for LinuxShare {
     }
 }
 
+/// The running share: through the portal, or through the X server.
+pub(crate) enum Share {
+    Portal(LinuxShare),
+    X11(crate::x11::X11Share),
+}
+
+impl Backend for Share {
+    fn input(&self, input: Input) {
+        match self {
+            Share::Portal(s) => s.input(input),
+            Share::X11(s) => s.input(input),
+        }
+    }
+
+    fn stop(&self) {
+        match self {
+            Share::Portal(s) => s.stop(),
+            Share::X11(s) => s.stop(),
+        }
+    }
+}
+
+/// Why the portal could not share.
+enum PortalError {
+    /// The desktop has no usable portal (no service, no interface): another way may work.
+    Unavailable(anyhow::Error),
+    /// The portal was there and said no, or the share failed after it said yes.
+    Failed(anyhow::Error),
+}
+
 pub(crate) async fn start(
     options: &Options,
     slot: Arc<FrameSlot>,
     sink: Arc<dyn Sink>,
-) -> anyhow::Result<(LinuxShare, u32, u32)> {
+) -> anyhow::Result<(Share, u32, u32)> {
+    match portal(options, slot.clone(), sink.clone()).await {
+        Ok((s, w, h)) => Ok((Share::Portal(s), w, h)),
+        Err(PortalError::Failed(e)) => Err(e),
+        Err(PortalError::Unavailable(e)) if crate::x11::is_session() => {
+            eprintln!("airlink: no remote desktop portal ({e:#}); sharing through X11");
+            let (s, w, h) = crate::x11::start(options, slot, sink)
+                .map_err(|x| x.context(format!("no remote desktop portal ({e:#})")))?;
+            Ok((Share::X11(s), w, h))
+        }
+        Err(PortalError::Unavailable(e)) => Err(e),
+    }
+}
+
+async fn portal(
+    options: &Options,
+    slot: Arc<FrameSlot>,
+    sink: Arc<dyn Sink>,
+) -> Result<(LinuxShare, u32, u32), PortalError> {
+    use PortalError::{Failed, Unavailable};
     let token_path = options.data_dir.join(TOKEN_FILE);
     let token = std::fs::read_to_string(&token_path)
         .ok()
         .filter(|t| !t.trim().is_empty());
 
+    // Until the desktop shows its dialog, a failure means the portal cannot do this at all.
     let remote = RemoteDesktop::new()
         .await
-        .context("the desktop has no remote desktop portal")?;
+        .context("the desktop has no remote desktop portal")
+        .map_err(Unavailable)?;
     let screencast = Screencast::new()
         .await
-        .context("the desktop has no screen cast portal")?;
-    let session = remote.create_session(Default::default()).await?;
+        .context("the desktop has no screen cast portal")
+        .map_err(Unavailable)?;
+    let session = remote
+        .create_session(Default::default())
+        .await
+        .context("the desktop has no remote desktop portal")
+        .map_err(Unavailable)?;
     remote
         .select_devices(
             &session,
@@ -63,7 +121,9 @@ pub(crate) async fn start(
                 .set_persist_mode(PersistMode::ExplicitlyRevoked)
                 .set_restore_token(token.as_deref().map(str::trim)),
         )
-        .await?;
+        .await
+        .context("the desktop's remote desktop portal cannot share")
+        .map_err(Unavailable)?;
     screencast
         .select_sources(
             &session,
@@ -72,14 +132,30 @@ pub(crate) async fn start(
                 .set_sources(SourceType::MONITOR)
                 .set_multiple(false),
         )
-        .await?;
+        .await
+        .context("the desktop has no screen cast portal")
+        .map_err(Unavailable)?;
+    // From here the desktop has asked the user: a failure is final.
+    shared(remote, screencast, session, &token_path, slot, sink)
+        .await
+        .map_err(Failed)
+}
+
+async fn shared(
+    remote: RemoteDesktop,
+    screencast: Screencast,
+    session: Session<RemoteDesktop>,
+    token_path: &Path,
+    slot: Arc<FrameSlot>,
+    sink: Arc<dyn Sink>,
+) -> anyhow::Result<(LinuxShare, u32, u32)> {
     let response = remote
         .start(&session, None, Default::default())
         .await?
         .response()
         .context("the share was not allowed on this computer")?;
     if let Some(t) = response.restore_token() {
-        save_token(&token_path, t);
+        save_token(token_path, t);
     }
     if !response.devices().contains(DeviceType::POINTER) {
         bail!("the desktop did not allow pointer control");
@@ -272,7 +348,7 @@ fn button_code(b: Button) -> i32 {
 }
 
 /// X keysyms for the named keys (crate::input::KEYS) and single characters.
-fn keysym(name: &str) -> Option<i32> {
+pub(crate) fn keysym(name: &str) -> Option<i32> {
     Some(match name {
         "Enter" => 0xff0d,
         "Backspace" => 0xff08,
@@ -303,7 +379,7 @@ fn keysym(name: &str) -> Option<i32> {
 }
 
 /// A character's keysym: Latin-1 as it is, the rest as Unicode keysyms.
-fn char_keysym(c: char) -> i32 {
+pub(crate) fn char_keysym(c: char) -> i32 {
     match c {
         '\n' => 0xff0d,
         '\t' => 0xff09,
