@@ -63,7 +63,7 @@ mkdir -p "$stage/$tarname/packaging"
 cp -r "$linux"/. "$stage/$tarname/packaging/"
 cp "$root/README.md" "$stage/$tarname/"
 cat > "$stage/$tarname/INSTALL.txt" <<TXT
-AirLink $version for Linux (x86_64, glibc 2.39+)
+AirLink $version for Linux (x86_64, glibc 2.35+)
 
 Run ./airlink, or install the menu entry, the file-manager menus and the KDE panel widget
 for this user:
