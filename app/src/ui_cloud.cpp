@@ -36,25 +36,10 @@ fun CloudAccountsCard(drives: Drives) {
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (p in drives.providers()) {
-                        // Until Google approves AirLink's Drive access (OAuth verification of
-                        // airlink-516509), no new Google Drive account is connected; accounts
-                        // already connected keep working. Turn this back on after 0.5.5 is out.
-                        if (p == "gdrive") {
-                            TooltipBox(positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
-                                       tooltip = { PlainTooltip { Text(tr("Google, AirLink'in Google Drive erişimini inceliyor; bu sürede yeni hesap bağlanamaz. İnceleme bitince geri gelecek.")) } },
-                                       state = rememberTooltipState()) {
-                                OutlinedButton(onClick = { }, enabled = false) {
-                                    ProviderLogo(p, 18)
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(providerTitle(p))
-                                }
-                            }
-                        } else {
-                            OutlinedButton(onClick = { drives.connect(p) }) {
-                                ProviderLogo(p, 18)
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(providerTitle(p))
-                            }
+                        OutlinedButton(onClick = { drives.connect(p) }) {
+                            ProviderLogo(p, 18)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(providerTitle(p))
                         }
                     }
                 }
