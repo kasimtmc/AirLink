@@ -164,7 +164,8 @@ mv "$dist"/AirLink-"$version"-x86_64.AppImage "$dist/AirLink-$version-x86_64.App
     && file -L squashfs-root/.DirIcon | grep -q 'PNG image data') \
     || { echo "The AppImage's .DirIcon is missing or not a PNG" >&2; exit 1; }
 # It carries the update information, and its .zsync file is beside it.
-update="$(APPIMAGE_EXTRACT_AND_RUN= "$dist/AirLink-$version-x86_64.AppImage" --appimage-updateinformation 2>&1 || true)"
+# (read from the runtime's .upd_info section: running the AppImage here would start AirLink)
+update="$(objcopy --dump-section .upd_info=/dev/stdout "$dist/AirLink-$version-x86_64.AppImage" /dev/null 2>&1 | tr -d '\0')"
 [[ "$update" == "$LDAI_UPDATE_INFORMATION" && -s "$dist/AirLink-$version-x86_64.AppImage.zsync" ]] || {
     echo "The AppImage's update information or its .zsync file is missing: '$update'" >&2
     ls "$dist" >&2
