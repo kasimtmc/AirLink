@@ -1,0 +1,16 @@
+#!/bin/sh
+# The AppImage's entry point. AirLink links the PipeWire client library (sharing this computer's
+# screen) and the AppImage leaves it to the system's own, which matches the system's PipeWire. On a
+# system without PipeWire the bundled copy in usr/lib/fallback lets AirLink start; only screen
+# sharing then doesn't work.
+here="$(dirname "$(readlink -f "$0")")"
+has_pipewire() {
+    ldconfig -p 2>/dev/null | grep -q 'libpipewire-0\.3\.so\.0 ' && return 0
+    /sbin/ldconfig -p 2>/dev/null | grep -q 'libpipewire-0\.3\.so\.0 ' && return 0
+    for dir in /usr/lib64 /usr/lib /usr/lib/x86_64-linux-gnu /lib64 /lib/x86_64-linux-gnu; do
+        [ -e "$dir/libpipewire-0.3.so.0" ] && return 0
+    done
+    return 1
+}
+has_pipewire || export LD_LIBRARY_PATH="$here/usr/lib/fallback${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+exec "$here/usr/bin/airlink" "$@"

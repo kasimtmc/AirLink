@@ -131,6 +131,10 @@ if [[ ! -x "$linuxdeploy" ]]; then
 fi
 appdir="$stage/AppDir"
 put_program "$appdir/usr/bin"
+# PipeWire's client library stays the system's (excluded below), with a copy in usr/lib/fallback
+# that AppRun uses only on a system without PipeWire, so that AirLink starts there too.
+install -Dm644 "$(readlink -f "$(pkg-config --variable=libdir libpipewire-0.3)/libpipewire-0.3.so.0")" \
+    "$appdir/usr/lib/fallback/libpipewire-0.3.so.0"
 desktop_entry airlink > "$stage/com.plyg.AirLink.desktop"
 # The sound server's, D-Bus', systemd's and the display server's client libraries (and what they
 # link) go with the system's own: not bundled. curl, libjpeg-turbo and libwebp (and curl's TLS) are.
@@ -139,6 +143,7 @@ export APPIMAGE_EXTRACT_AND_RUN=1 ARCH=x86_64 LINUXDEPLOY_OUTPUT_VERSION="$versi
     --executable "$appdir/usr/bin/airlink" \
     --desktop-file "$stage/com.plyg.AirLink.desktop" \
     --icon-file "$linux/airlink.png" \
+    --custom-apprun "$linux/AppRun" \
     --exclude-library 'libpipewire-0.3.so*' --exclude-library 'libpulse*.so*' --exclude-library 'libdbus-1.so*' \
     --exclude-library 'libsystemd.so*' --exclude-library 'libvulkan.so*' --exclude-library 'libwayland-*.so*' \
     --exclude-library 'libxkbcommon.so*' --exclude-library 'libX*.so*' --exclude-library 'libxcb*.so*' \
@@ -155,4 +160,9 @@ mv "$dist"/AirLink-"$version"-x86_64.AppImage "$dist/AirLink-$version-x86_64.App
 (cd "$stage" && "$dist/AirLink-$version-x86_64.AppImage" --appimage-extract >/dev/null \
     && file -L squashfs-root/.DirIcon | grep -q 'PNG image data') \
     || { echo "The AppImage's .DirIcon is missing or not a PNG" >&2; exit 1; }
+# It starts without the system's PipeWire (the AppImage catalog tests on such a system): the
+# binary finds the fallback copy when AppRun adds it.
+(cd "$stage/squashfs-root" && [ -x AppRun ] && [ ! -L AppRun ] \
+    && LD_LIBRARY_PATH="$PWD/usr/lib/fallback" ldd usr/bin/airlink | grep -q "fallback/libpipewire-0.3.so.0") \
+    || { echo "The AppImage's AppRun or its fallback PipeWire library is missing" >&2; exit 1; }
 ls "$dist"/*.AppImage
