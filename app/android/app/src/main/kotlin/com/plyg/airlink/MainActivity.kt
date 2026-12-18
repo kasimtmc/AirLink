@@ -116,6 +116,7 @@ class MainActivity : KompozActivity() {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == ScreenShare.AUDIO_PERMISSION) ScreenShare.audioPermissionResult(this)
+        if (requestCode == PhoneNetwork.PERMISSION) PhoneNetwork.permissionResult(this)
     }
 
     fun stageUris(uris: Array<String>) {
@@ -215,6 +216,13 @@ class MainActivity : KompozActivity() {
                 }
             }
         }
+        /** The phone's own Wi-Fi network for a computer without a network in common (PhoneNetwork). */
+        @JvmStatic fun startPhoneNetwork() {
+            val activity = currentActivity
+            if (activity != null) activity.runOnUiThread { PhoneNetwork.start(activity) } else PhoneNetwork.start(null)
+        }
+        @JvmStatic fun stopPhoneNetwork() = PhoneNetwork.stop()
+        @JvmStatic fun phoneNetwork(): String = PhoneNetwork.snapshot()
         @JvmStatic fun batteryRestricted(): Boolean =
             AirLinkService.appContext?.let(BootReceiver::batteryRestricted) == true
         @JvmStatic fun requestBatteryExemption() {

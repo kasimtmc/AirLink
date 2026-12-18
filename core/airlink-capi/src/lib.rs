@@ -474,6 +474,54 @@ pub unsafe extern "C" fn airlink_start_pairing_address(
     })
 }
 
+/// Connects to the device at `address` ("ip" or "ip:port"), as when this computer joined a
+/// phone's own Wi-Fi network: a paired device is just reached (the op succeeds with
+/// `{"peer": id, "paired": true}`); another one gets a `pairing_code` event, as
+/// `airlink_start_pairing_address`.
+///
+/// # Safety
+/// `node` as for `node_ref`; `address` a valid C string.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn airlink_connect_address(
+    node: *mut AirlinkNode,
+    address: *const c_char,
+) -> u64 {
+    let (Some(n), Some(address)) = (unsafe { node_ref(node) }, unsafe { read_str(address) }) else {
+        return 0;
+    };
+    guard(0, || {
+        let op = n.shared.id();
+        let (node, shared) = (n.node.clone(), n.shared.clone());
+        n.rt.spawn(async move {
+            let addr = address.parse::<SocketAddr>().ok().or_else(|| {
+                address
+                    .parse::<IpAddr>()
+                    .ok()
+                    .map(|ip| SocketAddr::new(ip, DEFAULT_PORT))
+            });
+            let Some(addr) = addr else {
+                shared.op_result::<()>(op, Err(anyhow::anyhow!("IP adresi geçersiz: {address}")));
+                return;
+            };
+            match node.connect_address(addr).await {
+                Ok((peer, None)) => {
+                    shared.op_result(op, Ok(json!({"peer": peer.id, "paired": true})));
+                }
+                Ok((_, Some(p))) => {
+                    let pairing = shared.id();
+                    shared.push(
+                        json!({"event": "pairing_code", "op": op, "pairing": pairing,
+                                       "code": p.code(), "peer": p.peer()}),
+                    );
+                    shared.pairings.lock().unwrap().insert(pairing, p);
+                }
+                Err(e) => shared.op_result::<()>(op, Err(e)),
+            }
+        });
+        op
+    })
+}
+
 /// # Safety
 /// `node` as for `node_ref`.
 #[unsafe(no_mangle)]

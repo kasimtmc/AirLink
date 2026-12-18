@@ -377,6 +377,54 @@ void openQrScanner() {
     if (e->ExceptionCheck()) e->ExceptionClear();
 }
 
+void startPhoneNetwork() {
+    JNIEnv* e = env();
+    if (!e || !activityClass) return;
+    jmethodID method = e->GetStaticMethodID(activityClass, "startPhoneNetwork", "()V");
+    if (method) e->CallStaticVoidMethod(activityClass, method);
+    if (e->ExceptionCheck()) e->ExceptionClear();
+}
+
+void stopPhoneNetwork() {
+    JNIEnv* e = env();
+    if (!e || !activityClass) return;
+    jmethodID method = e->GetStaticMethodID(activityClass, "stopPhoneNetwork", "()V");
+    if (method) e->CallStaticVoidMethod(activityClass, method);
+    if (e->ExceptionCheck()) e->ExceptionClear();
+}
+
+PhoneNetwork phoneNetwork() {
+    PhoneNetwork out;
+    JNIEnv* e = env();
+    if (!e || !activityClass) return out;
+    jmethodID method = e->GetStaticMethodID(activityClass, "phoneNetwork", "()Ljava/lang/String;");
+    jstring text = method ? (jstring)e->CallStaticObjectMethod(activityClass, method) : nullptr;
+    if (e->ExceptionCheck()) e->ExceptionClear();
+    if (!text) return out;
+    std::string line = fromJava(e, text);
+    e->DeleteLocalRef(text);
+    std::vector<std::string> parts;
+    for (size_t at = 0;;) {  // state \t name \t password \t error
+        size_t tab = line.find('\t', at);
+        parts.push_back(line.substr(at, tab == std::string::npos ? std::string::npos : tab - at));
+        if (tab == std::string::npos) break;
+        at = tab + 1;
+    }
+    if (parts.size() < 4) return out;
+    out.state = parts[0] == "1" ? PhoneNetwork::Opening : parts[0] == "2" ? PhoneNetwork::Open
+              : parts[0] == "3" ? PhoneNetwork::Failed : PhoneNetwork::Closed;
+    out.ssid = parts[1];
+    out.password = parts[2];
+    out.error = parts[3];
+    return out;
+}
+
+bool canJoinWifi() { return false; }
+void joinWifi(const std::string&, const std::string&, std::function<void(std::string, std::string)> done) {
+    if (done) done("", "not on a phone");
+}
+void leaveWifi() {}
+
 void setScreenShareAudio(bool enabled) {
     JNIEnv* e = env();
     if (!e || !activityClass) return;

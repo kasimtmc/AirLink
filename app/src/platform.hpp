@@ -280,6 +280,27 @@ std::string apiCall(const ApiApp& app, uint32_t caller, const std::string& line,
 // files.stream (API 5): an http://127.0.0.1 address that serves another device's file (`size`
 // bytes; byte ranges too) while AirLink runs, read from it with files.read as a player asks.
 std::string apiStreamUrl(const std::string& device, const std::string& path, const std::string& name, int64_t size);
+// ---- Without a network in common: the phone's own Wi-Fi network, joined by a computer ----
+// Android: the phone's local-only hotspot (a WPA2/WPA3 network whose name and password Android
+// makes up, without internet), opened for a computer to join and closed again; desktops: nothing.
+struct PhoneNetwork {
+    enum State { Closed, Opening, Open, Failed } state = Closed;
+    std::string ssid, password;
+    std::string error;  // when Failed: permission, location, tethering, disallowed, channel, busy, generic
+};
+void startPhoneNetwork();
+void stopPhoneNetwork();
+PhoneNetwork phoneNetwork();
+// Desktops: this computer can join a Wi-Fi network itself (Linux: NetworkManager with a Wi-Fi
+// device; Windows: a wireless adapter). Android: false.
+bool canJoinWifi();
+// Joins the Wi-Fi network `ssid` with `password`, a profile of AirLink's own that is not joined
+// again by itself (an earlier one goes); `done` on another thread: the network's gateway (the
+// phone), or "" and the error.
+void joinWifi(const std::string& ssid, const std::string& password,
+              std::function<void(std::string gateway, std::string error)> done);
+// Leaves that network again and forgets its profile (the computer goes back to its own networks).
+void leaveWifi();
 // Android: the phone's QR reader (or its camera), for a computer's pairing QR code.
 void openQrScanner();
 void setScreenShareAudio(bool enabled);

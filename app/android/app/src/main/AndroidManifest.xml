@@ -13,6 +13,17 @@
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+    <!-- The phone's own Wi-Fi network for a computer with no network in common (local-only
+         hotspot): nearby Wi-Fi devices on Android 13+, never used for location; location before. -->
+    <uses-permission
+        android:name="android.permission.NEARBY_WIFI_DEVICES"
+        android:usesPermissionFlags="neverForLocation" />
+    <uses-permission
+        android:name="android.permission.ACCESS_FINE_LOCATION"
+        android:maxSdkVersion="32" />
+    <uses-permission
+        android:name="android.permission.ACCESS_COARSE_LOCATION"
+        android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Starts with the phone (a switch in Settings), and may ask to run unrestricted by the battery saver -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />

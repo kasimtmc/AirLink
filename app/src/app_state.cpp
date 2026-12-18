@@ -92,7 +92,7 @@ std::optional<uint16_t> parseAdbPort(const std::string& text) {
     return static_cast<uint16_t>(port);
 }
 
-enum class OpKind { StartPairing, ConfirmPairing, SendFiles, SendClipboard, SendReply, ScreenStart, AdbPair, AdbTest, AdbHelper, DesktopShare, SmsWrite };
+enum class OpKind { StartPairing, ConfirmPairing, SendFiles, SendClipboard, SendReply, ScreenStart, AdbPair, AdbTest, AdbHelper, DesktopShare, SmsWrite, Connect };
 
 std::string base64Encode(const std::vector<uint8_t>& in) {
     static const char* chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -251,6 +251,12 @@ struct App::Impl {
     MutableState<bool> flingOn = mutableStateOf(false);
     MutableState<bool> flingMedia = mutableStateOf(false);
     std::string lastComputer;  // the computer last sent to or controlled: a fling's target
+    MutableState<PhoneNetworkInfo> phoneNet = mutableStateOf(PhoneNetworkInfo{});
+    bool phoneNetPolling = false;
+    int64_t phoneNetPolled = 0;
+    MutableState<JoinNetworkInfo> joinNet = mutableStateOf(JoinNetworkInfo{});
+    std::mutex joinedMutex;
+    std::optional<std::pair<std::string, std::string>> joined;  // (gateway, error), from joinWifi's thread
     MutableState<bool> advancedReady = mutableStateOf(false);
     MutableState<std::string> advancedStatus = mutableStateOf(std::string());
     MutableState<std::string> advancedPort = mutableStateOf(std::string());
@@ -3010,6 +3016,7 @@ struct App::Impl {
             platform::notifyReceived(peerNameOf(e["peer"]["id"].str(), e["peer"]["name"].str()), {}, e["text"].str(), secret);
             receivedCount.set(receivedCount.peek() + 1);
         } else if (kind == "pairing_code") {
+            if (auto it = ops.find(e["op"].u64()); it != ops.end() && it->second == OpKind::Connect) joinNet.set(JoinNetworkInfo{.state = 3});
             ops.erase(e["op"].u64());
             outgoing.set(OutgoingPairing{.pairing = e["pairing"].u64(), .peerName = peerNameOf(e["peer"]["id"].str(), e["peer"]["name"].str()), .code = e["code"].str()});
         } else if (kind == "op_result") {
@@ -3024,6 +3031,11 @@ struct App::Impl {
             switch (what) {
                 case OpKind::StartPairing:
                     if (!ok) notices.push_back(trf("Eşleşme başlatılamadı: {}", err));
+                    break;
+                case OpKind::Connect:
+                    joinNet.set(ok ? JoinNetworkInfo{.state = 3} : JoinNetworkInfo{.state = 4, .error = trf("Telefona ulaşılamadı: {}", err)});
+                    if (ok) notices.push_back(trf("{} bağlandı", peerNameOf(e["value"]["peer"].str(), "")));
+                    refreshPeers();
                     break;
                 case OpKind::ConfirmPairing:
                     outgoing.set(std::nullopt);
@@ -3788,6 +3800,51 @@ void App::pump() const {
             if (!s.pasteRemoteClip()) ++s.pasteTextAsked;
         }
         else s.pasteHere(dir);
+    }
+    // The phone's own network while it opens or is open (Android tells its state when asked).
+    if (s.phoneNetPolling && nowMillis() - s.phoneNetPolled > 300) {
+        s.phoneNetPolled = nowMillis();
+        platform::PhoneNetwork n = platform::phoneNetwork();
+        PhoneNetworkInfo info{.state = int(n.state), .ssid = n.ssid, .password = n.password};
+        if (n.state == platform::PhoneNetwork::Failed) {
+            info.error = n.error == "permission" ? tr("Yakındaki Wi-Fi cihazları izni verilmedi.")
+                       : n.error == "location" ? tr("Konum izni verilmedi ya da konum kapalı.")
+                       : n.error == "tethering" ? tr("Telefonun kendi hotspot'u açık; önce onu kapatın.")
+                       : n.error == "disallowed" ? tr("Bu telefonda hotspot açmaya izin verilmiyor.")
+                       : n.error == "channel" ? tr("Uygun bir Wi-Fi kanalı bulunamadı.")
+                       : n.error == "busy" ? tr("Ağ zaten açılıyor; biraz bekleyin.")
+                       : tr("Telefon ağı açamadı.");
+            s.phoneNetPolling = false;
+        }
+        if (n.state == platform::PhoneNetwork::Open) {
+            auto escape = [](const std::string& v) {
+                std::string out;
+                for (char c : v) {
+                    if (c == '\\' || c == ';' || c == ',' || c == ':' || c == '"') out += '\\';
+                    out += c;
+                }
+                return out;
+            };
+            info.qr = "WIFI:T:WPA;S:" + escape(n.ssid) + ";P:" + escape(n.password) + ";;";
+        }
+        if (n.state == platform::PhoneNetwork::Closed) s.phoneNetPolling = false;
+        if (s.phoneNet.peek() != info) s.phoneNet.set(info);
+    }
+    // A computer joined (or failed to join) a phone's network: AirLink on the phone is at its gateway.
+    {
+        std::optional<std::pair<std::string, std::string>> joined;
+        {
+            std::lock_guard lock(s.joinedMutex);
+            joined = std::exchange(s.joined, std::nullopt);
+        }
+        if (joined) {
+            if (joined->first.empty() || !s.node) {
+                s.joinNet.set(JoinNetworkInfo{.state = 4, .error = trf("Ağa katılınamadı: {}", joined->second)});
+            } else {
+                s.joinNet.set(JoinNetworkInfo{.state = 2});
+                s.track(airlink_connect_address(s.node, joined->first.c_str()), OpKind::Connect);
+            }
+        }
     }
     // A computer's pairing QR code read on this phone: paired by its address (the code compared
     // on both, as for any pairing).
@@ -4896,6 +4953,46 @@ void App::pair(const std::string& peerId) const {
 }
 
 void App::openQrScanner() const { platform::openQrScanner(); }
+
+PhoneNetworkInfo App::phoneNetwork() const { return impl_->phoneNet.get(); }
+
+void App::openPhoneNetwork() const {
+    impl_->phoneNet.set(PhoneNetworkInfo{.state = 1});
+    impl_->phoneNetPolling = true;
+    impl_->phoneNetPolled = 0;
+    platform::startPhoneNetwork();
+}
+
+void App::closePhoneNetwork() const {
+    platform::stopPhoneNetwork();
+    impl_->phoneNetPolling = true;  // (until it says closed)
+    impl_->phoneNetPolled = 0;
+    impl_->phoneNet.set(PhoneNetworkInfo{});
+}
+
+bool App::canJoinPhoneNetwork() const {
+    static const bool can = platform::canJoinWifi();  // (asked once: a Wi-Fi adapter rarely comes or goes)
+    return can;
+}
+
+JoinNetworkInfo App::joinNetwork() const { return impl_->joinNet.get(); }
+
+void App::joinPhoneNetwork(const std::string& ssid, const std::string& password) const {
+    if (ssid.empty()) return;
+    impl_->joinNet.set(JoinNetworkInfo{.state = 1});
+    std::weak_ptr<Impl> weak = impl_;
+    platform::joinWifi(ssid, password, [weak](std::string gateway, std::string error) {
+        if (auto s = weak.lock()) {
+            std::lock_guard lock(s->joinedMutex);
+            s->joined = std::make_pair(std::move(gateway), std::move(error));
+        }
+    });
+}
+
+void App::leavePhoneNetwork() const {
+    platform::leaveWifi();
+    impl_->joinNet.set(JoinNetworkInfo{});
+}
 
 std::string App::pairLink() const {
     std::string address = platform::localAddress();

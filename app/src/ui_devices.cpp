@@ -306,6 +306,12 @@ fun DeviceList(app: App, clipboard: ClipboardManager, onOpenSettings: () -> Unit
                 TextButton(onClick = { pairByAddress = true }) { Text(tr("Cihaz görünmüyor mu? IP adresiyle eşleştir")) }
             }
         }
+        // No network in common: the phone opens its own, a computer joins it.
+        if (isDesktop()) {
+            if (app.canJoinPhoneNetwork()) item { JoinPhoneNetworkCard(app) }
+        } else {
+            item { PhoneNetworkCard(app) }
+        }
     }
 
     if (replyTo.key.isNotEmpty()) {
@@ -680,6 +686,91 @@ fun IncomingPrompt(app: App) {
                 confirmButton = { TextButton(onClick = { app.respond(prompt.requestId, true) }) { Text(tr("Kabul et")) } },
                 dismissButton = { TextButton(onClick = { app.respond(prompt.requestId, false) }) { Text(tr("Reddet")) } },
             )
+        }
+    }
+}
+
+// The phone's own Wi-Fi network, for a computer it shares no network with: opened on request; its
+// name and password for the computer to join (and a Wi-Fi QR code for a tablet or another phone).
+@Kompozable
+fun PhoneNetworkCard(app: App) {
+    val net = app.phoneNetwork()
+    if (net.state == 0 || net.state == 3) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            if (net.state == 3) {
+                Text(net.error, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
+                     modifier = Modifier.padding(horizontal = 12.dp))
+            }
+            TextButton(onClick = { app.openPhoneNetwork() }) { Text(tr("Ortak ağ yok mu? Telefonda Wi-Fi ağı aç")) }
+        }
+    } else if (net.state == 1) {
+        Hint(tr("Telefonun Wi-Fi ağı açılıyor…"), loading = true)
+    } else {
+        OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(tr("Telefonun Wi-Fi ağı açık"), style = MaterialTheme.typography.titleSmall)
+                Text(tr("Bilgisayardaki AirLink'te \"Telefonun Wi-Fi ağına katıl\"ı seçip bu adı ve parolayı yazın. Bu ağda internet yok; işiniz bitince kapatın."),
+                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(tr("Ağ adı"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(net.ssid, style = MaterialTheme.typography.titleMedium)
+                Text(tr("Parola"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(net.password, style = MaterialTheme.typography.titleMedium)
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                    QrCodeImage(net.qr, 180)
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(tr("Tablet ya da başka bir telefon bu kodla katılabilir."), style = MaterialTheme.typography.bodySmall,
+                         color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    Button(onClick = { app.closePhoneNetwork() }) { Text(tr("Ağı kapat")) }
+                }
+            }
+        }
+    }
+}
+
+// A computer joining a phone's own Wi-Fi network (opened in AirLink on the phone) with the name and
+// password the phone shows; AirLink then reaches the phone over it.
+@Kompozable
+fun JoinPhoneNetworkCard(app: App) {
+    val join = app.joinNetwork()
+    var open by remember { mutableStateOf(false) }
+    var ssid by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    if (!open && join.state == 0) {
+        TextButton(onClick = { open = true }) { Text(tr("Ortak ağ yok mu? Telefonun Wi-Fi ağına katıl")) }
+    } else {
+        OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(tr("Telefonun Wi-Fi ağına katıl"), style = MaterialTheme.typography.titleSmall)
+                if (join.state == 1) {
+                    Hint(tr("Ağa katılınıyor…"), loading = true)
+                } else if (join.state == 2) {
+                    Hint(tr("Telefona bağlanılıyor…"), loading = true)
+                } else if (join.state == 3) {
+                    Text(tr("Bilgisayar telefonun ağına bağlı. Bu sırada internet yok; işiniz bitince ağdan ayrılın."),
+                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        Button(onClick = { app.leavePhoneNetwork(); open = false }) { Text(tr("Ağdan ayrıl")) }
+                    }
+                } else {
+                    Text(tr("Telefondaki AirLink'te \"Telefonda Wi-Fi ağı aç\"a dokunun ve gösterilen adı ve parolayı buraya yazın. Bilgisayar bu sırada kendi ağından ayrılır."),
+                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (join.state == 4) {
+                        Text(join.error, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    }
+                    OutlinedTextField(value = ssid, onValueChange = { ssid = it }, singleLine = true,
+                                      label = tr("Ağ adı"), modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = password, onValueChange = { password = it }, singleLine = true,
+                                      label = tr("Parola"), modifier = Modifier.fillMaxWidth())
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        TextButton(onClick = { open = false; if (join.state == 4) app.leavePhoneNetwork() }) { Text(tr("Vazgeç")) }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Button(onClick = { app.joinPhoneNetwork(ssid.trim(), password) },
+                               enabled = ssid.isNotBlank() && password.length >= 8) { Text(tr("Katıl")) }
+                    }
+                }
+            }
         }
     }
 }

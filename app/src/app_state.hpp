@@ -75,6 +75,24 @@ struct OutgoingPairing {
     bool operator==(const OutgoingPairing&) const = default;
 };
 
+// The phone's own Wi-Fi network, for a computer it shares no network with (the phone's side).
+struct PhoneNetworkInfo {
+    int state = 0;  // 0 closed, 1 opening, 2 open, 3 failed
+    std::string ssid;
+    std::string password;
+    std::string error;  // why it failed, in the UI's language
+    std::string qr;     // the network as a Wi-Fi QR code's text (for another phone or a tablet)
+    bool operator==(const PhoneNetworkInfo&) const = default;
+};
+
+// A computer joining a phone's network: 0 idle, 1 joining the network, 2 reaching the phone,
+// 3 connected (or pairing), 4 failed (`error`).
+struct JoinNetworkInfo {
+    int state = 0;
+    std::string error;
+    bool operator==(const JoinNetworkInfo&) const = default;
+};
+
 struct Transfer {
     std::string id;
     std::string peerId;
@@ -514,6 +532,17 @@ public:
     // The pairing QR code's link: `airlink://pair?a=<address:port>&n=<name>` ("" without an address).
     std::string pairLink() const;
     void openQrScanner() const;
+    // Without a network in common. The phone: its own Wi-Fi network (a local-only hotspot, without
+    // internet), opened and closed. A computer: joining that network with its name and password,
+    // then reaching the phone at its gateway (a paired phone connects; another is paired with, the
+    // code compared as always), and leaving it again.
+    PhoneNetworkInfo phoneNetwork() const;
+    void openPhoneNetwork() const;
+    void closePhoneNetwork() const;
+    bool canJoinPhoneNetwork() const;
+    JoinNetworkInfo joinNetwork() const;
+    void joinPhoneNetwork(const std::string& ssid, const std::string& password) const;
+    void leavePhoneNetwork() const;
     void confirmOutgoing(bool accept) const;
     void respond(uint64_t requestId, bool accept) const;
     void pickAndSend(const std::string& peerId) const;

@@ -80,6 +80,11 @@ uint64_t airlink_start_pairing(AirlinkNode* node, const char* peer_id);
  * Result: pairing_code or a failed op_result. */
 uint64_t airlink_start_pairing_address(AirlinkNode* node, const char* address);
 
+/* Connects to the device at a numeric IP, optionally :port, as after joining a phone's own Wi-Fi
+ * network: a paired device is just reached (op_result, value {"peer", "paired": true}); another
+ * gets a pairing_code event, as airlink_start_pairing_address. */
+uint64_t airlink_connect_address(AirlinkNode* node, const char* address);
+
 /* Sends the local decision for a pairing_code. Result: op_result, value = true when both
  * sides accepted. */
 uint64_t airlink_confirm_pairing(AirlinkNode* node, uint64_t pairing, bool accept);

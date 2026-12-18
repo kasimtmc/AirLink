@@ -476,3 +476,40 @@ async fn cancel_transfer_either_side() {
         assert!(!a.cancel_transfer(&id), "a finished transfer can't be cancelled");
     }
 }
+
+/// Reaching a device by its address alone (a computer on a phone's own Wi-Fi network, which knows
+/// only the gateway): an unpaired one is paired with; a paired one is just connected, both ways.
+#[tokio::test]
+async fn connect_address_pairs_or_connects() {
+    let tmp = tempfile::tempdir().unwrap();
+    let a = node(&tmp.path().join("a"), "Alpha", true).await;
+    let b = node(&tmp.path().join("b"), "Beta", true).await;
+
+    let mut b_events = b.subscribe();
+    let (peer, pairing) = a.connect_address(local_addr(&b)).await.unwrap();
+    assert_eq!(peer.id, b.info().id);
+    let pairing = pairing.expect("an unpaired device is paired with");
+    let req = next_matching(&mut b_events, |e| match e {
+        Event::PairingRequest { request_id, .. } => Some(request_id),
+        _ => None,
+    })
+    .await;
+    assert!(b.respond(req, true));
+    assert!(pairing.confirm(true).await.unwrap());
+
+    let (peer, pairing) = a.connect_address(local_addr(&b)).await.unwrap();
+    assert_eq!(peer.id, b.info().id);
+    assert!(pairing.is_none(), "a paired device is not paired again");
+    assert!(a.reachable_trusted_peers().contains(&b.info().id));
+
+    // The phone reaches the computer back over the connection the computer opened.
+    let mut a_events = a.subscribe();
+    b.send_app_message(&a.info().id, "ping", serde_json::json!({}))
+        .await
+        .unwrap();
+    next_matching(&mut a_events, |e| match e {
+        Event::AppMessage { kind, .. } if kind == "ping" => Some(()),
+        _ => None,
+    })
+    .await;
+}

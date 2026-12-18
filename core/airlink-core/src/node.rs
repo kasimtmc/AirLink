@@ -400,6 +400,31 @@ impl Node {
         self.pair_over(conn, peer, addr).await
     }
 
+    /// Reaches the device at `addr` when discovery cannot (the phone's own Wi-Fi network, where
+    /// the computer knows only its gateway): a paired device's connection is kept as any other
+    /// (`None`); an unpaired one is paired with, as [`Node::start_pairing`] does.
+    pub async fn connect_address(
+        &self,
+        addr: SocketAddr,
+    ) -> Result<(DeviceInfo, Option<OutgoingPairing>)> {
+        let (conn, peer) = self.inner.connect_addr(addr).await?;
+        if peer.id == self.inner.info.id {
+            bail!("cannot pair with this device itself");
+        }
+        self.inner.adopt(&conn, &peer, addr);
+        if self.inner.trust.lock().unwrap().is_trusted(&peer.id) {
+            self.inner.on_trusted_contact(&peer, addr);
+            self.inner
+                .connections
+                .lock()
+                .unwrap()
+                .insert(peer.id.clone(), (conn, peer.clone()));
+            return Ok((peer, None));
+        }
+        let pairing = self.pair_over(conn, peer.clone(), addr).await?;
+        Ok((peer, Some(pairing)))
+    }
+
     /// Pairs by device id, resolving its address via discovery.
     pub async fn start_pairing_with(&self, peer_id: &str) -> Result<OutgoingPairing> {
         let (conn, peer, addr) = self
