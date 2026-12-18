@@ -721,10 +721,14 @@ void registerShellPackage() {
             for (size_t i = 0; (i = s.find(L'\'', i)) != std::wstring::npos; i += 2) s.insert(i, 1, L'\'');
             return L"'" + s + L"'";
         };
-        std::wstring add = signedPackage ? L"Add-AppxPackage -Path " + q(msix) + L" -ExternalLocation " + q(dir) + L" -ForceUpdateFromAnyVersion"
-                                         : L"Add-AppxPackage -Register " + q(manifest) + L" -ExternalLocation " + q(dir) + L" -ForceUpdateFromAnyVersion";
-        if (runPowerShell(L"$ErrorActionPreference='Stop'; Get-AppxPackage com.plyg.AirLink.Shell | Remove-AppxPackage; " + add) == 0)
-            setRegistryString(HKEY_CURRENT_USER, L"Software\\AirLink", L"ShellPackage", stamp);
+        std::wstring remove = L"$ErrorActionPreference='Stop'; Get-AppxPackage com.plyg.AirLink.Shell | Remove-AppxPackage; ";
+        std::wstring add = L"Add-AppxPackage -Path " + q(msix) + L" -ExternalLocation " + q(dir) + L" -ForceUpdateFromAnyVersion";
+        std::wstring registerUnsigned = L"Add-AppxPackage -Register " + q(manifest) + L" -ExternalLocation " + q(dir) + L" -ForceUpdateFromAnyVersion";
+        // The signed package, where its certificate is trusted (the installer asks); else the
+        // manifest unsigned, which Windows takes in Developer Mode only.
+        bool done = signedPackage && runPowerShell(remove + add) == 0;
+        if (!done && GetFileAttributesW(manifest.c_str()) != INVALID_FILE_ATTRIBUTES) done = runPowerShell(remove + registerUnsigned) == 0;
+        if (done) setRegistryString(HKEY_CURRENT_USER, L"Software\\AirLink", L"ShellPackage", stamp);
     }).detach();
 }
 

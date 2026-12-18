@@ -41,6 +41,8 @@ def main() -> None:
         # Windows 11's new right-click menu: the shell extension and its sparse package's manifest.
         bundle.write(BUILD / "airlink_shell.dll", "AirLink/airlink_shell.dll")
         bundle.write(ROOT / "app/packaging/windows/shell/AppxManifest.xml", "AirLink/shell/AppxManifest.xml")
+        # Signed with AirLink's own certificate by the release workflow; the installer asks to trust it.
+        bundle.write(ROOT / "app/packaging/windows/shell/airlink-sign.cer", "AirLink/shell/airlink-sign.cer")
         if (signed := BUILD / "airlink-shell.msix").is_file():
             bundle.write(signed, "AirLink/shell/airlink-shell.msix")
         for folder in ("fonts", "licenses"):

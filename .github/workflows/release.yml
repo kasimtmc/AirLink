@@ -5,6 +5,10 @@
 # Android signing secrets (without them the APK is unsigned): ANDROID_KEYSTORE_BASE64 (the .jks,
 # base64), ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD.
 #
+# Windows signing secrets (without them Windows 11's new right-click menu stays unsigned, and
+# registers only in Developer Mode): WINDOWS_SIGNING_PFX_BASE64 (AirLink's own CN=AirLink
+# certificate with its key, base64), WINDOWS_SIGNING_PASSWORD.
+#
 # Cloud drives' app registrations (a provider without one is left out of the
 # build): repository variables AIRLINK_ONEDRIVE_CLIENT_ID, AIRLINK_DROPBOX_CLIENT_ID,
 # AIRLINK_GDRIVE_CLIENT_ID and the secret AIRLINK_GDRIVE_CLIENT_SECRET.
@@ -103,19 +107,68 @@ jobs:
       - name: Build
         run: AirLink/scripts/release/build-windows.sh
       - uses: actions/upload-artifact@v7
-        with: { name: windows-zip, path: AirLink/dist/*.zip }
+        with: { name: windows-build, path: AirLink/dist/*.zip }
+
+  windows-shell:
+    # Windows 11's new right-click menu: its sparse package (the manifest and logos; the DLL stays
+    # in the install folder), packed and signed with AirLink's own certificate. The installer asks
+    # the user to trust that certificate.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Pack and sign
+        shell: pwsh
+        env:
+          PFX: ${{ secrets.WINDOWS_SIGNING_PFX_BASE64 }}
+          PFX_PASSWORD: ${{ secrets.WINDOWS_SIGNING_PASSWORD }}
+        run: |
+          if (-not $env:PFX) {
+            Write-Output "::warning::No WINDOWS_SIGNING_PFX_BASE64 secret: Windows 11's new menu stays unsigned"
+            exit 0
+          }
+          $kits = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\bin'
+          $bin = Get-ChildItem $kits -Directory -Filter '10.*' | Sort-Object { [version]$_.Name } -Descending |
+                 ForEach-Object { Join-Path $_.FullName 'x64' } | Where-Object { Test-Path (Join-Path $_ 'makeappx.exe') } |
+                 Select-Object -First 1
+          if (-not $bin) { throw "No Windows SDK with makeappx.exe under $kits" }
+          New-Item -ItemType Directory -Force package, dist | Out-Null
+          Copy-Item app/packaging/windows/shell/AppxManifest.xml package/
+          Copy-Item -Recurse app/packaging/windows/appx/Assets package/Assets
+          # (/nv: the package's executable and DLL are external content, in the install folder)
+          & (Join-Path $bin 'makeappx.exe') pack /d package /p dist/airlink-shell.msix /nv /o
+          if ($LASTEXITCODE -ne 0) { throw "makeappx failed: $LASTEXITCODE" }
+          $pfx = Join-Path $env:RUNNER_TEMP 'airlink-sign.pfx'
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:PFX))
+          try {
+            & (Join-Path $bin 'signtool.exe') sign /fd SHA256 /f $pfx /p $env:PFX_PASSWORD `
+              /tr http://timestamp.digicert.com /td SHA256 dist/airlink-shell.msix
+            if ($LASTEXITCODE -ne 0) { throw "signtool failed: $LASTEXITCODE" }
+          } finally {
+            Remove-Item -Force $pfx
+          }
+      - uses: actions/upload-artifact@v7
+        with: { name: windows-shell, path: dist/airlink-shell.msix, if-no-files-found: ignore }
 
   windows-installer:
-    needs: windows
+    needs: [windows, windows-shell]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends nsis
       - uses: actions/download-artifact@v8
-        with: { name: windows-zip, path: dist }
+        with: { name: windows-build, path: dist }
+      # (none without the signing secrets)
+      - uses: actions/download-artifact@v8
+        continue-on-error: true
+        with: { name: windows-shell, path: dist }
+      # The signed package goes into the portable zip too, then the installer is made from it.
       - run: scripts/release/windows-installer.sh dist/AirLink-$(cat VERSION)-windows-x64.zip
       - uses: actions/upload-artifact@v7
-        with: { name: windows-installer, path: dist/*-setup.exe }
+        with:
+          name: windows
+          path: |
+            dist/*.zip
+            dist/*-setup.exe
 
   android:
     runs-on: ubuntu-24.04
@@ -168,7 +221,7 @@ jobs:
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [linux, flatpak, windows, windows-installer, android]
+    needs: [linux, flatpak, windows, windows-shell, windows-installer, android]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -184,7 +237,9 @@ jobs:
           tag=${GITHUB_REF_NAME}
           [ "$tag" = "v$version" ] || { echo "Tag $tag does not match VERSION $version" >&2; exit 1; }
           mkdir files
-          find artifacts -type f ! -name airlink-linux.tar.gz -exec cp {} files/ \;
+          # (windows-build's zip is without the signed package: windows has the one with it)
+          find artifacts -type f ! -name airlink-linux.tar.gz ! -path 'artifacts/windows-build/*' ! -path 'artifacts/windows-shell/*' \
+            -exec cp {} files/ \;
           (cd files && sha256sum * > SHA256SUMS)
           notes=docs/releases/$tag.md
           [ -f "$notes" ] || notes=/dev/null

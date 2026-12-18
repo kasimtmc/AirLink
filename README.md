@@ -205,6 +205,8 @@ Devices find each other with mDNS. You pair two devices once by comparing a 6-di
 
 Builds for Linux (AppImage, .deb, Flatpak, tar.gz), Windows (installer, portable zip) and Android (APK) are on the [Releases](https://github.com/kasimtmc/AirLink/releases) page.
 
+**Windows 11's new right-click menu.** For **Send with AirLink** and **Paste from AirLink** to show in Windows 11's new menu, AirLink registers a small package signed with AirLink's own certificate (`CN=AirLink`, SHA-1 thumbprint `EFD7E178E14AB8275F8C3FB1553C53BD033464FD`; the public certificate is [`app/packaging/windows/shell/airlink-sign.cer`](app/packaging/windows/shell/airlink-sign.cer)). Windows installs such a package only when it trusts its certificate, so the installer asks first: if you say yes, it adds the certificate to the computer's **Trusted People** store, which needs administrator permission once. That store only lets packages signed with it install; it is not a root certificate and grants trust to nothing else. If you say no, nothing else changes: the entries stay in the classic menu (**Show more options**), and they show in the new menu too when Developer Mode is on. To decide again later, run the installer again; to take the trust back, remove "AirLink" from Trusted People in `certlm.msc`.
+
 ## Layout
 
 ```
