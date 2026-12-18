@@ -56,6 +56,7 @@ jobs:
             AirLink/dist/*.tar.gz
             AirLink/dist/*.deb
             AirLink/dist/*.AppImage
+            AirLink/dist/*.AppImage.zsync
             AirLink/dist/*.plasmoid
 
   flatpak:

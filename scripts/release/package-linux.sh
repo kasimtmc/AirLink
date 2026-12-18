@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Packages a Linux release build as a tar.gz, a .deb, an AppImage and the KDE panel widget
-# (.plasmoid), in dist/:
+# Packages a Linux release build as a tar.gz, a .deb, an AppImage (with its .zsync file, for
+# updates) and the KDE panel widget (.plasmoid), in dist/:
 #   package-linux.sh [build dir]   (default app/build-release; build-linux.sh makes it)
 # The AppImage needs linuxdeploy (downloaded to dist/.tools when missing).
 set -euo pipefail
@@ -139,6 +139,9 @@ desktop_entry airlink > "$stage/com.plyg.AirLink.desktop"
 # The sound server's, D-Bus', systemd's and the display server's client libraries (and what they
 # link) go with the system's own: not bundled. curl, libjpeg-turbo and libwebp (and curl's TLS) are.
 export APPIMAGE_EXTRACT_AND_RUN=1 ARCH=x86_64 LINUXDEPLOY_OUTPUT_VERSION="$version" NO_STRIP=1
+# Update information: AppImageUpdate and the like fetch the latest GitHub release's AppImage, only
+# the changed parts, with the .zsync file published next to it.
+export UPDATE_INFORMATION="gh-releases-zsync|kasimtmc|AirLink|latest|AirLink-*-x86_64.AppImage.zsync"
 (cd "$dist" && "$linuxdeploy" --appdir "$appdir" \
     --executable "$appdir/usr/bin/airlink" \
     --desktop-file "$stage/com.plyg.AirLink.desktop" \
@@ -160,6 +163,10 @@ mv "$dist"/AirLink-"$version"-x86_64.AppImage "$dist/AirLink-$version-x86_64.App
 (cd "$stage" && "$dist/AirLink-$version-x86_64.AppImage" --appimage-extract >/dev/null \
     && file -L squashfs-root/.DirIcon | grep -q 'PNG image data') \
     || { echo "The AppImage's .DirIcon is missing or not a PNG" >&2; exit 1; }
+# It carries the update information, and its .zsync file is beside it.
+[[ "$("$dist/AirLink-$version-x86_64.AppImage" --appimage-updateinformation)" == "$UPDATE_INFORMATION" \
+    && -s "$dist/AirLink-$version-x86_64.AppImage.zsync" ]] \
+    || { echo "The AppImage's update information or its .zsync file is missing" >&2; exit 1; }
 # It starts without the system's PipeWire (the AppImage catalog tests on such a system): the
 # binary finds the fallback copy when AppRun adds it.
 (cd "$stage/squashfs-root" && [ -x AppRun ] && [ ! -L AppRun ] \
