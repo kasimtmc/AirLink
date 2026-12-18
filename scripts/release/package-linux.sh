@@ -141,7 +141,7 @@ desktop_entry airlink > "$stage/com.plyg.AirLink.desktop"
 export APPIMAGE_EXTRACT_AND_RUN=1 ARCH=x86_64 LINUXDEPLOY_OUTPUT_VERSION="$version" NO_STRIP=1
 # Update information: AppImageUpdate and the like fetch the latest GitHub release's AppImage, only
 # the changed parts, with the .zsync file published next to it.
-export UPDATE_INFORMATION="gh-releases-zsync|kasimtmc|AirLink|latest|AirLink-*-x86_64.AppImage.zsync"
+export LDAI_UPDATE_INFORMATION="gh-releases-zsync|kasimtmc|AirLink|latest|AirLink-*-x86_64.AppImage.zsync"
 (cd "$dist" && "$linuxdeploy" --appdir "$appdir" \
     --executable "$appdir/usr/bin/airlink" \
     --desktop-file "$stage/com.plyg.AirLink.desktop" \
@@ -164,9 +164,12 @@ mv "$dist"/AirLink-"$version"-x86_64.AppImage "$dist/AirLink-$version-x86_64.App
     && file -L squashfs-root/.DirIcon | grep -q 'PNG image data') \
     || { echo "The AppImage's .DirIcon is missing or not a PNG" >&2; exit 1; }
 # It carries the update information, and its .zsync file is beside it.
-[[ "$("$dist/AirLink-$version-x86_64.AppImage" --appimage-updateinformation)" == "$UPDATE_INFORMATION" \
-    && -s "$dist/AirLink-$version-x86_64.AppImage.zsync" ]] \
-    || { echo "The AppImage's update information or its .zsync file is missing" >&2; exit 1; }
+update="$(APPIMAGE_EXTRACT_AND_RUN= "$dist/AirLink-$version-x86_64.AppImage" --appimage-updateinformation 2>&1 || true)"
+[[ "$update" == "$LDAI_UPDATE_INFORMATION" && -s "$dist/AirLink-$version-x86_64.AppImage.zsync" ]] || {
+    echo "The AppImage's update information or its .zsync file is missing: '$update'" >&2
+    ls "$dist" >&2
+    exit 1
+}
 # It starts without the system's PipeWire (the AppImage catalog tests on such a system): the
 # binary finds the fallback copy when AppRun adds it.
 (cd "$stage/squashfs-root" && [ -x AppRun ] && [ ! -L AppRun ] \
