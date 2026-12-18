@@ -138,7 +138,7 @@ export APPIMAGE_EXTRACT_AND_RUN=1 ARCH=x86_64 LINUXDEPLOY_OUTPUT_VERSION="$versi
 (cd "$dist" && "$linuxdeploy" --appdir "$appdir" \
     --executable "$appdir/usr/bin/airlink" \
     --desktop-file "$stage/com.plyg.AirLink.desktop" \
-    --icon-file "$linux/airlink.svg" \
+    --icon-file "$linux/airlink.png" \
     --exclude-library 'libpipewire-0.3.so*' --exclude-library 'libpulse*.so*' --exclude-library 'libdbus-1.so*' \
     --exclude-library 'libsystemd.so*' --exclude-library 'libvulkan.so*' --exclude-library 'libwayland-*.so*' \
     --exclude-library 'libxkbcommon.so*' --exclude-library 'libX*.so*' --exclude-library 'libxcb*.so*' \
@@ -150,4 +150,9 @@ export APPIMAGE_EXTRACT_AND_RUN=1 ARCH=x86_64 LINUXDEPLOY_OUTPUT_VERSION="$versi
     --exclude-library 'libffi.so*' \
     --output appimage >/dev/null)
 mv "$dist"/AirLink-"$version"-x86_64.AppImage "$dist/AirLink-$version-x86_64.AppImage" 2>/dev/null || true
+# The AppImage catalog (appimage.github.io) and file managers want .DirIcon as a PNG, not an SVG:
+# linuxdeploy links it to the icon above (a 256x256 PNG made from airlink.svg).
+(cd "$stage" && "$dist/AirLink-$version-x86_64.AppImage" --appimage-extract >/dev/null \
+    && file -L squashfs-root/.DirIcon | grep -q 'PNG image data') \
+    || { echo "The AppImage's .DirIcon is missing or not a PNG" >&2; exit 1; }
 ls "$dist"/*.AppImage
