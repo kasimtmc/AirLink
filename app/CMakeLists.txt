@@ -4,6 +4,8 @@
 cmake_minimum_required(VERSION 3.24)
 # One version for every platform: VERSION at the repository's root (Gradle reads it too).
 file(STRINGS "${CMAKE_CURRENT_LIST_DIR}/../VERSION" AIRLINK_VERSION LIMIT_COUNT 1)
+# (configured again when it changes, so the build doesn't keep the old version)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_LIST_DIR}/../VERSION")
 project(airlink_app VERSION ${AIRLINK_VERSION} LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
