@@ -768,11 +768,12 @@ fun TrayMedia(app: App, media: PhoneMedia, compact: Boolean) {
             }
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
+                // Both lines scroll in place when they don't fit.
                 Text(media.title, style = if (compact) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleSmall,
-                     maxLines = 1, overflow = TextOverflow.Ellipsis)
+                     maxLines = 1, modifier = Modifier.basicMarquee(iterations = MarqueeDefaults.Forever))
                 Text(if (media.artist.isEmpty()) media.app else "${media.artist} · ${media.app}",
-                     style = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.bodySmall,
-                     color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                     style = MaterialTheme.typography.labelSmall,
+                     color = cs.onSurfaceVariant, maxLines = 1, modifier = Modifier.basicMarquee(iterations = MarqueeDefaults.Forever))
             }
             Tip(tr("Önceki")) { IconButton(onClick = { app.phoneMediaControl("previous") }, enabled = media.canPrevious, modifier = Modifier.size(button)) {
                 Icon(Icons.Filled.KeyboardArrowLeft, contentDescription = tr("Önceki"), modifier = Modifier.size(icon))
