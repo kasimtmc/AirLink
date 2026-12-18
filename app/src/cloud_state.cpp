@@ -213,6 +213,7 @@ struct Drives::Impl {
     void notice(const std::string& text) { App::get().notice(text); }
 
     void loadState() {
+        airlink_cloud_set_english(english());
         json::Value state = json::Value::parse(take(airlink_cloud_state(node)));
         std::vector<std::string> list;
         for (const auto& p : state["providers"].array()) list.push_back(p.str());
@@ -517,6 +518,7 @@ void Drives::connect(const std::string& provider) const {
     Impl& s = *impl_;
     if (!s.node) return;
     if (s.connectOp) airlink_cloud_cancel(s.node, s.connectOp);
+    airlink_cloud_set_english(english());  // (the language may have changed since)
     s.connectOp = airlink_cloud_connect(s.node, provider.c_str());
     if (!s.connectOp) return s.notice(tr("Giriş başlatılamadı"));
     s.ops[s.connectOp] = Op{Kind::Connect, {}, {}};

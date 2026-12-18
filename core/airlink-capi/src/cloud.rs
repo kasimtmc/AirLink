@@ -313,3 +313,12 @@ cloud_op! {
         anyhow::Ok(path.map(|p| p.to_string_lossy().into_owned()))
     }
 }
+
+/// The app's language for the cloud drives' own words (the page after signing in, sign-in errors).
+#[unsafe(no_mangle)]
+pub extern "C" fn airlink_cloud_set_english(english: bool) {
+    #[cfg(not(target_os = "android"))]
+    airlink_cloud::set_english(english);
+    #[cfg(target_os = "android")]
+    let _ = english;
+}

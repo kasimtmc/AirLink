@@ -16,12 +16,30 @@ mod onedrive;
 mod secrets;
 
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, anyhow, bail};
 use futures_util::StreamExt;
 use serde::{Deserialize, Serialize};
+
+static ENGLISH: AtomicBool = AtomicBool::new(false);
+
+/// The app's language for what this crate itself shows people: the browser's page after signing
+/// in and the sign-in's errors. Turkish until the app says English.
+pub fn set_english(on: bool) {
+    ENGLISH.store(on, Ordering::Relaxed);
+}
+
+/// `english` when the app is in English, else `turkish`.
+pub(crate) fn say<'a>(turkish: &'a str, english: &'a str) -> &'a str {
+    if ENGLISH.load(Ordering::Relaxed) {
+        english
+    } else {
+        turkish
+    }
+}
 
 pub use clients::{Client, Clients};
 

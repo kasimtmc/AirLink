@@ -177,6 +177,9 @@ void airlink_free_string(char* s);
 char* airlink_cloud_state(AirlinkNode* node);
 /* Value: the account. Waits up to 5 minutes for the browser. */
 uint64_t airlink_cloud_connect(AirlinkNode* node, const char* provider);
+/* The app's language (English, else Turkish) for the page the browser shows after signing in and
+ * the sign-in's errors. Not tied to a node. */
+void airlink_cloud_set_english(bool english);
 uint64_t airlink_cloud_disconnect(AirlinkNode* node, const char* account);
 /* Value: [entry], folders first. */
 uint64_t airlink_cloud_list(AirlinkNode* node, const char* account, const char* folder);

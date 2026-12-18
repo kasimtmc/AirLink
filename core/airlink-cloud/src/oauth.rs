@@ -12,7 +12,7 @@ use sha2::{Digest, Sha256};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
 
-use crate::{Client, Provider};
+use crate::{Client, Provider, say};
 
 /// The redirect's port. Dropbox matches the redirect exactly, port included, so it is fixed; the
 /// same address is registered with every provider.
@@ -103,7 +103,7 @@ pub(crate) async fn sign_in(http: &reqwest::Client, provider: Provider, client: 
     open(authorize_url(provider, client, &state, &verifier));
     let code = tokio::time::timeout(WAIT, wait_for_code(v4.ok(), v6.ok(), &state))
         .await
-        .map_err(|_| anyhow!("giriş zaman aşımına uğradı"))??;
+        .map_err(|_| anyhow!("{}", say("giriş zaman aşımına uğradı", "the sign-in timed out")))??;
     let e = endpoints(provider);
     let mut form = vec![
         ("grant_type", "authorization_code".to_owned()),
@@ -134,7 +134,16 @@ pub(crate) async fn refresh(http: &reqwest::Client, provider: Provider, client: 
     if let Some(secret) = &client.secret {
         form.push(("client_secret", secret.clone()));
     }
-    token(http, e.token, &form).await.map_err(|err| anyhow!("{} oturumu yenilenemedi, hesabı yeniden bağlayın: {err:#}", provider.title()))
+    token(http, e.token, &form).await.map_err(|err| {
+        let title = provider.title();
+        anyhow!(
+            "{}: {err:#}",
+            say(
+                &format!("{title} oturumu yenilenemedi, hesabı yeniden bağlayın"),
+                &format!("Couldn't renew the {title} sign-in, connect the account again")
+            )
+        )
+    })
 }
 
 async fn token(http: &reqwest::Client, url: &str, form: &[(&str, String)]) -> Result<Grant> {
@@ -183,16 +192,17 @@ async fn wait_for_code(v4: Option<TcpListener>, v6: Option<TcpListener>, state: 
         }
         let get = |key: &str| url.query_pairs().find(|(k, _)| k == key).map(|(_, v)| v.into_owned());
         if get("state").as_deref() != Some(state) {
-            reply(&mut stream, "Bu giriş isteği AirLink'in değil.").await;
+            reply(&mut stream, say("Bu giriş isteği AirLink'in değil.", "This sign-in request isn't AirLink's.")).await;
             continue;
         }
         if let Some(code) = get("code") {
-            reply(&mut stream, "AirLink hesaba bağlandı. Bu sekmeyi kapatabilirsiniz.").await;
+            reply(&mut stream, say("AirLink hesaba bağlandı. Bu sekmeyi kapatabilirsiniz.", "AirLink is connected to the account. You can close this tab.")).await;
             return Ok(code);
         }
-        let error = get("error_description").or_else(|| get("error")).unwrap_or_else(|| "bilinmeyen hata".to_owned());
-        reply(&mut stream, "Giriş tamamlanmadı. Bu sekmeyi kapatıp AirLink'te yeniden deneyin.").await;
-        bail!("giriş reddedildi: {error}");
+        let error = get("error_description").or_else(|| get("error")).unwrap_or_else(|| say("bilinmeyen hata", "unknown error").to_owned());
+        reply(&mut stream, say("Giriş tamamlanmadı. Bu sekmeyi kapatıp AirLink'te yeniden deneyin.",
+                              "The sign-in didn't finish. Close this tab and try again in AirLink.")).await;
+        bail!("{}: {error}", say("giriş reddedildi", "the sign-in was refused"));
     }
 }
 
@@ -204,8 +214,9 @@ async fn accept(listener: &Option<TcpListener>) -> std::io::Result<(tokio::net::
 }
 
 async fn reply(stream: &mut tokio::net::TcpStream, message: &str) {
+    let lang = say("tr", "en");
     let body = format!(
-        "<!doctype html><html lang=\"tr\"><meta charset=\"utf-8\"><title>AirLink</title>\
+        "<!doctype html><html lang=\"{lang}\"><meta charset=\"utf-8\"><title>AirLink</title>\
          <body style=\"font-family:sans-serif;display:grid;place-items:center;height:90vh;margin:0\">\
          <p style=\"font-size:1.2rem\">{message}</p></body></html>"
     );
