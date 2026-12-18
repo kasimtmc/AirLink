@@ -219,7 +219,7 @@ app/packaging       Masaüstü entegrasyonu (menü girdisi, dosya yöneticisi me
 docs/protocol.md    Ağ protokolü
 ```
 
-Arayüz, C++ için Compose tarzı bir arayüz kütüphanesi olan [Kompoz](https://github.com/kasimtmc/kompoz) ile yazılıyor. Rust sürümü [KompozR](https://github.com/kasimtmc/KompozR) hazır olduğunda arayüz Rust'a taşınacak.
+Arayüz, C++ için Compose tarzı bir arayüz kütüphanesi olan [Kompoz](https://github.com/kasimtmc/kompoz) ile yazılıyor. Rust için bildirimsel, platformlar arası bir arayüz ve uygulama çatısı olan [KompozR](https://github.com/kasimtmc/KompozR) hazır olduğunda arayüz Rust'a taşınacak.
 
 ## Derleme
 

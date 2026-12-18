@@ -224,7 +224,7 @@ app/packaging       Desktop integration (menu entry, file manager menus)
 docs/protocol.md    Wire protocol
 ```
 
-The UI is built with [Kompoz](https://github.com/kasimtmc/kompoz), a Compose-style UI toolkit for C++. Once [KompozR](https://github.com/kasimtmc/KompozR), the Rust port, is ready, the UI will move to Rust.
+The UI is built with [Kompoz](https://github.com/kasimtmc/kompoz), a Compose-style UI toolkit for C++. Once [KompozR](https://github.com/kasimtmc/KompozR), a declarative, cross-platform UI and application framework for Rust, is ready, the UI will move to Rust.
 
 ## Building
 
