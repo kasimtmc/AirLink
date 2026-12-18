@@ -85,10 +85,6 @@ fn authorize_url(provider: Provider, client: &Client, state: &str, verifier: &st
             Provider::Gdrive => {
                 // (consent every time: Google gives a refresh token only then)
                 q.append_pair("access_type", "offline").append_pair("prompt", "consent");
-                // Recording only (not committed): Google's sign-in and consent pages in this language.
-                if let Ok(hl) = std::env::var("AIRLINK_GOOGLE_HL") {
-                    q.append_pair("hl", &hl);
-                }
             }
         }
     }
