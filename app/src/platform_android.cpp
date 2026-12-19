@@ -140,7 +140,11 @@ bool setClipboardFiles(const std::vector<std::string>&) { return false; }
 std::string shortcutBackend() { return {}; }
 std::string shortcutKeys(const std::string&) { return {}; }
 std::string setShortcutKeys(const std::string&, const std::string&) { return "unsupported"; }
+#ifdef AIRLINK_PLAY
+std::string updateKind() { return "store"; }  // (Google Play updates it)
+#else
 std::string updateKind() { return "android"; }
+#endif
 
 void showTransferProgress(const std::string& transferId, const std::string& title, const std::string& text, int percent, bool ended) {
     JNIEnv* e = env();

@@ -88,6 +88,11 @@ set(AIRLINK_SOURCES src/app_state.cpp src/qr.cpp src/cloud_state.cpp src/update_
 if(ANDROID)
     add_library(main SHARED ${AIRLINK_SOURCES} src/platform_android.cpp src/api_server.cpp src/media_info.cpp)
     set(AIRLINK_TARGET main)
+    # The Google Play build (Gradle's play flavor passes -DAIRLINK_PLAY=ON): Play updates it, so it
+    # never looks for AirLink's releases itself.
+    if(AIRLINK_PLAY)
+        target_compile_definitions(main PRIVATE AIRLINK_PLAY=1)
+    endif()
 else()
     add_executable(airlink ${AIRLINK_SOURCES} src/platform_desktop.cpp src/phone_network_desktop.cpp src/api_server.cpp src/media_info.cpp)
     if(CMAKE_SYSTEM_NAME STREQUAL "Linux")

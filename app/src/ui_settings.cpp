@@ -397,6 +397,16 @@ fun UpdatesCard() {
     val u = updates.info()
     val cs = MaterialTheme.colorScheme
     val links = uriHandler()
+    if (storeUpdates()) {
+        // (Google Play's copy: Play updates it)
+        OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(trf("AirLink {}", appVersion()), style = MaterialTheme.typography.titleSmall)
+                Text(tr("Güncellemeler Google Play'den gelir"), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+            }
+        }
+        return
+    }
     OutlinedCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

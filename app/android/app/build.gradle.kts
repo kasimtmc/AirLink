@@ -53,6 +53,18 @@ android {
             keyPassword = System.getenv("AIRLINK_KEY_PASSWORD") ?: System.getenv("AIRLINK_KEYSTORE_PASSWORD")
         }
     }
+    // Where the copy comes from. github: the APK on GitHub's releases, which updates itself from them
+    // (REQUEST_INSTALL_PACKAGES). play: Google Play's, which Play updates; it has neither that
+    // permission (src/play/AndroidManifest.xml) nor AirLink's own update check (-DAIRLINK_PLAY).
+    flavorDimensions += "store"
+    productFlavors {
+        create("github") { dimension = "store" }
+        create("play") {
+            dimension = "store"
+            externalNativeBuild { cmake { arguments += "-DAIRLINK_PLAY=ON" } }
+        }
+    }
+
     buildTypes {
         getByName("release") {
             // The native side reaches Kotlin classes and methods by name (JNI): no shrinking.

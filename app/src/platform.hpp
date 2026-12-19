@@ -320,8 +320,8 @@ void openUrl(const std::string& url);
 
 // ---- Updates (update_state.hpp) -------------------------------------------------------------
 // How this copy was installed, for its update: appimage, deb, tar, flatpak (Linux),
-// windows-installer, windows-zip, android; "" for one that doesn't update itself (a build from
-// the source tree).
+// windows-installer, windows-zip, android; "store" for one a store updates (Google Play): it never
+// looks for releases; "" for one that doesn't update itself (a build from the source tree).
 std::string updateKind();
 // Puts the downloaded release files in place of this copy (blocking: may wait for a password);
 // empty when done, else why not. With updateRestarts, a new AirLink starts as this one ends.

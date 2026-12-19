@@ -197,7 +197,7 @@ void Updates::pump() const {
         else s.set([](UpdateInfo& u) { u.status = "available"; });
     }
     auto status = s.info.peek().status;
-    if (s.autoCheck.peek() && nowMs() >= s.nextCheckAt && status != "checking" && status != "downloading" && status != "installing") {
+    if (s.autoCheck.peek() && platform::updateKind() != "store" && nowMs() >= s.nextCheckAt && status != "checking" && status != "downloading" && status != "installing") {
         s.nextCheckAt = nowMs() + CHECK_EVERY_MS;
         s.silent = true;
         s.checkOp = airlink_update_check(s.node);
@@ -217,7 +217,7 @@ void Updates::setAutoCheck(bool on) const {
 
 void Updates::check() const {
     Impl& s = *impl_;
-    if (!s.node || s.checkOp) return;
+    if (!s.node || s.checkOp || platform::updateKind() == "store") return;
     s.silent = false;
     s.checkOp = airlink_update_check(s.node);
     if (s.checkOp) s.set([](UpdateInfo& u) {

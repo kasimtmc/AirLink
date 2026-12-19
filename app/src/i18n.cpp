@@ -66,6 +66,7 @@ const std::unordered_map<std::string_view, std::string_view>& table() {
         {"Denetle", "Check"},
         {"Sürüm notları", "Release notes"},
         {"Güncellemeleri kendiliğinden denetle", "Check for updates automatically"},
+        {"Güncellemeler Google Play'den gelir", "Updates come from Google Play"},
         {"AirLink {}", "AirLink {}"},
         {"Güncellenemedi: {}", "Couldn't update: {}"},
         {"AirLink güncel ({})", "AirLink is up to date ({})"},

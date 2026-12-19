@@ -149,6 +149,8 @@ inline std::string updateAction() {
     std::string kind = airlink::platform::updateKind();
     return kind.empty() ? tr("Sürüm sayfasını aç") : kind == "flatpak" ? tr("İndir ve aç") : tr("Güncelle");
 }
+// Google Play's copy: Play updates it, AirLink doesn't look for releases.
+inline bool storeUpdates() { return airlink::platform::updateKind() == "store"; }
 inline bool updateBusy(const UpdateInfo& u) { return u.status == "checking" || u.status == "downloading" || u.status == "installing"; }
 
 // "X gönderilsin" / "3 dosya gönderilsin".
