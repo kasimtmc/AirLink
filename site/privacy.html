@@ -17,7 +17,7 @@
 </header>
 <main>
   <h1>Privacy policy</h1>
-  <p class="muted">Effective 14 December 2026.</p>
+  <p class="muted">Effective 19 December 2026.</p>
 
   <p>AirLink is an app for Linux, Windows and Android. This policy says what data AirLink handles, where it goes and how you control it. In short: AirLink has no servers and no accounts of its own, collects nothing about you, and sends your data only between your own devices and the cloud drive providers you connect.</p>
 
@@ -28,8 +28,17 @@
   <p>Devices running AirLink find each other on your local network and exchange what you ask them to: files, clipboard text, notifications, SMS, contacts, call information, screen images and audio. This traffic goes directly between your paired devices over an encrypted connection (QUIC with mutual TLS). It is not sent to us or to anyone else. What a device receives is stored on that device (for example, files in your Downloads folder), and you can delete it there.</p>
   <p>On Android, AirLink asks for permissions such as notification access, SMS, contacts and phone only to provide these features to your own paired computer, and only after you allow each one.</p>
 
+  <h2>On Android: the accessibility service, photos and videos</h2>
+  <p>AirLink uses Android's accessibility service (shown as "AirLink screen control") for two features, and only after you turn it on in Android's Accessibility settings:</p>
+  <ul>
+    <li><strong>Screen sharing:</strong> while you share the phone's screen with a paired computer, it performs the taps, swipes and buttons (Back, Home) that you send from that computer.</li>
+    <li><strong>Fling:</strong> when you fling the phone toward a paired computer, it reads the screen at that moment to find what the app in front shows: the photo or video, the selected files, or the song playing. AirLink sends that item to the computer you chose and nothing else.</li>
+  </ul>
+  <p>AirLink doesn't read the screen at any other time, doesn't keep what it reads, and sends it only to your own paired device over the encrypted connection described above; never to us or anyone else. You can turn the service off at any time in Android's Accessibility settings.</p>
+  <p>The photos and videos permission lets the Gallery tab on your paired computer list the phone's photos and videos with small preview pictures, so you can browse them and copy them to the computer, and lets a fling find the photo shown on screen. The list and the previews go only to your paired computer.</p>
+
   <h2>Updates</h2>
-  <p>AirLink looks for a newer version on GitHub when it starts and about twice a day; you can turn this off in Settings. It asks GitHub's public API for AirLink's latest release and, when you choose to update, downloads that release's file from GitHub. These requests carry no personal data, only what any web request does: your IP address and AirLink's version in its user agent. GitHub's own <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">privacy statement</a> covers them.</p>
+  <p>AirLink from Google Play is updated by Google Play and doesn't look for releases itself. The other copies (Linux, Windows and the Android APK from GitHub) do: AirLink looks for a newer version on GitHub when it starts and about twice a day; you can turn this off in Settings. It asks GitHub's public API for AirLink's latest release and, when you choose to update, downloads that release's file from GitHub. These requests carry no personal data, only what any web request does: your IP address and AirLink's version in its user agent. GitHub's own <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">privacy statement</a> covers them.</p>
 
   <h2>Cloud drives (Google Drive, OneDrive, Dropbox)</h2>
   <p>On a computer (Linux or Windows), you can connect your Google Drive, Microsoft OneDrive or Dropbox account so that its files open in AirLink: in the account's own tab, in the tray panel, and, if you choose <strong>Mount</strong>, as a folder in your file manager. You sign in on the provider's own page in your browser and allow AirLink access there (OAuth 2 with PKCE). AirLink never sees your password. The sections below say exactly what AirLink does with the data of a connected drive, including Google user data received from the Google Drive API.</p>

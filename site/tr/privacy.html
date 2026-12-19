@@ -17,7 +17,7 @@
 </header>
 <main>
   <h1>Gizlilik politikası</h1>
-  <p class="muted">Yürürlük: 14 Aralık 2026.</p>
+  <p class="muted">Yürürlük: 19 Aralık 2026.</p>
 
   <p>AirLink bir Linux, Windows ve Android uygulamasıdır. Bu politika AirLink'in hangi verileri işlediğini, nereye gittiklerini ve bunları nasıl yönettiğinizi anlatır. Kısaca: AirLink'in kendi sunucusu ve hesabı yoktur, sizinle ilgili hiçbir şey toplamaz ve verilerinizi yalnızca kendi cihazlarınız arasında ve bağladığınız bulut sürücüsü sağlayıcılarına gönderir.</p>
 
@@ -28,8 +28,17 @@
   <p>AirLink çalışan cihazlar yerel ağınızda birbirini bulur ve sizin istediklerinizi paylaşır: dosyalar, pano metni, bildirimler, SMS, kişiler, arama bilgileri, ekran görüntüsü ve ses. Bu trafik eşleşmiş cihazlarınız arasında şifreli bir bağlantıyla (karşılıklı TLS ile QUIC) doğrudan gider; bize ya da başkasına gönderilmez. Bir cihaza gelenler o cihazda saklanır (örneğin dosyalar İndirilenler klasörünüzde) ve orada silebilirsiniz.</p>
   <p>Android'de AirLink bildirim erişimi, SMS, kişiler ve telefon gibi izinleri yalnızca bu özellikleri kendi eşleşmiş bilgisayarınıza sunmak için ve siz her birine izin verdikten sonra ister.</p>
 
+  <h2>Android'de: erişilebilirlik hizmeti, fotoğraflar ve videolar</h2>
+  <p>AirLink, Android'in erişilebilirlik hizmetini ("AirLink ekran kontrolü" adıyla) iki özellik için ve yalnızca siz Android'in Erişilebilirlik ayarlarında açtıktan sonra kullanır:</p>
+  <ul>
+    <li><strong>Ekran paylaşımı:</strong> telefonun ekranını eşleşmiş bir bilgisayarla paylaşırken o bilgisayardan gönderdiğiniz dokunma, kaydırma ve düğmeleri (Geri, Ana ekran) uygular.</li>
+    <li><strong>Fırlatma:</strong> telefonu eşleşmiş bir bilgisayara doğru fırlattığınızda, öndeki uygulamanın gösterdiğini bulmak için yalnızca o an ekranı okur: fotoğraf ya da video, seçili dosyalar ya da çalan şarkı. AirLink yalnızca o öğeyi seçtiğiniz bilgisayara gönderir.</li>
+  </ul>
+  <p>AirLink ekranı başka hiçbir zaman okumaz, okuduğunu saklamaz ve yalnızca yukarıda anlatılan şifreli bağlantıyla kendi eşleşmiş cihazınıza gönderir; bize ya da başkasına asla. Hizmeti Android'in Erişilebilirlik ayarlarından istediğiniz zaman kapatabilirsiniz.</p>
+  <p>Fotoğraf ve video izni, eşleşmiş bilgisayarınızdaki Galeri sekmesinin telefondaki fotoğraf ve videoları küçük önizlemeleriyle listelemesini sağlar; böylece onları gezip bilgisayara kopyalayabilirsiniz. Fırlatmanın ekranda gösterilen fotoğrafı bulması da bu izinle olur. Liste ve önizlemeler yalnızca eşleşmiş bilgisayarınıza gider.</p>
+
   <h2>Güncellemeler</h2>
-  <p>AirLink açılışta ve günde yaklaşık iki kez GitHub'da yeni bir sürüm olup olmadığına bakar; bunu Ayarlar'dan kapatabilirsiniz. Bunun için GitHub'ın herkese açık API'sinden AirLink'in son sürümünü sorar ve siz güncellemeyi seçince o sürümün dosyasını GitHub'dan indirir. Bu isteklerde kişisel veri yoktur; yalnızca her web isteğinde olduğu gibi IP adresiniz ve kullanıcı aracısında AirLink'in sürümü bulunur. Bu istekler GitHub'ın kendi <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">gizlilik bildirimine</a> tabidir.</p>
+  <p>Google Play'den kurulan AirLink'i Google Play günceller; kendisi sürüm aramaz. Diğer kopyalar (Linux, Windows ve GitHub'daki Android APK'sı) arar: AirLink açılışta ve günde yaklaşık iki kez GitHub'da yeni bir sürüm olup olmadığına bakar; bunu Ayarlar'dan kapatabilirsiniz. Bunun için GitHub'ın herkese açık API'sinden AirLink'in son sürümünü sorar ve siz güncellemeyi seçince o sürümün dosyasını GitHub'dan indirir. Bu isteklerde kişisel veri yoktur; yalnızca her web isteğinde olduğu gibi IP adresiniz ve kullanıcı aracısında AirLink'in sürümü bulunur. Bu istekler GitHub'ın kendi <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">gizlilik bildirimine</a> tabidir.</p>
 
   <h2>Bulut sürücüleri (Google Drive, OneDrive, Dropbox)</h2>
   <p>Bilgisayarda (Linux ya da Windows) Google Drive, Microsoft OneDrive ya da Dropbox hesabınızı bağlayarak dosyalarını AirLink'te açabilirsiniz: hesabın kendi sekmesinde, tepsi panelinde ve <strong>Bağla</strong>'yı seçerseniz dosya yöneticinizde bir klasör olarak. Tarayıcınızda sağlayıcının kendi sayfasında giriş yapar ve AirLink'e erişim iznini orada verirsiniz (PKCE ile OAuth 2). AirLink şifrenizi hiç görmez. Aşağıdaki bölümler, Google Drive API'sinden alınan Google kullanıcı verileri dahil, bağlı bir sürücünün verileriyle AirLink'in tam olarak ne yaptığını anlatır.</p>
