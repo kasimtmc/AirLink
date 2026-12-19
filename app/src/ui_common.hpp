@@ -293,7 +293,11 @@ inline std::string batteryText(const PhoneBattery& b) {
     return "%" + std::to_string(b.level) + (b.charging ? tr(" · şarj oluyor") : "");
 }
 
+#ifdef AIRLINK_SHOWN_VERSION
+inline std::string appVersion() { return AIRLINK_SHOWN_VERSION; }  // (Google Play's rebuild: 0.5.5.1)
+#else
 inline std::string appVersion() { return AIRLINK_VERSION; }
+#endif
 
 inline void requestBatteryExemption() { airlink::platform::requestBatteryExemption(); }
 inline bool launchedAtLogin() { return airlink::platform::launchedAtLogin(); }

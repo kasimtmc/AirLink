@@ -8,6 +8,15 @@ val appDir: File = rootProject.file("..")                       // AirLink/app
 // The Kompoz checkout next to AirLink, or another one (-PkompozDir=/path, e.g. a branch's worktree).
 val kompozRoot: File = ((findProperty("kompozDir") as String?)?.let(::File) ?: File(appDir, "../../kompoz")).canonicalFile
 
+// VERSION at the repository's root, for every platform. The code grows with it, with a last digit
+// for Google Play's own rebuilds of one VERSION (airlinkPlayRevision in gradle.properties, back to
+// 0 when VERSION changes): 0.5.5 -> 5050, its Play rebuild 0.5.5.1 -> 5051, 0.5.6 -> 5060.
+val version: String = rootProject.file("../../VERSION").readText().trim()
+val versionBase: Int = version.split(".").map { it.takeWhile(Char::isDigit).toInt() }
+    .let { (major, minor, patch) -> (major * 10000 + minor * 100 + patch) * 10 }
+val playRevision: Int = (findProperty("airlinkPlayRevision") as String?)?.toInt() ?: 0
+val playVersion: String = if (playRevision > 0) "$version.$playRevision" else version
+
 android {
     namespace = "com.plyg.airlink"
     compileSdk {
@@ -21,10 +30,7 @@ android {
         applicationId = "com.plyg.airlink"
         minSdk = 24
         targetSdk = 36
-        // VERSION at the repository's root, for every platform; the code grows with it (0.2.0 -> 200).
-        val version = rootProject.file("../../VERSION").readText().trim()
-        val (major, minor, patch) = version.split(".").map { it.takeWhile(Char::isDigit).toInt() }
-        versionCode = major * 10000 + minor * 100 + patch
+        versionCode = versionBase
         versionName = version
         ndk {
             // Keep the phone APK small; CI/emulator builds can request another ABI explicitly.
@@ -61,7 +67,9 @@ android {
         create("github") { dimension = "store" }
         create("play") {
             dimension = "store"
-            externalNativeBuild { cmake { arguments += "-DAIRLINK_PLAY=ON" } }
+            versionCode = versionBase + playRevision
+            versionName = playVersion
+            externalNativeBuild { cmake { arguments += listOf("-DAIRLINK_PLAY=ON", "-DAIRLINK_PLAY_VERSION=$playVersion") } }
         }
     }
 
